@@ -1,0 +1,23 @@
+<div
+  class="code-lesson-grid"
+  [class.python]="language() === 'python'"
+  [class.single-pane]="!showExplanation()"
+>
+  <section class="code-pane" aria-label="Solution code">
+    <div class="pane-heading"><span aria-hidden="true">⌘</span> Code</div>
+    <pre><code>@for (row of rows(); track $index) {<span class="code-line"><span class="line-number">{{ $index + 1 }}</span><span class="line-source">@for (token of row.tokens; track $index) {<span [class]="'token-' + token.kind">{{ token.text }}</span>}</span></span>}</code></pre>
+  </section>
+  @if (showExplanation()) {
+    <section class="explanation-pane" aria-label="Line-by-line explanation">
+      <div class="pane-heading"><span aria-hidden="true">▤</span> Explanation</div>
+      <div class="explanation-list">
+        @for (row of rows(); track $index) {
+          <div class="explanation-line" [class.empty]="!row.explanation">
+            <span class="explanation-number">{{ $index + 1 }}.</span>
+            <span>{{ row.explanation || ' ' }}</span>
+          </div>
+        }
+      </div>
+    </section>
+  }
+</div>

@@ -1,0 +1,972 @@
+<div class="page-shell redesign-page">
+  <!-- Toast Notification for Copy -->
+  @if (copiedToast()) {
+    <div class="floating-toast" role="status" aria-live="polite">
+      <span>✓</span> {{ copiedToast() }}
+    </div>
+  }
+
+  <div class="app-layout">
+    <div class="workspace-column">
+      <header class="topbar">
+        <a class="brand" href="#learn" (click)="openSection('learn')" aria-label="DSA with Vashisth home">
+          <span class="brand-mark" aria-hidden="true">D</span>
+          <span>DSA with Vashisth</span>
+        </a>
+
+        <div
+          class="global-search"
+          role="search"
+          [class.mobile-open]="isSearchOpen()"
+        >
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <circle cx="11" cy="11" r="7"></circle>
+            <path d="m20 20-4-4"></path>
+          </svg>
+          <input
+            #globalSearchInput
+            type="search"
+            [value]="searchTerm()"
+            (input)="updateSearch($event)"
+            placeholder="Search topics, languages, problems..."
+            aria-label="Search topics, languages, and problems"
+          />
+          <kbd aria-hidden="true">⌘K</kbd>
+          <button
+            class="mobile-search-toggle"
+            type="button"
+            (click)="toggleSearch()"
+            [attr.aria-label]="isSearchOpen() ? 'Close search' : 'Open search'"
+          >
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <circle cx="11" cy="11" r="7"></circle>
+              <path d="m20 20-4-4"></path>
+            </svg>
+          </button>
+        </div>
+
+        <a
+          class="about-link"
+          href="#about"
+          (click)="openSection('about')"
+          [attr.aria-current]="activeSection() === 'about' ? 'location' : null"
+        >
+          About
+        </a>
+
+        <button
+          class="theme-toggle"
+          type="button"
+          (click)="toggleTheme()"
+          [attr.aria-label]="'Switch to ' + (theme() === 'dark' ? 'light' : 'dark') + ' theme'"
+        >
+          @if (theme() === 'dark') {
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"></path>
+            </svg>
+          } @else {
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M20.9 13A8.5 8.5 0 0 1 11 3.1 8.5 8.5 0 1 0 20.9 13Z"></path>
+            </svg>
+          }
+        </button>
+      </header>
+
+      <main>
+        @if (currentView() === 'overview') {
+          <section class="home-hero" id="learn" aria-labelledby="home-title">
+            <p class="hero-eyebrow">A PRACTICE-FIRST LEARNING PATH</p>
+            <h1 id="home-title">Learn by doing.</h1>
+            <p class="home-hero-copy">
+              Solve real interview problems in the language you love.
+            </p>
+            <div class="hero-stats" aria-label="Learning platform statistics">
+              <span><strong>12</strong> patterns</span>
+              <span><strong>{{ totalProblems }}</strong> problems</span>
+              <span><strong>4</strong> languages</span>
+            </div>
+          </section>
+
+          <section class="language-roadmap" id="roadmap" aria-labelledby="language-roadmap-title">
+            <div class="roadmap-title">
+              <span class="roadmap-kicker">PICK UP WHERE YOU LEFT OFF</span>
+              <h2 id="language-roadmap-title">Your language roadmap</h2>
+            </div>
+            <ol class="language-timeline">
+              @for (track of practiceTracks.slice(0, 4); track track.id; let index = $index) {
+                <li
+                  class="language-node"
+                  [attr.data-status]="track.status"
+                  [style.--language-accent]="track.accent"
+                  [style.animation-delay.ms]="index * 90"
+                >
+                  <span class="timeline-marker" aria-hidden="true">
+                    @if (track.status === 'completed') {
+                      <svg viewBox="0 0 16 16"><path d="m3.5 8 3 3 6-6"></path></svg>
+                    }
+                  </span>
+                  <button
+                    class="language-card"
+                    type="button"
+                    (click)="startPracticeTrack(track.id)"
+                    [attr.aria-label]="
+                      (track.status === 'completed'
+                        ? 'Review '
+                        : track.status === 'current'
+                          ? 'Continue '
+                          : 'Start ') +
+                      track.name +
+                      ' practice'
+                    "
+                  >
+                    <span class="language-logo">
+                      <img [src]="track.logo" alt="" width="24" height="24" loading="lazy" />
+                    </span>
+                    <span class="language-details">
+                      <span class="language-heading">
+                        <strong>{{ track.name }}</strong>
+                        <span class="language-status">
+                          {{
+                            track.status === 'completed'
+                              ? 'DONE'
+                              : track.status === 'current'
+                                ? 'CONTINUE'
+                                : 'START'
+                          }}
+                        </span>
+                      </span>
+                      <span class="language-count">{{ track.problemCount }} problems</span>
+                      <span
+                        class="language-progress"
+                        role="progressbar"
+                        [attr.aria-label]="track.name + ' roadmap progress'"
+                        [attr.aria-valuenow]="languageProgress(track)"
+                        aria-valuemin="0"
+                        aria-valuemax="100"
+                      >
+                        <span [style.width.%]="languageProgress(track)"></span>
+                      </span>
+                    </span>
+                    <span class="language-cta">
+                      {{ track.status === 'current' ? 'Continue' : track.status === 'completed' ? 'Review' : 'Start' }}
+                      <svg aria-hidden="true" viewBox="0 0 24 24">
+                        <path d="M5 12h14m-6-6 6 6-6 6"></path>
+                      </svg>
+                    </span>
+                  </button>
+                </li>
+              }
+            </ol>
+          </section>
+
+          <section class="patterns-section" id="patterns" aria-labelledby="patterns-title">
+            <div class="patterns-heading">
+              <div class="patterns-title-wrap">
+                <span class="patterns-emblem" aria-hidden="true">
+                  <svg viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="8"></circle>
+                    <circle cx="12" cy="12" r="4"></circle>
+                    <path d="m12 12 7-7m-3 0h3v3"></path>
+                  </svg>
+                </span>
+                <div>
+                  <p class="patterns-kicker">THE FINAL BOSS</p>
+                  <h2 id="patterns-title">DSA Patterns</h2>
+                </div>
+              </div>
+              <span class="patterns-count">47 problems</span>
+              <button
+                class="cheat-sheet-btn"
+                type="button"
+                (click)="toggleCheatSheet()"
+                [attr.aria-expanded]="isCheatSheetOpen()"
+                aria-controls="cheat-sheet-dialog"
+              >
+                Pattern cheat sheet
+              </button>
+            </div>
+            <p class="patterns-description">
+              Build intuition, recognize the pattern, and solve with confidence.
+            </p>
+            <div class="pattern-chips" aria-label="Choose a DSA pattern">
+              @for (topic of featuredTopics; track topic.topic.id) {
+                <button
+                  class="pattern-chip"
+                  type="button"
+                  (click)="selectTopic(topic.topic.id)"
+                  [attr.aria-label]="'Practice ' + topic.label + ', ' + topic.topic.problems.length + ' problems'"
+                >
+                  <span>{{ topic.label }}</span>
+                  <span>{{ topic.topic.problems.length }}</span>
+                </button>
+              }
+            </div>
+          </section>
+        }
+
+        <!-- PRACTICE & WORKED EXAMPLES SECTION -->
+        @if (practiceStarted() || currentView() === 'topic' || searchTerm()) {
+        <section class="practice-section" id="practice">
+          <div class="practice-heading">
+            <div>
+              <div class="section-kicker">LEARN BY DOING</div>
+              <h1>Practice Coding</h1>
+              <p>
+                Choose a language or topic, search interview questions, and learn with clear
+                explanations.
+              </p>
+            </div>
+          </div>
+
+          @if (practiceStarted() || currentView() === 'topic' || searchTerm()) {
+            <div class="practice-controls">
+              <label class="topic-picker">
+                <span>DSA topic</span>
+                <select
+                  [value]="currentView() === 'topic' ? activeTopicId() : ''"
+                  (change)="selectTopicFromDropdown($event)"
+                  aria-label="Choose a DSA topic"
+                >
+                  <option value="" disabled>Select a topic</option>
+                  @for (topic of topics; track topic.id) {
+                    <option [value]="topic.id">{{ topic.name }}</option>
+                  }
+                </select>
+              </label>
+              <label class="difficulty-select">
+                <span>Difficulty</span>
+                <select [value]="difficultyFilter()" (change)="setDifficulty($event)">
+                  <option value="All levels">All levels ({{ problemCounts().all }})</option>
+                  <option value="Easy">Easy ({{ problemCounts().easy }})</option>
+                  <option value="Medium">Medium ({{ problemCounts().medium }})</option>
+                  <option value="Hard">Hard ({{ problemCounts().hard }})</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="practice-layout">
+              <div class="lesson-column" id="practice-content">
+                @if (searchTerm()) {
+                  <div class="lesson-intro search-intro">
+                    <div class="topic-overline">
+                      <span class="intro-mark violet">{{ visibleProblems().length }}</span> SEARCH
+                      RESULTS
+                    </div>
+                    <h3>Matching Problems</h3>
+                    <p>
+                      Search across topics by question title, keyword, or problem-solving pattern.
+                    </p>
+                  </div>
+                } @else {
+                  <div class="lesson-intro">
+                    <div class="topic-overline">
+                      <span class="intro-mark" [class]="activeTopic().color">{{
+                        activeTopic().icon
+                      }}</span>
+                      TOPIC {{ (topics.indexOf(activeTopic()) + 1).toString().padStart(2, '0') }}
+                      <span class="overline-divider">/</span> {{ activeTopic().name.toUpperCase() }}
+                    </div>
+                    <h3>{{ activeTopic().name }}<span class="title-period">.</span></h3>
+                    <p>{{ activeTopic().description }}</p>
+
+                    <section class="topic-guide" aria-labelledby="topic-guide-title">
+                      <header class="topic-guide-header">
+                        <h4 id="topic-guide-title">Understanding {{ activeTopic().name }}</h4>
+                        <span class="guide-concept-badge">Core concept</span>
+                        <button
+                          class="example-toggle guide-expand-toggle"
+                          type="button"
+                          (click)="toggleTopicGuide()"
+                          [attr.aria-expanded]="isTopicGuideOpen()"
+                          aria-controls="topic-guide-content"
+                        >
+                          {{ isTopicGuideOpen() ? 'Hide guide' : 'Read guide' }}
+                        </button>
+                        <button
+                          class="example-toggle guide-example-toggle"
+                          type="button"
+                          (click)="toggleRealWorldExample()"
+                          [attr.aria-expanded]="isRealWorldExampleOpen()"
+                          aria-controls="topic-real-world-example"
+                        >
+                          {{
+                            isRealWorldExampleOpen()
+                              ? 'Hide real-world example'
+                              : 'Show real-world example'
+                          }}
+                        </button>
+                      </header>
+
+                      @if (isTopicGuideOpen()) {
+                      <div class="topic-guide-content" id="topic-guide-content">
+                        <p class="topic-guide-summary">{{ activeTopic().lesson }}</p>
+
+                        <section class="guide-section">
+                          <h5>1. The Scenario</h5>
+                          <p>{{ activeTopic().learningGuide.scenario }}</p>
+                        </section>
+
+                        <section class="guide-section">
+                          <h5>2. The Intuition</h5>
+                          <p>{{ activeTopic().learningGuide.intuition }}</p>
+                        </section>
+
+                        <aside class="guide-aha">
+                          <strong>The “Aha!” Moment:</strong> {{ activeTopic().learningGuide.aha }}
+                        </aside>
+
+                        <section class="guide-section">
+                          <h5>3. Step-by-Step</h5>
+                          <p>{{ activeTopic().learningGuide.traceIntro }}</p>
+                          <ol class="guide-trace">
+                            @for (
+                              step of activeTopic().learningGuide.traceSteps;
+                              track step.title
+                            ) {
+                              <li>
+                                <strong>{{ step.title }}</strong>
+                                <span>{{ step.detail }}</span>
+                              </li>
+                            }
+                          </ol>
+                        </section>
+
+                        <section
+                          class="guide-real-world"
+                          id="topic-real-world-example"
+                          role="region"
+                          aria-label="Real-world example"
+                          [hidden]="!isRealWorldExampleOpen()"
+                        >
+                          <h5>
+                            4. Real-World Example:
+                            {{ activeTopic().learningGuide.realWorldTitle }}
+                          </h5>
+                          <p>{{ activeTopic().realWorldExample }}</p>
+                          <ol class="guide-trace">
+                            @for (
+                              step of activeTopic().learningGuide.realWorldSteps;
+                              track step.title
+                            ) {
+                              <li>
+                                <strong>{{ step.title }}</strong>
+                                <span>{{ step.detail }}</span>
+                              </li>
+                            }
+                          </ol>
+                        </section>
+                      </div>
+                      }
+                    </section>
+                  </div>
+
+                  <!-- ENRICHED WORKED EXAMPLES (Easy / Medium / Hard) -->
+                  <section class="worked-example" aria-label="Worked Examples by Difficulty">
+                    <div class="example-heading">
+                      <div>
+                        <div class="lesson-label">WORKED EXAMPLES BY DIFFICULTY</div>
+                        <h4>{{ activeWorkedExample()?.title || activeTopic().exampleTitle }}</h4>
+                      </div>
+                      <div class="example-actions">
+                        <button
+                          class="example-toggle view-code-toggle"
+                          type="button"
+                          (click)="toggleExample()"
+                          [attr.aria-expanded]="isExampleOpen()"
+                          aria-controls="worked-example-code"
+                        >
+                          {{ isExampleOpen() ? 'Hide code' : 'View code solution' }}
+                          <span [class.rotated]="isExampleOpen()" aria-hidden="true">⌄</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    <!-- Difficulty Tabs for Examples -->
+                    <div
+                      class="example-difficulty-tabs"
+                      role="tablist"
+                      aria-label="Example difficulty tiers"
+                    >
+                      <button
+                        class="diff-tab"
+                        [class.active]="activeExampleDifficulty() === 'Easy'"
+                        (click)="setExampleDifficulty('Easy')"
+                        type="button"
+                        role="tab"
+                        [attr.aria-selected]="activeExampleDifficulty() === 'Easy'"
+                      >
+                        <span class="diff-dot easy-dot"></span>
+                        <span class="diff-tier-label">Easy</span>
+                        <span class="diff-sub-title">: {{ activeTopic().examples[0]?.title }}</span>
+                      </button>
+                      <button
+                        class="diff-tab"
+                        [class.active]="activeExampleDifficulty() === 'Medium'"
+                        (click)="setExampleDifficulty('Medium')"
+                        type="button"
+                        role="tab"
+                        [attr.aria-selected]="activeExampleDifficulty() === 'Medium'"
+                      >
+                        <span class="diff-dot medium-dot"></span>
+                        <span class="diff-tier-label">Medium</span>
+                        <span class="diff-sub-title">: {{ activeTopic().examples[1]?.title }}</span>
+                      </button>
+                      <button
+                        class="diff-tab"
+                        [class.active]="activeExampleDifficulty() === 'Hard'"
+                        (click)="setExampleDifficulty('Hard')"
+                        type="button"
+                        role="tab"
+                        [attr.aria-selected]="activeExampleDifficulty() === 'Hard'"
+                      >
+                        <span class="diff-dot hard-dot"></span>
+                        <span class="diff-tier-label">Hard</span>
+                        <span class="diff-sub-title">: {{ activeTopic().examples[2]?.title }}</span>
+                      </button>
+                    </div>
+
+                    <!-- Active Example Details -->
+                    <div class="example-detail-card">
+                      <div class="example-badges-row">
+                        <span
+                          class="difficulty-pill"
+                          [class]="activeExampleDifficulty().toLowerCase()"
+                        >
+                          {{ activeExampleDifficulty() }}
+                        </span>
+                        <span class="technique-badge"> ✦ {{ activeWorkedExample()?.badge }} </span>
+                        <span class="complexity-pill time">
+                          ⏱ {{ activeWorkedExample()?.timeComplexity }}
+                        </span>
+                        <span class="complexity-pill space">
+                          ⛁ {{ activeWorkedExample()?.spaceComplexity }}
+                        </span>
+                      </div>
+
+                      <div class="example-approach-box">
+                        <strong>Pattern to remember:</strong> {{ activeTopic().pattern }}
+                      </div>
+                    </div>
+
+                    <!-- Code Window with Multi-Language Switcher & Copy -->
+                    <div id="worked-example-code" [hidden]="!isExampleOpen()">
+                      @if (isExampleOpen()) {
+                        <div class="code-window">
+                          <div class="code-titlebar">
+                            <div class="window-left">
+                              <span class="window-dots" aria-hidden="true"
+                                ><i></i><i></i><i></i
+                              ></span>
+                              <span class="file-name">
+                                {{ activeWorkedExample()?.title?.replace(' ', '_') }}.{{
+                                  exampleCodeExtension()
+                                }}
+                              </span>
+                            </div>
+
+                            <div class="window-center">
+                              <div
+                                class="language-pill-group"
+                                role="tablist"
+                                aria-label="Programming language"
+                              >
+                                <button
+                                  type="button"
+                                  class="lang-pill"
+                                  role="tab"
+                                  [class.active]="activeLanguage() === 'cpp'"
+                                  [attr.aria-selected]="activeLanguage() === 'cpp'"
+                                  (click)="setLanguage('cpp')"
+                                >
+                                  C++17
+                                </button>
+                                <button
+                                  type="button"
+                                  class="lang-pill"
+                                  role="tab"
+                                  [class.active]="activeLanguage() === 'java'"
+                                  [attr.aria-selected]="activeLanguage() === 'java'"
+                                  (click)="setLanguage('java')"
+                                >
+                                  Java 17
+                                </button>
+                                <button
+                                  type="button"
+                                  class="lang-pill"
+                                  role="tab"
+                                  [class.active]="activeLanguage() === 'ts'"
+                                  [attr.aria-selected]="activeLanguage() === 'ts'"
+                                  (click)="setLanguage('ts')"
+                                >
+                                  TypeScript
+                                </button>
+                                <button
+                                  type="button"
+                                  class="lang-pill"
+                                  role="tab"
+                                  [class.active]="activeLanguage() === 'python'"
+                                  [attr.aria-selected]="activeLanguage() === 'python'"
+                                  (click)="setLanguage('python')"
+                                >
+                                  Python 3
+                                </button>
+                              </div>
+                            </div>
+
+                            <div class="window-right">
+                              <button
+                                type="button"
+                                class="copy-code-btn"
+                                (click)="copyCode(activeCode())"
+                                aria-label="Copy solution code"
+                              >
+                                <span aria-hidden="true">📋</span>
+                                <span class="copy-text">Copy</span>
+                              </button>
+                            </div>
+                          </div>
+                          @defer (on immediate) {
+                            <dsa-code-explanation
+                              [code]="activeCode()"
+                              [language]="activeLanguage()"
+                              [showExplanation]="true"
+                            />
+                          } @placeholder {
+                            <div role="status">Loading code explanation...</div>
+                          }
+                        </div>
+                      }
+                    </div>
+                  </section>
+                }
+
+                <!-- PROBLEM LIST & DIFFICULTY FILTER TOOLBAR -->
+                <div class="problem-toolbar">
+                  <div class="problem-total" role="status" aria-live="polite">
+                    <strong>{{ visibleProblems().length }}</strong> problems <span>·</span> curated
+                    for interviews
+                  </div>
+                </div>
+
+                <!-- Problem Cards List -->
+                <div class="problem-list">
+                  @for (item of visibleProblems(); track item.problem.id; let index = $index) {
+                    <article
+                      class="problem-card"
+                      [attr.data-problem-id]="item.problem.id"
+                      [class.is-expanded]="expandedProblemId() === item.problem.id"
+                    >
+                      <div class="problem-main">
+                        <span class="problem-index">{{
+                          (index + 1).toString().padStart(2, '0')
+                        }}</span>
+                        <div class="problem-info">
+                          <div class="problem-title-row">
+                            <h4>{{ item.problem.title }}</h4>
+                            @if (searchTerm()) {
+                              <span class="result-topic">{{ item.topic.name }}</span>
+                            }
+                          </div>
+                          <div class="problem-meta">
+                            <span
+                              class="difficulty"
+                              [class]="item.problem.difficulty.toLowerCase()"
+                            >
+                              {{ item.problem.difficulty }}
+                            </span>
+                            <span class="meta-dot"></span>
+                            <span class="complexity-text">{{ item.problem.complexity }}</span>
+                          </div>
+                        </div>
+                        <button
+                          class="solution-button"
+                          type="button"
+                          (click)="toggleSolution(item.problem.id)"
+                          [attr.aria-expanded]="expandedProblemId() === item.problem.id"
+                          [attr.aria-controls]="
+                            expandedProblemId() === item.problem.id
+                              ? 'solution-' + item.problem.id
+                              : null
+                          "
+                          [attr.aria-label]="
+                            (expandedProblemId() === item.problem.id ? 'Hide' : 'Show') +
+                            (expandedProblemId() === item.problem.id
+                              ? ' solution for '
+                              : ' visual explanation and solution for ') +
+                            item.problem.title
+                          "
+                        >
+                          <span class="btn-text">{{
+                            expandedProblemId() === item.problem.id ? 'Hide' : 'Visual + Solution'
+                          }}</span>
+                          <span
+                            [class.rotated]="expandedProblemId() === item.problem.id"
+                            aria-hidden="true"
+                          >
+                            ⌄
+                          </span>
+                        </button>
+                        <button
+                          class="complete-button"
+                          [class.done]="isCompleted(item.problem.id)"
+                          type="button"
+                          (click)="$event.stopPropagation(); toggleComplete(item.problem.id)"
+                          [attr.aria-label]="
+                            (isCompleted(item.problem.id) ? 'Mark incomplete' : 'Mark complete') +
+                            ': ' +
+                            item.problem.title
+                          "
+                        >
+                          {{ isCompleted(item.problem.id) ? '✓' : '' }}
+                        </button>
+                      </div>
+
+                      @if (expandedProblemId() === item.problem.id) {
+                        <div class="solution-panel" [id]="'solution-' + item.problem.id">
+                          <div class="solution-columns">
+                            <section class="solution-explanation" aria-label="Problem explanation">
+                              <div class="solution-heading"><span>✳</span> HOW TO THINK ABOUT IT</div>
+                              <p>{{ item.problem.approach }}</p>
+
+                              <div class="solution-heading explanation-heading">
+                                <span>↳</span> STEP-BY-STEP EXPLANATION
+                              </div>
+                              <ol class="explanation-steps">
+                                @for (step of item.problem.explanationSteps; track step.title) {
+                                  <li>
+                                    <strong>{{ step.title }}</strong>
+                                    <span>{{ step.detail }}</span>
+                                  </li>
+                                }
+                              </ol>
+
+                              <dsa-memory-walkthrough
+                                [topic]="item.topic"
+                                [problem]="item.problem"
+                              />
+
+                              <div class="complexity-callout">
+                                <span class="complexity-icon">⌁</span>
+                                <span><strong>Complexity</strong> {{ item.problem.complexity }}</span>
+                              </div>
+                              <button
+                                class="mark-complete"
+                                [class.done]="isCompleted(item.problem.id)"
+                                type="button"
+                                (click)="toggleComplete(item.problem.id)"
+                              >
+                                {{ isCompleted(item.problem.id) ? '✓ Completed' : 'Mark as completed' }}
+                              </button>
+                            </section>
+
+                            <section class="solution-code-column" aria-label="Problem solution code">
+                              <div class="code-actions-row">
+                                <div>
+                                  <div class="solution-heading">SOLUTION CODE</div>
+                                  <p class="code-column-hint">Read the implementation alongside its explanation.</p>
+                                </div>
+                                <div class="code-column-actions">
+                                  <button
+                                    class="problem-code-toggle"
+                                    type="button"
+                                    (click)="toggleProblemCode(item.problem.id)"
+                                    [attr.aria-expanded]="expandedCodeId() === item.problem.id"
+                                    [attr.aria-controls]="
+                                      expandedCodeId() === item.problem.id
+                                        ? 'problem-code-' + item.problem.id
+                                        : null
+                                    "
+                                  >
+                                    {{ expandedCodeId() === item.problem.id ? 'Hide code' : 'Show code' }}
+                                  </button>
+                                  @if (expandedCodeId() === item.problem.id) {
+                                    <button
+                                      type="button"
+                                      class="copy-code-btn inline"
+                                      (click)="copyCode(problemCode(item.problem))"
+                                      aria-label="Copy problem solution code"
+                                    >
+                                      Copy
+                                    </button>
+                                  }
+                                </div>
+                              </div>
+
+                              @if (expandedCodeId() === item.problem.id) {
+                                <div
+                                  class="code-window problem-code-window"
+                                  [id]="'problem-code-' + item.problem.id"
+                                >
+                                  <div class="code-titlebar">
+                                    <span class="window-dots" aria-hidden="true"
+                                      ><i></i><i></i><i></i
+                                    ></span>
+                                    <span
+                                      >{{ item.problem.title.replace(' ', '_') }}.{{
+                                        codeExtension()
+                                      }}</span
+                                    >
+                                    <div
+                                      class="language-pill-group problem-language-tabs"
+                                      role="tablist"
+                                      aria-label="Problem solution language"
+                                    >
+                                      <button
+                                        type="button"
+                                        class="lang-pill"
+                                        role="tab"
+                                        [class.active]="problemLanguage() === 'cpp'"
+                                        [attr.aria-selected]="problemLanguage() === 'cpp'"
+                                        (click)="setProblemLanguage('cpp')"
+                                      >
+                                        C++17
+                                      </button>
+                                      <button
+                                        type="button"
+                                        class="lang-pill"
+                                        role="tab"
+                                        [class.active]="problemLanguage() === 'java'"
+                                        [attr.aria-selected]="problemLanguage() === 'java'"
+                                        (click)="setProblemLanguage('java')"
+                                      >
+                                        Java
+                                      </button>
+                                      <button
+                                        type="button"
+                                        class="lang-pill"
+                                        role="tab"
+                                        [class.active]="problemLanguage() === 'python'"
+                                        [attr.aria-selected]="problemLanguage() === 'python'"
+                                        (click)="setProblemLanguage('python')"
+                                      >
+                                        Python
+                                      </button>
+                                    </div>
+                                  </div>
+                                  @defer (on immediate) {
+                                    <dsa-code-explanation
+                                      [code]="problemCode(item.problem)"
+                                      [language]="problemLanguage()"
+                                      [showExplanation]="true"
+                                    />
+                                  } @placeholder {
+                                    <div role="status">Loading code explanation...</div>
+                                  }
+                                </div>
+                              }
+                            </section>
+                          </div>
+                        </div>
+                      }
+                    </article>
+                  } @empty {
+                    <div class="empty-state">
+                      <span>⌕</span>
+                      <h4>No problems found</h4>
+                      <p>Try a different search term or difficulty filter.</p>
+                      <button type="button" (click)="clearFilters()">
+                        Clear search and filters
+                      </button>
+                    </div>
+                  }
+                </div>
+
+                @if (!searchTerm()) {
+                  <div class="topic-progress">
+                    <div class="progress-copy">
+                      <strong>Your {{ activeTopic().name }} progress</strong>
+                      <span
+                        >{{ completedCount() }} of
+                        {{ activeTopic().problems.length }} completed</span
+                      >
+                    </div>
+                    <div class="progress-track">
+                      <span [style.width.%]="progressPercent()"></span>
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+          }
+        </section>
+        }
+
+        <section class="about-section" id="about" aria-labelledby="about-title">
+          <div class="about-copy">
+            <p class="about-kicker">ABOUT THIS PROJECT</p>
+            <h2 id="about-title">About <span>DSA with Vashisth.</span></h2>
+            <p>
+              A free, beginner-friendly learning hub for data structures and algorithms. Learn
+              important concepts, understand common problem-solving patterns, and build confidence
+              for coding interviews—all in one place.
+            </p>
+            <p>
+              Go at your own pace with clear topic guides, step-by-step examples, and practice
+              problems. Search for what you need, try solutions in multiple languages, and keep
+              track of the problems you’ve completed.
+            </p>
+            <p class="about-audience">
+              <strong>Made for:</strong> students, beginners, and anyone ready to get better at
+              solving coding problems.
+            </p>
+          </div>
+
+          <div class="about-features">
+            <h3>A practical place to learn</h3>
+            <ul>
+              <li>
+                <span aria-hidden="true">01</span>
+                <div>
+                  <strong>Follow a clear roadmap</strong>
+                  <small>Explore DSA topics and patterns in a guided order.</small>
+                </div>
+              </li>
+              <li>
+                <span aria-hidden="true">02</span>
+                <div>
+                  <strong>Learn from worked examples</strong>
+                  <small>Read explanations, compare approaches, and view code.</small>
+                </div>
+              </li>
+              <li>
+                <span aria-hidden="true">03</span>
+                <div>
+                  <strong>Practice at your own pace</strong>
+                  <small>Filter and search problems, then track your progress.</small>
+                </div>
+              </li>
+              <li>
+                <span aria-hidden="true">04</span>
+                <div>
+                  <strong>Study wherever you are</strong>
+                  <small>Use the responsive experience on desktop or mobile.</small>
+                </div>
+              </li>
+            </ul>
+            <div class="about-stats" aria-label="Project contents">
+              <span><strong>12</strong> topics</span>
+              <span><strong>{{ totalProblems }}</strong> problems</span>
+              <span><strong>4</strong> language tracks</span>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- PATTERN CHEAT SHEET MODAL / DRAWER -->
+      <dialog
+        #cheatSheetDialog
+        class="cheat-sheet-drawer"
+        id="cheat-sheet-dialog"
+        aria-labelledby="cheat-sheet-title"
+        (close)="onCheatSheetClosed()"
+        (click)="closeCheatSheetOnBackdrop($event)"
+      >
+        <div class="drawer-header">
+          <div class="drawer-title">
+            <span class="sparkle">✦</span>
+            <h3 id="cheat-sheet-title">DSA Pattern Cheat Sheet</h3>
+          </div>
+          <button
+            type="button"
+            class="close-drawer-btn"
+            (click)="closeCheatSheet()"
+            autofocus
+            aria-label="Close cheat sheet"
+          >
+            ✕
+          </button>
+        </div>
+
+        <div class="drawer-body">
+          <p class="drawer-subtitle">
+            High-yield pattern triggers. When you see a problem with these properties, consider
+            these algorithms:
+          </p>
+
+          <div class="cheat-grid">
+            <div class="cheat-card">
+              <div class="cheat-kicker">HASH MAP / SET</div>
+              <h4>Instant O(1) Lookups & Complements</h4>
+              <p>
+                <strong>Trigger:</strong> Pair sum, frequency counting, duplicate detection, prefix
+                sums.
+              </p>
+              <code>Complement = Target - Current; seen[val] = idx;</code>
+            </div>
+
+            <div class="cheat-card">
+              <div class="cheat-kicker">TWO POINTERS</div>
+              <h4>Sorted Arrays & Palindromes</h4>
+              <p>
+                <strong>Trigger:</strong> Inward search on sorted arrays, partitioned ranges,
+                in-place overwriting.
+              </p>
+              <code>while (left &lt; right) &#123; sum &lt; target ? left++ : right--; &#125;</code>
+            </div>
+
+            <div class="cheat-card">
+              <div class="cheat-kicker">SLIDING WINDOW</div>
+              <h4>Substrings & Subarrays</h4>
+              <p>
+                <strong>Trigger:</strong> Contiguous sub-segments meeting minimum or maximum length
+                constraints.
+              </p>
+              <code>Expand right to satisfy constraint; contract left to minimize.</code>
+            </div>
+
+            <div class="cheat-card">
+              <div class="cheat-kicker">MONOTONIC STACK</div>
+              <h4>Next Greater / Smaller Elements</h4>
+              <p>
+                <strong>Trigger:</strong> Daily temperatures, next greater element, histogram areas.
+              </p>
+              <code>while (!st.empty() &amp;&amp; nums[i] &gt; nums[st.top()]) pop();</code>
+            </div>
+
+            <div class="cheat-card">
+              <div class="cheat-kicker">FAST & SLOW POINTERS</div>
+              <h4>Linked List Cycles & Midpoints</h4>
+              <p><strong>Trigger:</strong> Cycle detection, middle of list, palindrome list.</p>
+              <code>slow = slow-&gt;next; fast = fast-&gt;next-&gt;next;</code>
+            </div>
+
+            <div class="cheat-card">
+              <div class="cheat-kicker">BINARY SEARCH</div>
+              <h4>Monotonic Predicate Spaces</h4>
+              <p>
+                <strong>Trigger:</strong> Sorted arrays, rotated arrays, "minimize maximum"
+                feasibility questions.
+              </p>
+              <code>mid = left + (right - left) / 2; shrink interval strictly.</code>
+            </div>
+
+            <div class="cheat-card">
+              <div class="cheat-kicker">BFS VS DFS</div>
+              <h4>Graph & Tree Traversals</h4>
+              <p>
+                <strong>Trigger:</strong> BFS for shortest path in unweighted graphs; DFS for
+                connected components & paths.
+              </p>
+              <code>queue for level-by-level BFS; recursion / stack for DFS.</code>
+            </div>
+
+            <div class="cheat-card">
+              <div class="cheat-kicker">DYNAMIC PROGRAMMING</div>
+              <h4>Overlapping Subproblems</h4>
+              <p>
+                <strong>Trigger:</strong> Max/min optimization, number of distinct ways, subset sum
+                choices.
+              </p>
+              <code>State → Transition → Base Cases → Iteration Order.</code>
+            </div>
+          </div>
+        </div>
+      </dialog>
+
+      <footer class="footer redesign-footer">
+        <p>Built for learners <span aria-hidden="true">·</span> DSA with Vashisth</p>
+      </footer>
+    </div>
+  </div>
+</div>

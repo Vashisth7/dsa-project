@@ -1,0 +1,57 @@
+<aside class="app-sidebar" aria-label="Study navigation">
+  <a class="sidebar-brand" href="#learn" aria-label="DSA with Vashisth home">
+    <span class="brand-mark"><span></span><span></span><span></span></span>
+    <span>DSA with Vashisth</span>
+  </a>
+
+  <nav class="sidebar-navigation" aria-label="Main navigation">
+    <span class="sidebar-heading">WORKSPACE</span>
+    <button class="sidebar-nav-link" type="button" (click)="sectionSelected.emit('learn')">
+      <span>⌂</span> Overview
+    </button>
+    <button class="sidebar-nav-link" type="button" (click)="sectionSelected.emit('roadmap')">
+      <span>◫</span> Roadmap
+    </button>
+    <button class="sidebar-nav-link" type="button" (click)="sectionSelected.emit('practice')">
+      <span>▤</span> Practice
+    </button>
+  </nav>
+
+  <div class="sidebar-curriculum">
+    <div class="sidebar-heading-row">
+      <span class="sidebar-heading">CURRICULUM</span>
+      <span class="curriculum-count">{{ topics.length }}</span>
+    </div>
+    <nav class="sidebar-topic-list" aria-label="DSA topics">
+      @for (topic of topics; track topic.id) {
+        <button
+          class="sidebar-topic-link"
+          [class.selected]="activeTopicId === topic.id"
+          type="button"
+          (click)="topicSelected.emit(topic.id)"
+          [attr.aria-current]="activeTopicId === topic.id ? 'page' : null"
+        >
+          <span class="sidebar-topic-icon" [class]="topic.color">{{ topic.icon }}</span>
+          <span class="sidebar-topic-name">{{ topic.name }}</span>
+          <span class="sidebar-topic-count">{{ topic.problems.length }}</span>
+        </button>
+      }
+    </nav>
+  </div>
+
+  <div class="sidebar-bottom">
+    <div class="sidebar-progress">
+      <span>PROBLEMS SOLVED</span>
+      <strong>{{ completedCount }} <small>/ {{ totalProblemCount }}</small></strong>
+      <div class="sidebar-progress-track">
+        <span [style.width.%]="totalProblemCount ? (completedCount / totalProblemCount) * 100 : 0"></span>
+      </div>
+    </div>
+    <button class="sidebar-action" type="button" (click)="cheatSheetRequested.emit()">
+      <span>✦</span> Pattern cheat sheet
+    </button>
+    <button class="sidebar-action" type="button" (click)="themeToggleRequested.emit()">
+      <span>☼</span> Switch theme
+    </button>
+  </div>
+</aside>
