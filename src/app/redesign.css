@@ -260,6 +260,344 @@ body {
   font-weight: 700;
 }
 
+.learning-course-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  width: min(940px, 100%);
+  margin: 22px auto 0;
+  text-align: left;
+}
+
+.cpp-learning-card {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px 12px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid color-mix(in srgb, var(--cpp) 36%, var(--border));
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--cpp) 8%, var(--surface));
+  color: var(--text-primary);
+  text-align: left;
+  text-decoration: none;
+  transition: border-color 160ms ease, transform 160ms ease, background 160ms ease;
+}
+
+.cpp-learning-card:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--cpp) 60%, var(--border));
+  background: color-mix(in srgb, var(--cpp) 13%, var(--surface));
+}
+
+.cpp-learning-icon {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--cpp) 18%, var(--surface));
+  color: #58a6e7;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.cpp-learning-copy {
+  display: grid;
+  gap: 4px;
+}
+
+.cpp-learning-copy strong {
+  font-size: 14px;
+}
+
+.cpp-learning-copy > span {
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.cpp-learning-action {
+  grid-column: 2;
+  color: #72b7ef;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.cpp-course-page {
+  width: min(900px, calc(100% - 48px));
+  margin: 0 auto;
+  padding: 48px 0 64px;
+}
+
+.cpp-course-back,
+.cpp-course-details a,
+.cpp-course-title-link {
+  color: #72b7ef;
+  text-decoration: none;
+}
+
+.cpp-course-back {
+  display: inline-block;
+  margin-bottom: 36px;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.cpp-course-back:hover,
+.cpp-course-details a:hover,
+.cpp-course-title-link:hover {
+  text-decoration: underline;
+}
+
+.cpp-course-page h1 {
+  margin: 12px 0;
+  color: var(--text-primary);
+  font-size: clamp(36px, 6vw, 56px);
+  letter-spacing: -2px;
+}
+
+.cpp-course-intro {
+  max-width: 660px;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 16px;
+  line-height: 1.7;
+}
+
+.cpp-course-details {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+  margin: 22px 0;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.cpp-course-details strong {
+  color: var(--text-primary);
+}
+
+.cpp-playlist-player {
+  overflow: hidden;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: #080808;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.22);
+}
+
+.cpp-playlist-player iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.cpp-course-active-lesson {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 10px 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  font-size: 13px;
+  color: var(--text-primary);
+}
+
+.cpp-active-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #22c55e;
+  box-shadow: 0 0 10px #22c55e;
+  flex-shrink: 0;
+}
+
+.cpp-active-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cpp-course-player-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.cpp-course-player-controls button {
+  min-height: 40px;
+  padding: 0 15px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: all 140ms ease;
+}
+
+.cpp-course-player-controls button:hover:not(:disabled) {
+  border-color: #72b7ef;
+  color: #72b7ef;
+}
+
+.cpp-course-player-controls button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.cpp-course-player-controls > span {
+  color: var(--text-muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+.cpp-course-outline {
+  margin-top: 40px;
+}
+
+.cpp-course-outline-heading {
+  margin-bottom: 18px;
+}
+
+.cpp-course-outline-heading h2 {
+  margin: 8px 0;
+  color: var(--text-primary);
+  font-size: 22px;
+  letter-spacing: -0.5px;
+}
+
+.cpp-course-outline-heading > p:last-child {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.cpp-course-chapters {
+  display: grid;
+  gap: 9px;
+}
+
+.cpp-course-chapter {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+}
+
+.cpp-course-chapter summary {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 10px 15px;
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+  list-style: none;
+}
+
+.cpp-course-chapter summary::-webkit-details-marker {
+  display: none;
+}
+
+.cpp-course-chapter-number {
+  color: #72b7ef;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 12px;
+}
+
+.cpp-course-chapter-count {
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.cpp-course-chapter ol {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  padding: 0 14px 14px 44px;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.5;
+  list-style: none;
+}
+
+.cpp-course-chapter li {
+  padding: 0;
+  list-style: none;
+}
+
+.cpp-course-lesson-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.cpp-course-lesson-btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--surface) 95%, transparent);
+  color: var(--text-primary);
+  border-color: var(--border);
+}
+
+.cpp-course-lesson-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.cpp-course-lesson-btn.active {
+  background: rgba(114, 183, 239, 0.12);
+  border-color: rgba(114, 183, 239, 0.4);
+  color: #72b7ef;
+  font-weight: 600;
+}
+
+.cpp-course-lesson-title {
+  flex: 1;
+}
+
+.cpp-course-lesson-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #72b7ef;
+  color: #080808;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
 .language-roadmap {
   width: min(720px, calc(100% - 48px));
   margin: 0 auto;
@@ -1052,6 +1390,66 @@ body {
 
   .home-hero-copy {
     font-size: 15px;
+  }
+
+  .learning-course-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 9px;
+  }
+
+  .cpp-learning-card {
+    grid-template-columns: 40px minmax(0, 1fr);
+    gap: 10px 11px;
+    padding: 13px;
+  }
+
+  .cpp-learning-action {
+    grid-column: 2;
+  }
+
+  .cpp-course-page {
+    width: calc(100% - 32px);
+    padding: 32px 0 48px;
+  }
+
+  .cpp-course-back {
+    margin-bottom: 28px;
+  }
+
+  .cpp-playlist-player {
+    border-radius: 12px;
+  }
+
+  .cpp-course-player-controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .cpp-course-player-controls > span {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+
+  .cpp-course-chapter summary {
+    grid-template-columns: 28px minmax(0, 1fr) auto;
+    gap: 7px;
+    padding: 10px;
+    font-size: 12px;
+  }
+
+  .cpp-course-chapter-count {
+    font-size: 10px;
+  }
+
+  .cpp-course-chapter ol {
+    padding-left: 14px;
+    padding-right: 10px;
+    font-size: 12px;
+  }
+
+  .cpp-course-lesson-btn {
+    padding: 7px 8px;
+    font-size: 12px;
   }
 
   .redesign-page .about-section {

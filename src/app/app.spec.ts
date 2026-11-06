@@ -5,6 +5,7 @@ import { TOPICS } from './dsa-data';
 import { JAVA_WORKED_EXAMPLES } from './java-worked-examples';
 import { getProblemLanguageSolutionById } from './problem-language-solutions';
 import { addCodeLineExplanations } from './problem-solutions';
+import { CPP_COURSE_VIDEO_IDS, JAVA_COURSE_VIDEO_IDS } from './learning-course-videos';
 import { MemoryWalkthroughComponent } from './memory-walkthrough.component';
 
 describe('App', () => {
@@ -316,6 +317,135 @@ describe('App', () => {
     expect(element.querySelector('.explanation-pane')?.textContent).toContain(
       'Start the Java program with its example input.',
     );
+  });
+
+  it('opens and steps through the C++ DSA playlist from the homepage', () => {
+    window.history.replaceState({}, '', '/');
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+
+    const element = fixture.nativeElement as HTMLElement;
+    const courseCard = element.querySelector<HTMLAnchorElement>('.cpp-learning-card[href="/learn/cpp"]');
+    expect(element.querySelectorAll('.cpp-learning-card')).toHaveLength(3);
+    expect(courseCard?.textContent).toContain('Apna College');
+
+    courseCard?.click();
+    fixture.detectChanges();
+
+    expect(window.location.pathname).toBe('/learn/cpp');
+    expect(element.querySelector('#cpp-course-title')?.textContent).toContain('Learn C++ & DSA');
+    expect(element.querySelector('.cpp-course-details')?.textContent).toContain('144');
+    const player = element.querySelector<HTMLIFrameElement>('.cpp-playlist-player iframe')!;
+    expect(player.getAttribute('src')).toBe(
+      `https://www.youtube-nocookie.com/embed/${CPP_COURSE_VIDEO_IDS[0]}`,
+    );
+    expect(element.querySelector('.cpp-course-player-controls')?.textContent).toContain('Next: Video 2');
+    expect(element.querySelectorAll('.cpp-course-chapter')).toHaveLength(9);
+    expect(element.querySelector('.cpp-course-outline')?.textContent).toContain('KNIGHTS TOUR Problem');
+
+    element.querySelector<HTMLButtonElement>('.cpp-course-player-controls button:last-child')?.click();
+    fixture.detectChanges();
+    expect(player.getAttribute('src')).toBe(
+      `https://www.youtube-nocookie.com/embed/${CPP_COURSE_VIDEO_IDS[1]}`,
+    );
+    expect(element.querySelector('.cpp-course-player-controls')?.textContent).toContain('Video 2 of 144');
+
+    element.querySelector<HTMLButtonElement>('.cpp-course-player-controls button:first-child')?.click();
+    fixture.detectChanges();
+    expect(player.getAttribute('src')).toBe(
+      `https://www.youtube-nocookie.com/embed/${CPP_COURSE_VIDEO_IDS[0]}`,
+    );
+    expect(element.querySelector('.cpp-course-player-controls')?.textContent).toContain('Video 1 of 144');
+
+    const lessonButtons = element.querySelectorAll<HTMLButtonElement>('.cpp-course-lesson-btn');
+    lessonButtons[3]?.click();
+    fixture.detectChanges();
+    expect(player.getAttribute('src')).toBe(
+      `https://www.youtube-nocookie.com/embed/${CPP_COURSE_VIDEO_IDS[3]}`,
+    );
+    expect(element.querySelector('.cpp-course-player-controls')?.textContent).toContain('Video 4 of 144');
+    expect(lessonButtons[3]?.classList.contains('active')).toBe(true);
+    expect(element.querySelector('.cpp-course-active-lesson')?.textContent).toContain('Lecture 4: Patterns');
+
+    window.history.replaceState({}, '', '/');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    fixture.detectChanges();
+    expect(element.querySelector('#home-title')).not.toBeNull();
+    expect(element.querySelector('#cpp-course-title')).toBeNull();
+  });
+
+  it('opens the CodeHelp Java playlist and Python DSA video in embedded players', () => {
+    window.history.replaceState({}, '', '/');
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+
+    const element = fixture.nativeElement as HTMLElement;
+    element.querySelector<HTMLAnchorElement>('.cpp-learning-card[href="/learn/java"]')?.click();
+    fixture.detectChanges();
+    expect(window.location.pathname).toBe('/learn/java');
+    expect(element.querySelector('#cpp-course-title')?.textContent).toContain('Learn Java & DSA');
+    expect(element.querySelector('.hero-eyebrow')?.textContent).toContain('CodeHelp by Babbar');
+    const javaPlayer = element.querySelector<HTMLIFrameElement>('.cpp-playlist-player iframe')!;
+    expect(javaPlayer.getAttribute('src')).toBe(
+      `https://www.youtube-nocookie.com/embed/${JAVA_COURSE_VIDEO_IDS[0]}`,
+    );
+    expect(element.querySelector('.cpp-course-player-controls')?.textContent)
+      .toContain(`Video 1 of ${JAVA_COURSE_VIDEO_IDS.length}`);
+    expect(element.querySelectorAll('.cpp-course-page a[target="_blank"]')).toHaveLength(0);
+    expect(element.querySelectorAll('.cpp-course-chapter')).toHaveLength(12);
+    expect(element.querySelector('.cpp-course-outline')?.textContent).toContain('GREEDY ALGORITHMS');
+    expect(element.querySelectorAll('.cpp-course-lesson-btn')).toHaveLength(110);
+    expect(javaPlayer.getAttribute('src')).toBe(
+      `https://www.youtube-nocookie.com/embed/${JAVA_COURSE_VIDEO_IDS[0]}`,
+    );
+
+    element.querySelector<HTMLButtonElement>('.cpp-course-player-controls button:last-child')?.click();
+    fixture.detectChanges();
+    expect(element.querySelector('.cpp-course-player-controls')?.textContent)
+      .toContain(`Video 2 of ${JAVA_COURSE_VIDEO_IDS.length}`);
+    expect(javaPlayer.getAttribute('src')).toBe(
+      `https://www.youtube-nocookie.com/embed/${JAVA_COURSE_VIDEO_IDS[1]}`,
+    );
+
+    element.querySelector<HTMLButtonElement>('.cpp-course-player-controls button:first-child')?.click();
+    fixture.detectChanges();
+    expect(element.querySelector('.cpp-course-player-controls')?.textContent)
+      .toContain(`Video 1 of ${JAVA_COURSE_VIDEO_IDS.length}`);
+    expect(javaPlayer.getAttribute('src')).toBe(
+      `https://www.youtube-nocookie.com/embed/${JAVA_COURSE_VIDEO_IDS[0]}`,
+    );
+
+    const javaLessons = element.querySelectorAll<HTMLButtonElement>('.cpp-course-lesson-btn');
+    expect(javaLessons[javaLessons.length - 1]?.disabled).toBe(true);
+    const nextButton = element.querySelector<HTMLButtonElement>(
+      '.cpp-course-player-controls button:last-child',
+    )!;
+    for (let lesson = 1; lesson < JAVA_COURSE_VIDEO_IDS.length; lesson++) {
+      nextButton.click();
+      fixture.detectChanges();
+    }
+    expect(element.querySelector('.cpp-course-player-controls')?.textContent)
+      .toContain(`Video ${JAVA_COURSE_VIDEO_IDS.length} of ${JAVA_COURSE_VIDEO_IDS.length}`);
+    expect(javaPlayer.getAttribute('src')).toBe(
+      `https://www.youtube-nocookie.com/embed/${JAVA_COURSE_VIDEO_IDS[JAVA_COURSE_VIDEO_IDS.length - 1]}`,
+    );
+    expect(element.querySelector<HTMLButtonElement>('.cpp-course-player-controls button:last-child')?.disabled)
+      .toBe(true);
+
+    window.history.replaceState({}, '', '/');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    fixture.detectChanges();
+    element.querySelector<HTMLAnchorElement>('.cpp-learning-card[href="/learn/python"]')?.click();
+    fixture.detectChanges();
+    expect(window.location.pathname).toBe('/learn/python');
+    expect(element.querySelector('#cpp-course-title')?.textContent).toContain('DSA in Python');
+    expect(element.querySelector<HTMLIFrameElement>('.cpp-playlist-player iframe')?.getAttribute('src'))
+      .toBe('https://www.youtube-nocookie.com/embed/gPvYox9JIYI');
+    expect(element.querySelector('.cpp-course-player-controls')).toBeNull();
+
+    window.history.replaceState({}, '', '/');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    fixture.detectChanges();
   });
 
   it('animates the Two Sum memory state through lookup and result frames', () => {

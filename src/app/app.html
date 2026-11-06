@@ -9,7 +9,7 @@
   <div class="app-layout">
     <div class="workspace-column">
       <header class="topbar">
-        <a class="brand" href="#learn" (click)="openSection('learn')" aria-label="DSA with Vashisth home">
+        <a class="brand" href="/" (click)="goHome($event)" aria-label="DSA with Vashisth home">
           <span class="brand-mark" aria-hidden="true">D</span>
           <span>DSA with Vashisth</span>
         </a>
@@ -85,6 +85,23 @@
               <span><strong>12</strong> patterns</span>
               <span><strong>{{ totalProblems }}</strong> problems</span>
               <span><strong>4</strong> languages</span>
+            </div>
+            <div class="learning-course-grid" aria-label="Video courses">
+              @for (course of learningCourses; track course.id) {
+                <a
+                  class="cpp-learning-card"
+                  [href]="'/learn/' + course.id"
+                  (click)="openLearningCourse($event, course.id)"
+                  [attr.aria-label]="'Learn DSA with ' + course.label + ': ' + course.detail"
+                >
+                  <span class="cpp-learning-icon" aria-hidden="true">{{ course.icon }}</span>
+                  <span class="cpp-learning-copy">
+                    <strong>Learn DSA in {{ course.label }}</strong>
+                    <span>{{ course.detail }}</span>
+                  </span>
+                  <span class="cpp-learning-action">Watch here <span aria-hidden="true">→</span></span>
+                </a>
+              }
             </div>
           </section>
 
@@ -205,8 +222,118 @@
           </section>
         }
 
+        @if (currentView() === 'course' && activeCourse(); as course) {
+          <section class="cpp-course-page" aria-labelledby="cpp-course-title">
+            <a class="cpp-course-back" href="/" (click)="goHome($event)">← Back to DSA with Vashisth</a>
+            <p class="hero-eyebrow">{{ course.provider }} · DSA VIDEO COURSE</p>
+            <h1 id="cpp-course-title">{{ course.title }}</h1>
+            <p class="cpp-course-intro">{{ course.description }}</p>
+            <div class="cpp-course-details">
+              <span>
+                <strong>{{ course.videoIds.length }}</strong>
+                {{ course.videoIds.length === 1 ? 'video' : 'videos' }}
+              </span>
+              <span>{{ course.playlistId ? 'Continue through the playlist below' : 'Single video' }}</span>
+            </div>
+            <div class="cpp-playlist-player">
+              <iframe
+                [src]="courseEmbedUrl()"
+                [title]="
+                  course.title +
+                  ' by ' +
+                  course.provider +
+                  ', video ' +
+                  currentLesson() +
+                  ' of ' +
+                  course.videoIds.length
+                "
+                loading="lazy"
+                referrerpolicy="strict-origin-when-cross-origin"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowfullscreen
+              ></iframe>
+            </div>
+            @if (course.playlistId) {
+              <div class="cpp-course-active-lesson" aria-live="polite">
+                <span class="cpp-active-dot" aria-hidden="true"></span>
+                <span class="cpp-active-text"><strong>Now Playing:</strong> {{ currentLessonTitle() }}</span>
+              </div>
+              <nav class="cpp-course-player-controls" aria-label="Playlist video navigation">
+                <button
+                  type="button"
+                  (click)="previousLesson()"
+                  [disabled]="currentLesson() === 1"
+                >
+                  ← Previous
+                </button>
+                <span aria-live="polite">
+                  Video {{ currentLesson() }} of {{ course.videoIds.length }}
+                  @if (currentLesson() < course.videoIds.length) {
+                    <span> · Next: Video {{ currentLesson() + 1 }}</span>
+                  } @else {
+                    <span> · Final video</span>
+                  }
+                </span>
+                <button
+                  type="button"
+                  (click)="nextLesson()"
+                  [disabled]="currentLesson() === course.videoIds.length"
+                >
+                  Next video →
+                </button>
+              </nav>
+            }
+            @if (activeCourseChapters().length > 0) {
+              <section class="cpp-course-outline" aria-labelledby="cpp-course-outline-title">
+                <div class="cpp-course-outline-heading">
+                  <p class="hero-eyebrow">FOLLOW THE LEARNING PATH</p>
+                  <h2 id="cpp-course-outline-title">
+                    {{ currentCourseId() === 'java' ? 'Java course topics' : 'C++ course topics' }}
+                  </h2>
+                  <p>
+                    The player above contains all {{ course.videoIds.length }} available videos. Use Previous and Next to
+                    move through the playlist in order, or click any available topic below to jump to its video.
+                  </p>
+                </div>
+                <div class="cpp-course-chapters">
+                  @for (chapter of activeCourseChapters(); track chapter.title; let chapterIndex = $index) {
+                    <details class="cpp-course-chapter" [open]="isChapterOpen(chapter, chapterIndex)">
+                      <summary>
+                        <span class="cpp-course-chapter-number">
+                          {{ (chapterIndex + 1).toString().padStart(2, '0') }}
+                        </span>
+                        <span>{{ chapter.title }}</span>
+                        <span class="cpp-course-chapter-count">{{ chapter.lessons.length }} topics</span>
+                      </summary>
+                      <ol class="cpp-course-lessons">
+                        @for (lesson of chapter.lessons; track lesson; let lessonIndex = $index) {
+                          <li>
+                            <button
+                              type="button"
+                              class="cpp-course-lesson-btn"
+                              [disabled]="!isLessonAvailable(chapterIndex, lessonIndex, lesson)"
+                              [class.active]="isLessonActive(chapterIndex, lessonIndex, lesson)"
+                              [attr.aria-current]="isLessonActive(chapterIndex, lessonIndex, lesson) ? 'true' : null"
+                              (click)="selectLesson(chapterIndex, lessonIndex, lesson)"
+                            >
+                              <span class="cpp-course-lesson-title">{{ lesson }}</span>
+                              @if (isLessonActive(chapterIndex, lessonIndex, lesson)) {
+                                <span class="cpp-course-lesson-badge">Now playing</span>
+                              }
+                            </button>
+                          </li>
+                        }
+                      </ol>
+                    </details>
+                  }
+                </div>
+              </section>
+            }
+          </section>
+        }
+
         <!-- PRACTICE & WORKED EXAMPLES SECTION -->
-        @if (practiceStarted() || currentView() === 'topic' || searchTerm()) {
+        @if (currentView() !== 'course' && (practiceStarted() || currentView() === 'topic' || searchTerm())) {
         <section class="practice-section" id="practice">
           <div class="practice-heading">
             <div>
