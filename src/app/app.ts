@@ -3,18 +3,20 @@ import {
   Component,
   ElementRef,
   HostListener,
-  inject,
   computed,
   signal,
   viewChild,
 } from '@angular/core';
-import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { Problem, TOPICS, Topic, WorkedExample } from './dsa-data';
 import { addCodeLineExplanations } from './problem-solutions';
 import { getProblemLanguageSolutionById } from './problem-language-solutions';
 import { CPP_COURSE_VIDEO_IDS, JAVA_COURSE_VIDEO_IDS } from './learning-course-videos';
+import { LoginComponent } from './login.component';
 import { CodeExplanationComponent } from './code-explanation.component';
+import { LearningWalkthroughComponent } from './learning-walkthrough.component';
 import { MemoryWalkthroughComponent } from './memory-walkthrough.component';
+import { YoutubeVideoPlayerComponent } from './youtube-video-player.component';
+import { RouterLink, RouterOutlet } from '@angular/router';
 
 type LearningCourseId = 'cpp' | 'java' | 'python';
 
@@ -176,179 +178,6 @@ const CPP_COURSE_CHAPTERS: CourseChapter[] = [
   },
 ];
 
-const JAVA_COURSE_CHAPTERS: CourseChapter[] = [
-  {
-    title: 'Basics and Getting Started',
-    lessons: [
-      'Lecture 1: Intro to Programming & Flowcharts',
-      'Lecture 2: Write Your First Program in C++',
-      'Lecture 3: If-Else, While loop & Lots of Patterns (Part-1)',
-      'Lecture 4: Solving Pattern Questions (Part-2)',
-      'Lecture 5: Bitwise Operators, For Loops, Operator Precedence & Variable Scoping',
-      'Lecture 6: Binary & Decimal Number System',
-      'Lecture 7: LeetCode Problem Solving Session',
-      'Lecture 8: Switch Statement & Functions',
-      'Lecture 9: Introduction to Arrays in C++',
-      'Lecture 10: Solving LeetCode/CodeStudio Questions [Arrays]',
-      'Lecture 11: Time & Space Complexity || How to avoid Time Limit Exceeded [TLE]',
-    ],
-  },
-  {
-    title: 'Searching and Sorting',
-    lessons: [
-      'Lecture 12: Binary Search Explained in 1 Video [Theory + Code]',
-      'Lecture 13: Binary Search Interview Questions [Google, Amazon, Microsoft] || ProblemSet - 1',
-      'Lecture 14: Binary Search Interview Questions [Google, Amazon, Microsoft] || ProblemSet - 2',
-      'Lecture 15: Book Allocation Problem || Aggressive Cows Problem || Binary Search Advanced Problems',
-      'Lecture 16: Selection Sort [Theory + Code] || C++ Placement Series',
-      'Lecture 17: BUBBLE SORT in 1 Video [Theory + Optimised Code] || Best/Worst Case Complexity',
-      'Lecture 18: INSERTION SORT in 1 Video [Theory + Code] || Best/Worst Case Complexity',
-      'Lecture 19: C++ STL in 1 Video (Re-Uploaded)',
-    ],
-  },
-  {
-    title: 'Strings, 2D Arrays, and Mathematics',
-    lessons: [
-      'Lecture 22: All about Char Arrays, Strings & solving LeetCode Questions',
-      'Lecture 23: Introduction to 2D Arrays in C++ || LeetCode Questions',
-      'Lecture 24: Basic Maths for DSA || Sieve || Modular Arithmetics || Euclid\'s Algorithm',
-    ],
-  },
-  {
-    title: 'Pointers and Memory Management',
-    lessons: [
-      'Lecture 25: Pointers in C++ || Part-1 || DSA Placement Course - Love Babbar',
-      'Lecture 26: Pointers in C++ || Part-2 || DSA Placement Course - Love Babbar',
-      'Lecture 27: Double Pointers in C++ || Pointers Practice MCQs',
-      'Lecture 28: Reference Variable | Static vs Dynamic Memory | Part-1',
-      'Lecture 29: Dynamic Memory Allocation of 2D Arrays',
-      'Lecture 30: Macros, Global Variables, Inline Functions & Default Args',
-    ],
-  },
-  {
-    title: 'Recursion and Backtracking',
-    lessons: [
-      'Lecture 31: Learning Recursion the Best Way! | 10 Day Recursion Challenge',
-      'Lecture 32: Understanding Recursion the easiest way || Day-2 || 10 Day Recursion Challenge',
-      'Lecture 33: Recursion and Binary Search | Day-3 | 10 Days Recursion Challenge',
-      'Lecture 34: Recursion with Strings | Day-4 | 10 Day Recursion Challenge',
-      'Lecture 35: Merge Sort using Recursion | Day-5 | 10 Day Recursion Challenge',
-      'Lecture 36: Quick Sort using Recursion | Day-6 | 10 Day Recursion Challenge',
-      'Lecture 37: Recursion - Subsets / Subsequences of String [Theory + Code]',
-      'Lecture 38: Phone Keypad Problem Recursion || C++ Placement Course',
-      'Lecture 39: Permutations of a String || C++ Placement Course',
-      'Lecture 40: Rat in a Maze Problem || C++ Placement Course 2022',
-      'Lecture 41: Time & Space Complexity of Recursive Algorithms || C++ Placement Course',
-    ],
-  },
-  {
-    title: 'Object-Oriented Programming (OOP)',
-    lessons: [
-      'Lecture 42: OOPs Concepts in C++ || Part-1',
-      'Lecture 43: 4 Pillars of OOPs Concept - Inheritance, Polymorphism, Encapsulation & Abstraction',
-    ],
-  },
-  {
-    title: 'Linked Lists',
-    lessons: [
-      'Lecture 44: Linked List & its types - Singly, Doubly, Circular etc.',
-      'Lecture 45: Linked List Questions: Reverse LL and find Middle of LL',
-      'Lecture 46: Linked List Questions: Reverse LL in "K group" && Check LL is Circular or not',
-      'Lecture 47: Detect & Remove Loop in Linked List [Approach Discussion + Optimised Implementation]',
-      'Lecture 48: Remove Duplicates from a Sorted/UnSorted Linked List',
-      'Lecture 49: Merge 2 Sorted Linked Lists || Sort 0s, 1s and 2s in Linked List',
-      'Lecture 50: Check Palindrome in Linked List || C++ Placement Course',
-      'Lecture 51: Add 2 Numbers represented by Linked Lists || C++ Placement Course',
-      'Lecture 52: Clone a Linked List with Random Pointers || C++ Placement Course',
-    ],
-  },
-  {
-    title: 'Stacks and Queues',
-    lessons: [
-      'Lecture 54: Stack & its Implementation',
-      'Lecture 55: Stack Questions',
-      'Lecture 56: Stacks Questions',
-      'Lecture 57: Stack - Celebrity Problem && Max Rectangle in Binary Matrix with all 1\'s',
-      'Lecture 58: "N" Stacks in an Array || Stack Hard Question',
-      'Lecture 59: Design Special Stack Problem || C++ Placement Course',
-      'Lecture 60: Queues in C++ [STL + Implementation + Types of Queues]',
-      'Lecture 61: Queue FAANG Interview Questions || Placement Series by Love Babbar',
-    ],
-  },
-  {
-    title: 'Trees and Binary Search Trees',
-    lessons: [
-      'Lecture 62: Binary Trees & its Representation || Different types of Traversals',
-      'Lecture 63: Binary Tree FAANG Interview Questions || Part-1',
-      'Lecture 64: Binary Tree FAANG Interview Questions || Part-2',
-      'Lecture 65: Binary Tree FAANG Interview Questions || Part-3',
-      'Lecture 66: Construct a Binary Tree from InOrder/PreOrder/PostOrder Traversal',
-      'Lecture 67: Minimum Time to BURN the Entire Binary Tree || C++ Placement Series',
-      'Lecture 68: Morris Traversal || Flatten a Binary tree to Linked List || C++ Placement Series',
-      'Lecture 69: Binary Search Tree & its Implementation || Insertion, Deletion & Searching a Node',
-      'Lecture 70: Binary Search Tree FAANG Interview Questions || Part-1',
-      'Lecture 72: Merge 2 Binary Search Trees || C++ Placement Series',
-      'Lecture 73: Largest BST in a Binary Tree || C++ Placement Series',
-    ],
-  },
-  {
-    title: 'Heaps',
-    lessons: [
-      'Lecture 74: Heaps in C++ || Heap Sort || Insertion/Deletion in Heap || Priority Queue STL',
-      'Lecture 75: Heaps in C++ || Interview Questions || Part - 1',
-      'Lecture 76: Heaps in C++ || Interview Questions || Part - 2',
-    ],
-  },
-  {
-    title: 'Dynamic Programming (DP)',
-    lessons: [
-      'Lecture 103: Minimum Cost Climbing Stairs || DP Series',
-      'Lecture 104: Minimum Number of Coins || DP Series',
-      'Lecture 105: Maximum Sum of Non-Adjacent Elements || DP Series',
-      'Lecture 106: House Robbery Problem || DP Series',
-      'Lecture 107: Cut Rod into Segments of X, Y, Z || DP Series',
-      'Lecture 108: Count derangements || DP Series',
-      'Lecture 109: Painting Fence Algorithm || DP Series',
-      'Lecture 110: 0/1 KnapSack Problem || learn 2-D DP Concept || DP Series',
-      'Lecture 111: Combination Sum IV Problem || DP Series',
-      'Lecture 112: Perfect Squares Problem || DP Series',
-      'Lecture 113: Minimum Cost for Tickets || Part-1 || DP Series',
-      'Lecture 114: Minimum Cost for Tickets || Part-2 || DP Series',
-      'Lecture 115: Largest Square area in Matrix || DP Series',
-      'Lecture 116: Min Score Triangulation of Polygon || DP Series',
-      'Lecture 117: Minimum Sideways Jump LeetCode || 2D-DP || DP Series',
-      'Lecture 118: Reducing Dishes LeetCode || 2D-DP || DP Series',
-      'Lecture 119: Longest Increasing Subsequence + Russian Doll LeetCode || DP + Binary Search',
-      'Lecture 120: Maximum Height by Stacking Cuboid || DP Series',
-      'Lecture 121: Pizza with 3n Slices || 2D - DP || DP Series',
-      'Lecture 122: Number of Dice Rolls with Target Sum || DP Series',
-      'Lecture 123: Partition Equal Subset Sum || DP Series',
-      'Lecture 124: Minimum Swaps to make Subsequences Increasing || DP Series',
-      'Lecture 125: Longest Arithmetic Subsequence || DP Series',
-      'Lecture 126: Longest AP with given Difference "d" || DP Series',
-      'Lecture 127: Unique Binary Search Trees || Catalan Number',
-      'Lecture 128: Guess Number Higher or Lower || DP Series',
-      'Lecture 129: Minimum Cost Tree From Leaf Values || DP Series',
-      'Lecture 130: Buy and Sell Stock [Part 1] || DP Series',
-      'Lecture 131: Buy and Sell Stock [Part 2] || DP Series',
-      'Lecture 132: Buy and Sell Stock [Part 3] || DP Series',
-      'Lecture 133: Buy and Sell Stock [Part 4] || DP Series',
-      'Lecture 134: Buy and Sell Stock [Part 5] || DP Series',
-      'Lecture 135: Longest Common Subsequence || DP on Strings',
-      'Lecture 136: Longest Palindromic Subsequence || DP on Strings',
-      'Lecture 137: EDIT Distance || DP on Strings',
-      'Lecture 138: Maximum Rectangle with all 1\'s || DP Series',
-      'Lecture 139: Wildcard Pattern Matching || DP Series',
-    ],
-  },
-  {
-    title: 'Greedy',
-    lessons: [
-      'Lecture 140: GREEDY ALGORITHMS in 1 VIDEO',
-    ],
-  },
-];
-
 const LEARNING_COURSES: Record<LearningCourseId, LearningCourse> = {
   cpp: {
     title: 'Learn C++ & DSA',
@@ -370,13 +199,21 @@ const LEARNING_COURSES: Record<LearningCourseId, LearningCourse> = {
     title: 'DSA in Python',
     provider: 'YouTube video',
     description: 'Watch this DSA in Python lesson right here in the embedded video player.',
-    videoIds: ['gPvYox9JIYI'],
+    videoIds: ['mj4kU-XDI3I'],
   },
 };
 
 @Component({
   selector: 'app-root',
-  imports: [CodeExplanationComponent, MemoryWalkthroughComponent],
+  standalone: true,
+  imports: [
+    CodeExplanationComponent,
+    LearningWalkthroughComponent,
+    MemoryWalkthroughComponent,
+    RouterLink,
+    RouterOutlet,
+    YoutubeVideoPlayerComponent,
+  ],
   templateUrl: './app.html',
 })
 export class App implements AfterViewInit {
@@ -574,7 +411,6 @@ export class App implements AfterViewInit {
   protected readonly currentView = signal<'overview' | 'topic' | 'course'>(
     this.courseIdFromPath() ? 'course' : 'overview',
   );
-  private readonly sanitizer = inject(DomSanitizer);
   protected readonly currentCourseId = signal<LearningCourseId | null>(this.courseIdFromPath());
   protected readonly currentLesson = signal(1);
   protected readonly learningCourses = [
@@ -583,12 +419,8 @@ export class App implements AfterViewInit {
     { id: 'python', label: 'Python', detail: 'DSA video course', icon: 'Py' },
   ] as const;
   protected readonly cppCourseChapters = CPP_COURSE_CHAPTERS;
-  protected readonly javaCourseChapters = JAVA_COURSE_CHAPTERS;
   protected readonly activeCourseChapters = computed<CourseChapter[]>(() => {
-    const courseId = this.currentCourseId();
-    if (courseId === 'cpp') return this.cppCourseChapters;
-    if (courseId === 'java') return this.javaCourseChapters;
-    return [];
+    return this.currentCourseId() === 'cpp' ? this.cppCourseChapters : [];
   });
   protected readonly currentLessonTitle = computed<string>(() => {
     const chapters = this.activeCourseChapters();
@@ -606,15 +438,6 @@ export class App implements AfterViewInit {
   protected readonly activeCourse = computed(() => {
     const id = this.currentCourseId();
     return id ? LEARNING_COURSES[id] : null;
-  });
-  protected readonly courseEmbedUrl = computed<SafeResourceUrl | null>(() => {
-    const course = this.activeCourse();
-    if (!course) return null;
-    const videoId = course.videoIds[this.currentLesson() - 1];
-    if (!videoId) return null;
-    return this.sanitizer.bypassSecurityTrustResourceUrl(
-      `https://www.youtube-nocookie.com/embed/${videoId}`,
-    );
   });
   protected readonly activeSection = signal(this.sectionFromHash());
   protected readonly practiceStarted = signal(false);
@@ -635,6 +458,7 @@ export class App implements AfterViewInit {
     viewChild.required<ElementRef<HTMLDialogElement>>('cheatSheetDialog');
   protected readonly isMobileMenuOpen = signal(false);
   protected readonly isSearchOpen = signal(false);
+  protected readonly isLoginPage = signal(false);
   protected readonly theme = signal<'light' | 'dark'>(this.loadTheme());
   protected readonly completedIds = signal<Set<string>>(this.loadProgress());
   private readonly globalSearchInput = viewChild<ElementRef<HTMLInputElement>>('globalSearchInput');
@@ -774,17 +598,11 @@ export class App implements AfterViewInit {
     this.currentLesson.set(1);
     this.currentView.set('course');
     this.practiceStarted.set(false);
+    this.closeMobileMenu();
     window.scrollTo(0, 0);
   }
 
   protected getLessonNumber(chapterIndex: number, lessonIndex: number, lessonTitle: string): number {
-    const courseId = this.currentCourseId();
-    if (courseId === 'java') {
-      const match = lessonTitle.match(/Lecture\s+(\d+)/i);
-      if (match) {
-        return parseInt(match[1], 10);
-      }
-    }
     const chapters = this.activeCourseChapters();
     let count = 0;
     for (let c = 0; c < chapterIndex; c++) {
@@ -842,6 +660,7 @@ export class App implements AfterViewInit {
     this.currentCourseId.set(null);
     this.currentView.set('overview');
     this.activeSection.set('learn');
+    this.closeMobileMenu();
     window.scrollTo(0, 0);
   }
 
@@ -866,7 +685,7 @@ export class App implements AfterViewInit {
     }
     this.currentView.set('overview');
     if (id === 'practice') {
-      this.practiceStarted.set(false);
+      this.practiceStarted.set(true);
       this.searchTerm.set('');
       this.difficultyFilter.set('All levels');
     }
@@ -881,6 +700,14 @@ export class App implements AfterViewInit {
 
   protected closeMobileMenu(): void {
     this.isMobileMenuOpen.set(false);
+  }
+
+  protected onRouteActivate(component: unknown): void {
+    this.isLoginPage.set(component instanceof LoginComponent);
+  }
+
+  protected onRouteDeactivate(): void {
+    this.isLoginPage.set(false);
   }
 
   protected selectTopicFromDropdown(event: Event): void {

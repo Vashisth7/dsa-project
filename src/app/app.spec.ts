@@ -7,6 +7,9 @@ import { getProblemLanguageSolutionById } from './problem-language-solutions';
 import { addCodeLineExplanations } from './problem-solutions';
 import { CPP_COURSE_VIDEO_IDS, JAVA_COURSE_VIDEO_IDS } from './learning-course-videos';
 import { MemoryWalkthroughComponent } from './memory-walkthrough.component';
+import { provideHttpClient } from '@angular/common/http';
+import { provideRouter } from '@angular/router';
+import { routes } from './app.routes';
 
 describe('App', () => {
   beforeEach(async () => {
@@ -16,6 +19,7 @@ describe('App', () => {
     });
     await TestBed.configureTestingModule({
       imports: [App],
+      providers: [provideHttpClient(), provideRouter(routes)],
     }).compileComponents();
   });
 
@@ -83,18 +87,41 @@ describe('App', () => {
     guideToggle?.click();
     fixture.detectChanges();
     expect(element.querySelector('#topic-guide-content')).not.toBeNull();
+    expect(element.querySelector('dsa-learning-walkthrough')?.textContent).toContain(
+      'Follow Arrays step by step',
+    );
     expect(guideToggle?.getAttribute('aria-expanded')).toBe('true');
   });
 
-  it('provides valid homepage and roadmap targets without extra navigation clutter', () => {
+  it('provides a clear navigation bar with valid homepage and roadmap targets', () => {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
 
     const element = fixture.nativeElement as HTMLElement;
-    expect(element.querySelector('.top-nav')).toBeNull();
+    expect(element.querySelectorAll('.top-nav .nav-link')).toHaveLength(4);
+    expect(element.querySelector<HTMLButtonElement>('.login-button')?.textContent).toContain(
+      'Sign in',
+    );
     for (const id of ['learn', 'roadmap', 'patterns', 'about']) {
       expect(element.querySelector(`#${id}`)).not.toBeNull();
     }
+  });
+
+  it('opens the practice section when Practice is selected in the navigation', () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+
+    const element = fixture.nativeElement as HTMLElement;
+    const practiceLink = Array.from(element.querySelectorAll<HTMLAnchorElement>('.top-nav .nav-link'))
+      .find((link) => link.textContent?.trim() === 'Practice');
+
+    practiceLink?.click();
+    fixture.detectChanges();
+
+    expect(element.querySelector('#practice')).not.toBeNull();
+    expect(element.querySelector('.practice-section h1')?.textContent).toContain('Practice Coding');
+    expect(element.querySelector('.topic-picker select')).not.toBeNull();
+    expect(practiceLink?.getAttribute('aria-current')).toBe('location');
   });
 
   it('explains the project and opens the About section from the header', () => {
@@ -159,6 +186,26 @@ describe('App', () => {
     expect(close).toHaveBeenCalledOnce();
     expect(dialog.hasAttribute('open')).toBe(false);
     expect(element.querySelector('.cheat-sheet-btn')?.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('navigates to the dedicated sign-in page', async () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+
+    const element = fixture.nativeElement as HTMLElement;
+    element.querySelector<HTMLAnchorElement>('.login-button')?.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(window.location.pathname).toBe('/login');
+    expect(element.querySelector('.app-hidden-for-login')).not.toBeNull();
+    const loginPage = element.querySelector('app-login');
+    expect(loginPage).not.toBeNull();
+    expect(element.querySelector('.page-shell')?.contains(loginPage)).toBe(false);
+
+    window.history.replaceState({}, '', '/');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    await fixture.whenStable();
   });
 
   it('removes the Two Sum lab and keeps the remaining navigation targets valid', () => {
@@ -335,13 +382,17 @@ describe('App', () => {
     expect(window.location.pathname).toBe('/learn/cpp');
     expect(element.querySelector('#cpp-course-title')?.textContent).toContain('Learn C++ & DSA');
     expect(element.querySelector('.cpp-course-details')?.textContent).toContain('144');
+    expect(element.querySelector('.video-loading')?.textContent).toContain('Loading video');
     const player = element.querySelector<HTMLIFrameElement>('.cpp-playlist-player iframe')!;
     expect(player.getAttribute('src')).toBe(
       `https://www.youtube-nocookie.com/embed/${CPP_COURSE_VIDEO_IDS[0]}`,
     );
+    player.dispatchEvent(new Event('load'));
+    fixture.detectChanges();
+    expect(element.querySelector('.video-loading')).toBeNull();
     expect(element.querySelector('.cpp-course-player-controls')?.textContent).toContain('Next: Video 2');
-    expect(element.querySelectorAll('.cpp-course-chapter')).toHaveLength(9);
-    expect(element.querySelector('.cpp-course-outline')?.textContent).toContain('KNIGHTS TOUR Problem');
+    expect(element.querySelector('.cpp-course-outline')).toBeNull();
+    expect(element.querySelectorAll('.cpp-course-chapter')).toHaveLength(0);
 
     element.querySelector<HTMLButtonElement>('.cpp-course-player-controls button:last-child')?.click();
     fixture.detectChanges();
@@ -356,16 +407,6 @@ describe('App', () => {
       `https://www.youtube-nocookie.com/embed/${CPP_COURSE_VIDEO_IDS[0]}`,
     );
     expect(element.querySelector('.cpp-course-player-controls')?.textContent).toContain('Video 1 of 144');
-
-    const lessonButtons = element.querySelectorAll<HTMLButtonElement>('.cpp-course-lesson-btn');
-    lessonButtons[3]?.click();
-    fixture.detectChanges();
-    expect(player.getAttribute('src')).toBe(
-      `https://www.youtube-nocookie.com/embed/${CPP_COURSE_VIDEO_IDS[3]}`,
-    );
-    expect(element.querySelector('.cpp-course-player-controls')?.textContent).toContain('Video 4 of 144');
-    expect(lessonButtons[3]?.classList.contains('active')).toBe(true);
-    expect(element.querySelector('.cpp-course-active-lesson')?.textContent).toContain('Lecture 4: Patterns');
 
     window.history.replaceState({}, '', '/');
     window.dispatchEvent(new PopStateEvent('popstate'));
@@ -392,9 +433,10 @@ describe('App', () => {
     expect(element.querySelector('.cpp-course-player-controls')?.textContent)
       .toContain(`Video 1 of ${JAVA_COURSE_VIDEO_IDS.length}`);
     expect(element.querySelectorAll('.cpp-course-page a[target="_blank"]')).toHaveLength(0);
-    expect(element.querySelectorAll('.cpp-course-chapter')).toHaveLength(12);
-    expect(element.querySelector('.cpp-course-outline')?.textContent).toContain('GREEDY ALGORITHMS');
-    expect(element.querySelectorAll('.cpp-course-lesson-btn')).toHaveLength(110);
+    expect(element.querySelector('.cpp-course-outline')).toBeNull();
+    expect(element.querySelectorAll('.cpp-course-chapter')).toHaveLength(0);
+    expect(element.querySelectorAll('.cpp-course-lesson-btn')).toHaveLength(0);
+    expect(element.querySelector('.cpp-course-active-lesson')?.textContent).toContain('Video 1');
     expect(javaPlayer.getAttribute('src')).toBe(
       `https://www.youtube-nocookie.com/embed/${JAVA_COURSE_VIDEO_IDS[0]}`,
     );
@@ -415,8 +457,6 @@ describe('App', () => {
       `https://www.youtube-nocookie.com/embed/${JAVA_COURSE_VIDEO_IDS[0]}`,
     );
 
-    const javaLessons = element.querySelectorAll<HTMLButtonElement>('.cpp-course-lesson-btn');
-    expect(javaLessons[javaLessons.length - 1]?.disabled).toBe(true);
     const nextButton = element.querySelector<HTMLButtonElement>(
       '.cpp-course-player-controls button:last-child',
     )!;
@@ -440,7 +480,7 @@ describe('App', () => {
     expect(window.location.pathname).toBe('/learn/python');
     expect(element.querySelector('#cpp-course-title')?.textContent).toContain('DSA in Python');
     expect(element.querySelector<HTMLIFrameElement>('.cpp-playlist-player iframe')?.getAttribute('src'))
-      .toBe('https://www.youtube-nocookie.com/embed/gPvYox9JIYI');
+      .toBe('https://www.youtube-nocookie.com/embed/mj4kU-XDI3I');
     expect(element.querySelector('.cpp-course-player-controls')).toBeNull();
 
     window.history.replaceState({}, '', '/');
@@ -460,6 +500,15 @@ describe('App', () => {
     );
     twoSum?.querySelector<HTMLButtonElement>('.solution-button')?.click();
     fixture.detectChanges();
+
+    const questionGuide = twoSum?.querySelector('dsa-learning-walkthrough');
+    expect(questionGuide?.textContent).toContain('How Two Sum works');
+    expect(questionGuide?.textContent).toContain('Understand the goal');
+    questionGuide
+      ?.querySelector<HTMLButtonElement>('.walkthrough-controls button:last-child')
+      ?.click();
+    fixture.detectChanges();
+    expect(questionGuide?.textContent).toContain('Choose the pattern');
 
     const walkthrough = element.querySelector('dsa-memory-walkthrough');
     expect(walkthrough?.textContent).toContain('How Two Sum works in memory');
@@ -665,7 +714,10 @@ describe('App', () => {
       'unordered_map<int,int> seen',
     );
     expect(element.querySelector('.solution-panel')?.textContent).toContain(
-      'STEP-BY-STEP EXPLANATION',
+      'QUESTION WALKTHROUGH',
+    );
+    expect(element.querySelector('.solution-panel')?.textContent).toContain(
+      'Why does this approach work?',
     );
 
     element.querySelectorAll<HTMLButtonElement>('.problem-language-tabs .lang-pill')[1].click();

@@ -1,4 +1,4 @@
-<div class="page-shell redesign-page">
+<div class="page-shell redesign-page" [class.app-hidden-for-login]="isLoginPage()">
   <!-- Toast Notification for Copy -->
   @if (copiedToast()) {
     <div class="floating-toast" role="status" aria-live="polite">
@@ -13,6 +13,45 @@
           <span class="brand-mark" aria-hidden="true">D</span>
           <span>DSA with Vashisth</span>
         </a>
+
+        <nav class="top-nav" aria-label="Main navigation">
+          <a
+            class="nav-link"
+            href="#learn"
+            (click)="openSection('learn'); closeMobileMenu()"
+            [class.active]="activeSection() === 'learn'"
+            [attr.aria-current]="activeSection() === 'learn' ? 'location' : null"
+          >
+            Learn
+          </a>
+          <a
+            class="nav-link"
+            href="#roadmap"
+            (click)="openSection('roadmap'); closeMobileMenu()"
+            [class.active]="activeSection() === 'roadmap'"
+            [attr.aria-current]="activeSection() === 'roadmap' ? 'location' : null"
+          >
+            Roadmap
+          </a>
+          <a
+            class="nav-link"
+            href="#practice"
+            (click)="openSection('practice'); closeMobileMenu()"
+            [class.active]="activeSection() === 'practice'"
+            [attr.aria-current]="activeSection() === 'practice' ? 'location' : null"
+          >
+            Practice
+          </a>
+          <a
+            class="nav-link about-link"
+            href="#about"
+            (click)="openSection('about'); closeMobileMenu()"
+            [class.active]="activeSection() === 'about'"
+            [attr.aria-current]="activeSection() === 'about' ? 'location' : null"
+          >
+            About
+          </a>
+        </nav>
 
         <div
           class="global-search"
@@ -45,14 +84,7 @@
           </button>
         </div>
 
-        <a
-          class="about-link"
-          href="#about"
-          (click)="openSection('about')"
-          [attr.aria-current]="activeSection() === 'about' ? 'location' : null"
-        >
-          About
-        </a>
+        <a class="login-button" routerLink="/login">Sign in</a>
 
         <button
           class="theme-toggle"
@@ -71,7 +103,26 @@
             </svg>
           }
         </button>
+        <button
+          class="mobile-menu-btn"
+          type="button"
+          (click)="toggleMobileMenu()"
+          [attr.aria-expanded]="isMobileMenuOpen()"
+          aria-controls="mobile-navigation"
+          [attr.aria-label]="isMobileMenuOpen() ? 'Close navigation menu' : 'Open navigation menu'"
+        >
+          <span aria-hidden="true">{{ isMobileMenuOpen() ? '×' : '☰' }}</span>
+        </button>
       </header>
+
+      @if (isMobileMenuOpen()) {
+        <nav class="mobile-nav-menu" id="mobile-navigation" aria-label="Mobile navigation">
+          <a href="#learn" (click)="openSection('learn'); closeMobileMenu()">Learn</a>
+          <a href="#roadmap" (click)="openSection('roadmap'); closeMobileMenu()">Roadmap</a>
+          <a href="#practice" (click)="openSection('practice'); closeMobileMenu()">Practice</a>
+          <a href="#about" (click)="openSection('about'); closeMobileMenu()">About</a>
+        </nav>
+      }
 
       <main>
         @if (currentView() === 'overview') {
@@ -236,8 +287,8 @@
               <span>{{ course.playlistId ? 'Continue through the playlist below' : 'Single video' }}</span>
             </div>
             <div class="cpp-playlist-player">
-              <iframe
-                [src]="courseEmbedUrl()"
+              <youtube-video-player
+                [videoId]="course.videoIds[currentLesson() - 1]"
                 [title]="
                   course.title +
                   ' by ' +
@@ -247,11 +298,7 @@
                   ' of ' +
                   course.videoIds.length
                 "
-                loading="lazy"
-                referrerpolicy="strict-origin-when-cross-origin"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                allowfullscreen
-              ></iframe>
+              />
             </div>
             @if (course.playlistId) {
               <div class="cpp-course-active-lesson" aria-live="polite">
@@ -282,52 +329,6 @@
                   Next video →
                 </button>
               </nav>
-            }
-            @if (activeCourseChapters().length > 0) {
-              <section class="cpp-course-outline" aria-labelledby="cpp-course-outline-title">
-                <div class="cpp-course-outline-heading">
-                  <p class="hero-eyebrow">FOLLOW THE LEARNING PATH</p>
-                  <h2 id="cpp-course-outline-title">
-                    {{ currentCourseId() === 'java' ? 'Java course topics' : 'C++ course topics' }}
-                  </h2>
-                  <p>
-                    The player above contains all {{ course.videoIds.length }} available videos. Use Previous and Next to
-                    move through the playlist in order, or click any available topic below to jump to its video.
-                  </p>
-                </div>
-                <div class="cpp-course-chapters">
-                  @for (chapter of activeCourseChapters(); track chapter.title; let chapterIndex = $index) {
-                    <details class="cpp-course-chapter" [open]="isChapterOpen(chapter, chapterIndex)">
-                      <summary>
-                        <span class="cpp-course-chapter-number">
-                          {{ (chapterIndex + 1).toString().padStart(2, '0') }}
-                        </span>
-                        <span>{{ chapter.title }}</span>
-                        <span class="cpp-course-chapter-count">{{ chapter.lessons.length }} topics</span>
-                      </summary>
-                      <ol class="cpp-course-lessons">
-                        @for (lesson of chapter.lessons; track lesson; let lessonIndex = $index) {
-                          <li>
-                            <button
-                              type="button"
-                              class="cpp-course-lesson-btn"
-                              [disabled]="!isLessonAvailable(chapterIndex, lessonIndex, lesson)"
-                              [class.active]="isLessonActive(chapterIndex, lessonIndex, lesson)"
-                              [attr.aria-current]="isLessonActive(chapterIndex, lessonIndex, lesson) ? 'true' : null"
-                              (click)="selectLesson(chapterIndex, lessonIndex, lesson)"
-                            >
-                              <span class="cpp-course-lesson-title">{{ lesson }}</span>
-                              @if (isLessonActive(chapterIndex, lessonIndex, lesson)) {
-                                <span class="cpp-course-lesson-badge">Now playing</span>
-                              }
-                            </button>
-                          </li>
-                        }
-                      </ol>
-                    </details>
-                  }
-                </div>
-              </section>
             }
           </section>
         }
@@ -445,18 +446,12 @@
 
                         <section class="guide-section">
                           <h5>3. Step-by-Step</h5>
-                          <p>{{ activeTopic().learningGuide.traceIntro }}</p>
-                          <ol class="guide-trace">
-                            @for (
-                              step of activeTopic().learningGuide.traceSteps;
-                              track step.title
-                            ) {
-                              <li>
-                                <strong>{{ step.title }}</strong>
-                                <span>{{ step.detail }}</span>
-                              </li>
-                            }
-                          </ol>
+                          <dsa-learning-walkthrough
+                            label="TOPIC WALKTHROUGH"
+                            [title]="'Follow ' + activeTopic().name + ' step by step'"
+                            [intro]="activeTopic().learningGuide.traceIntro"
+                            [steps]="activeTopic().learningGuide.traceSteps"
+                          />
                         </section>
 
                         <section
@@ -753,20 +748,17 @@
                         <div class="solution-panel" [id]="'solution-' + item.problem.id">
                           <div class="solution-columns">
                             <section class="solution-explanation" aria-label="Problem explanation">
-                              <div class="solution-heading"><span>✳</span> HOW TO THINK ABOUT IT</div>
-                              <p>{{ item.problem.approach }}</p>
+                              <dsa-learning-walkthrough
+                                label="QUESTION WALKTHROUGH"
+                                [title]="'How ' + item.problem.title + ' works'"
+                                [intro]="item.problem.approach"
+                                [steps]="item.problem.explanationSteps"
+                              />
 
-                              <div class="solution-heading explanation-heading">
-                                <span>↳</span> STEP-BY-STEP EXPLANATION
-                              </div>
-                              <ol class="explanation-steps">
-                                @for (step of item.problem.explanationSteps; track step.title) {
-                                  <li>
-                                    <strong>{{ step.title }}</strong>
-                                    <span>{{ step.detail }}</span>
-                                  </li>
-                                }
-                              </ol>
+                              <details class="why-this-works">
+                                <summary>Why does this approach work?</summary>
+                                <p>{{ item.problem.explanation }}</p>
+                              </details>
 
                               <dsa-memory-walkthrough
                                 [topic]="item.topic"
@@ -1097,3 +1089,7 @@
     </div>
   </div>
 </div>
+<router-outlet
+  (activate)="onRouteActivate($event)"
+  (deactivate)="onRouteDeactivate()"
+/>
