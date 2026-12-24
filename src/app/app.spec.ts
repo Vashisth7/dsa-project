@@ -98,11 +98,13 @@ describe('App', () => {
     fixture.detectChanges();
 
     const element = fixture.nativeElement as HTMLElement;
-    expect(element.querySelectorAll('.top-nav .nav-link')).toHaveLength(4);
+    expect(element.querySelectorAll('.top-nav .nav-link')).toHaveLength(7);
+    expect(element.querySelector('#roadmap')).toBeNull();
+    expect(element.querySelector('#about')).toBeNull();
     expect(element.querySelector<HTMLButtonElement>('.login-button')?.textContent).toContain(
       'Sign in',
     );
-    for (const id of ['learn', 'roadmap', 'patterns', 'about']) {
+    for (const id of ['learn', 'patterns', 'placement-tracks']) {
       expect(element.querySelector(`#${id}`)).not.toBeNull();
     }
   });

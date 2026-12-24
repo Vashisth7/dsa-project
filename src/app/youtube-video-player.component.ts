@@ -52,13 +52,14 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
     :host {
       display: block;
       width: 100%;
-      height: 100%;
+      aspect-ratio: 16 / 9;
     }
 
     .video-frame {
       position: relative;
       width: 100%;
       height: 100%;
+      aspect-ratio: 16 / 9;
       overflow: hidden;
       background: #080808;
     }

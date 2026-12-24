@@ -1,0 +1,1004 @@
+<section class="prep-hub" id="placement-hub" aria-labelledby="prep-hub-title">
+  <div class="prep-hub-header">
+    <div>
+      <p class="section-kicker">COMPANY-WISE PLACEMENT &amp; INTERVIEW HUB</p>
+      <h2 id="prep-hub-title">Crack TCS, EPAM, Infosys, Wipro &amp; more.</h2>
+      <p class="prep-hub-subtitle">
+        {{ companies.length }} company-wise prep sheets, {{ entryProblems.length }} entry-level coding problems, {{ sqlQuestions.length }} SQL guides, {{ csConcepts.length }} CS Core topics, {{ quizQuestions.length }} MCQs &amp; interactive flashcards.
+      </p>
+    </div>
+
+    <div class="prep-stats-grid five" aria-label="Placement prep progress">
+      <div class="prep-stat-card">
+        <span class="prep-stat-label">Aptitude</span>
+        <strong>{{ aptitudeProgress().done }}<small>/{{ aptitudeProgress().total }}</small></strong>
+        <div class="mini-progress"><span [style.width.%]="aptitudeProgress().percent"></span></div>
+      </div>
+      <div class="prep-stat-card">
+        <span class="prep-stat-label">Entry Coding</span>
+        <strong>{{ entryProgress().done }}<small>/{{ entryProgress().total }}</small></strong>
+        <div class="mini-progress"><span [style.width.%]="entryProgress().percent"></span></div>
+      </div>
+      <div class="prep-stat-card">
+        <span class="prep-stat-label">SQL Mastery</span>
+        <strong>{{ sqlProgress().done }}<small>/{{ sqlProgress().total }}</small></strong>
+        <div class="mini-progress"><span [style.width.%]="sqlProgress().percent"></span></div>
+      </div>
+      <div class="prep-stat-card">
+        <span class="prep-stat-label">CS Core</span>
+        <strong>{{ csProgress().done }}<small>/{{ csProgress().total }}</small></strong>
+        <div class="mini-progress"><span [style.width.%]="csProgress().percent"></span></div>
+      </div>
+      <div class="prep-stat-card">
+        <span class="prep-stat-label">Bookmarks</span>
+        <strong>{{ bookmarkedIds.size }}</strong>
+        <div class="mini-progress accent"><span [style.width.%]="bookmarkedIds.size ? 100 : 0"></span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Primary Sliding Mode Navbar -->
+  <div class="prep-mode-navbar" role="tablist" aria-label="Placement preparation tracks">
+    <button
+      type="button"
+      role="tab"
+      class="prep-mode-tab"
+      [class.active]="activeTab() === 'companies'"
+      [attr.aria-selected]="activeTab() === 'companies'"
+      (click)="setTab('companies')"
+    >
+      <span class="tab-icon" aria-hidden="true">◆</span>
+      Company-Wise
+      <span class="tab-count">{{ companies.length }}</span>
+    </button>
+    <button
+      type="button"
+      role="tab"
+      class="prep-mode-tab"
+      [class.active]="activeTab() === 'aptitude'"
+      [attr.aria-selected]="activeTab() === 'aptitude'"
+      (click)="setTab('aptitude')"
+    >
+      <span class="tab-icon" aria-hidden="true">%</span>
+      Aptitude Round
+      <span class="tab-count">{{ aptitudeQuestions.length }}</span>
+    </button>
+    <button
+      type="button"
+      role="tab"
+      class="prep-mode-tab"
+      [class.active]="activeTab() === 'entry'"
+      [attr.aria-selected]="activeTab() === 'entry'"
+      (click)="setTab('entry')"
+    >
+      <span class="tab-icon" aria-hidden="true">&lt;/&gt;</span>
+      Entry-Level Coding
+      <span class="tab-count">{{ entryProblems.length }}</span>
+    </button>
+    <button
+      type="button"
+      role="tab"
+      class="prep-mode-tab"
+      [class.active]="activeTab() === 'sql'"
+      [attr.aria-selected]="activeTab() === 'sql'"
+      (click)="setTab('sql')"
+    >
+      <span class="tab-icon" aria-hidden="true">⛁</span>
+      SQL Mastery
+      <span class="tab-count">{{ sqlQuestions.length }}</span>
+    </button>
+    <button
+      type="button"
+      role="tab"
+      class="prep-mode-tab"
+      [class.active]="activeTab() === 'cs'"
+      [attr.aria-selected]="activeTab() === 'cs'"
+      (click)="setTab('cs')"
+    >
+      <span class="tab-icon" aria-hidden="true">◎</span>
+      CS Fundamentals
+      <span class="tab-count">{{ csConcepts.length }}</span>
+    </button>
+    <button
+      type="button"
+      role="tab"
+      class="prep-mode-tab"
+      [class.active]="activeTab() === 'quiz'"
+      [attr.aria-selected]="activeTab() === 'quiz'"
+      (click)="setTab('quiz')"
+    >
+      <span class="tab-icon" aria-hidden="true">✦</span>
+      Quick Quiz
+    </button>
+  </div>
+
+  <!-- Shared Filter Toolbar (except Quiz) -->
+  @if (activeTab() !== 'quiz') {
+    <div class="prep-toolbar">
+      <div class="prep-search-box">
+        <span aria-hidden="true">⌕</span>
+        <input
+          type="search"
+          [value]="localSearch()"
+          (input)="updateLocalSearch($event)"
+          [placeholder]="
+            activeTab() === 'companies'
+              ? 'Filter questions in ' + activeCompany().shortName + '...'
+              : activeTab() === 'entry'
+                ? 'Search reverse string, palindrome, prime...'
+                : activeTab() === 'sql'
+                  ? 'Search salary, JOIN, NULL, trigger...'
+                  : 'Search OS, DBMS, Networks, OOP...'
+          "
+          aria-label="Filter placement prep content"
+        />
+      </div>
+      <button
+        type="button"
+        class="bookmark-filter-btn"
+        [class.active]="bookmarkedOnly()"
+        (click)="toggleBookmarkedOnly()"
+        [attr.aria-pressed]="bookmarkedOnly()"
+      >
+        <span aria-hidden="true">{{ bookmarkedOnly() ? '★' : '☆' }}</span>
+        Saved only
+      </button>
+    </div>
+  }
+
+  <!-- ================= COMPANIES TAB ================= -->
+  @if (activeTab() === 'companies') {
+    <div class="company-slider-shell" aria-label="Choose a company">
+      <button
+        type="button"
+        class="slider-arrow"
+        (click)="scrollCompanySlider(-1)"
+        aria-label="Scroll companies left"
+      >
+        ‹
+      </button>
+      <div class="company-slider" #companySlider role="tablist" aria-label="Service-based companies">
+        @for (company of companies; track company.id) {
+          <button
+            type="button"
+            role="tab"
+            class="company-pill"
+            [class.active]="selectedCompanyId() === company.id"
+            [attr.aria-selected]="selectedCompanyId() === company.id"
+            [style.--company-accent]="company.accent"
+            (click)="selectCompany(company.id)"
+          >
+            <span class="company-dot" aria-hidden="true">{{ company.shortName.slice(0, 1) }}</span>
+            <span class="company-pill-text">
+              <strong>{{ company.shortName }}</strong>
+              <small>{{ companyDoneCount(company) }}/{{ companyTotalCount(company) }}</small>
+            </span>
+          </button>
+        }
+      </div>
+      <button
+        type="button"
+        class="slider-arrow"
+        (click)="scrollCompanySlider(1)"
+        aria-label="Scroll companies right"
+      >
+        ›
+      </button>
+    </div>
+
+    @let company = activeCompany();
+    <div class="company-hero-card" [style.--company-accent]="company.accent">
+      <div class="company-hero-top">
+        <div>
+          <div class="company-badges">
+            <span class="company-tier-badge">{{ company.tier }}</span>
+            <span class="company-diff-badge">{{ company.difficultyLevel }}</span>
+          </div>
+          <h3>{{ company.name }}</h3>
+          <p class="company-tagline">{{ company.tagline }}</p>
+        </div>
+        <div class="company-progress-box">
+          <span>PREP PROGRESS</span>
+          <strong>{{ companyProgress().percent }}%</strong>
+          <small>{{ companyProgress().done }} of {{ companyProgress().total }} done</small>
+          <div class="company-progress-track">
+            <span [style.width.%]="companyProgress().percent"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="company-focus-tags">
+        @for (area of company.focusAreas; track area) {
+          <span>{{ area }}</span>
+        }
+      </div>
+
+      <div class="company-rounds-grid" aria-label="Interview rounds">
+        @for (round of company.rounds; track round.name; let i = $index) {
+          <div class="round-card">
+            <div class="round-head">
+              <span class="round-num">ROUND {{ i + 1 }}</span>
+              <span class="round-dur">{{ round.duration }}</span>
+            </div>
+            <strong>{{ round.name }}</strong>
+            <p>{{ round.focus }}</p>
+          </div>
+        }
+      </div>
+
+      @if (company.tips.length) {
+        <div class="company-tips-strip">
+          <strong>Interview Tips:</strong>
+          <ul>
+            @for (tip of company.tips; track tip) {
+              <li>{{ tip }}</li>
+            }
+          </ul>
+        </div>
+      }
+    </div>
+
+    <!-- Inside-Company Section Sub-tabs -->
+    <div class="chip-filter-row" role="tablist" aria-label="Filter company questions by type">
+      <button type="button" class="filter-chip" [class.active]="companySectionFilter() === 'all'" (click)="companySectionFilter.set('all')">
+        All ({{ companyAptitudeQuestions().length + companyEntryProblems().length + companyDsaRefs().length + companySqlQuestions().length + companyCsConcepts().length }})
+      </button>
+      <button type="button" class="filter-chip" [class.active]="companySectionFilter() === 'aptitude'" (click)="companySectionFilter.set('aptitude')">
+        Aptitude ({{ companyAptitudeQuestions().length }})
+      </button>
+      <button type="button" class="filter-chip" [class.active]="companySectionFilter() === 'entry'" (click)="companySectionFilter.set('entry')">
+        Entry Coding ({{ companyEntryProblems().length }})
+      </button>
+      <button type="button" class="filter-chip" [class.active]="companySectionFilter() === 'dsa'" (click)="companySectionFilter.set('dsa')">
+        Core DSA ({{ companyDsaRefs().length }})
+      </button>
+      <button type="button" class="filter-chip" [class.active]="companySectionFilter() === 'sql'" (click)="companySectionFilter.set('sql')">
+        SQL ({{ companySqlQuestions().length }})
+      </button>
+      <button type="button" class="filter-chip" [class.active]="companySectionFilter() === 'cs'" (click)="companySectionFilter.set('cs')">
+        CS Core ({{ companyCsConcepts().length }})
+      </button>
+    </div>
+
+    <div class="company-sections">
+      @if (companySectionFilter() === 'all' || companySectionFilter() === 'aptitude') {
+        <div class="company-sub-block">
+          <div class="sub-block-head">
+            <h4>Aptitude Round Practice &amp; Topics ({{ companyAptitudeTopics().length }} topics · {{ companyAptitudeQuestions().length }} MCQs)</h4>
+            <button type="button" class="compact-link-btn" (click)="jumpToCompanyAptitude()">
+              Practice all {{ company.shortName }} aptitude →
+            </button>
+          </div>
+          <div class="compact-card-grid">
+            @for (aq of companyAptitudeQuestions().slice(0, companySectionFilter() === 'aptitude' ? 50 : 6); track aq.id) {
+              <article class="compact-item-card" [class.done]="isDone(aq.id)">
+                <div class="compact-item-main">
+                  <div>
+                    <div class="ref-badges">
+                      <span class="mini-pill">{{ aq.category }}</span>
+                      <span class="diff-badge" [class]="aq.difficulty.toLowerCase()">{{ aq.difficulty }}</span>
+                    </div>
+                    <strong>{{ aq.question }}</strong>
+                  </div>
+                  <div class="compact-actions">
+                    <button type="button" class="icon-btn" [class.active]="isBookmarked(aq.id)" (click)="toggleBookmarkRequested.emit(aq.id)" [attr.aria-label]="'Bookmark aptitude question'">
+                      {{ isBookmarked(aq.id) ? '★' : '☆' }}
+                    </button>
+                  </div>
+                </div>
+                <button type="button" class="compact-link-btn" (click)="jumpToCompanyAptitude()">
+                  Solve with shortcut →
+                </button>
+              </article>
+            }
+          </div>
+        </div>
+      }
+
+      @if (companySectionFilter() === 'all' || companySectionFilter() === 'entry') {
+        <div class="company-sub-block">
+          <h4>Entry-Level Coding Questions</h4>
+          <div class="compact-card-grid">
+            @for (p of companyEntryProblems(); track p.id) {
+              <article class="compact-item-card" [class.done]="isDone(p.id)">
+                <div class="compact-item-main">
+                  <div>
+                    <span class="mini-pill">{{ p.category }}</span>
+                    <strong>{{ p.title }}</strong>
+                    <small>{{ p.complexity }}</small>
+                  </div>
+                  <div class="compact-actions">
+                    <button type="button" class="icon-btn" [class.active]="isBookmarked(p.id)" (click)="toggleBookmarkRequested.emit(p.id)" [attr.aria-label]="'Bookmark ' + p.title">
+                      {{ isBookmarked(p.id) ? '★' : '☆' }}
+                    </button>
+                    <button type="button" class="icon-btn done-btn" [class.active]="isDone(p.id)" (click)="toggleCompleteRequested.emit(p.id)" [attr.aria-label]="'Toggle complete ' + p.title">
+                      {{ isDone(p.id) ? '✓' : '○' }}
+                    </button>
+                  </div>
+                </div>
+                <button type="button" class="compact-link-btn" (click)="jumpToEntry(p.id)">
+                  View C++ / Java / Python code →
+                </button>
+              </article>
+            }
+          </div>
+        </div>
+      }
+
+      @if (companySectionFilter() === 'all' || companySectionFilter() === 'dsa') {
+        <div class="company-sub-block">
+          <h4>DSA Pattern Questions (Opens Full Visual Walkthrough)</h4>
+          <div class="compact-card-grid">
+            @for (ref of companyDsaRefs(); track ref.problemId) {
+              <article class="compact-item-card" [class.done]="isDone(ref.problemId)">
+                <div class="compact-item-main">
+                  <div>
+                    <div class="ref-badges">
+                      <span class="diff-badge" [class]="ref.difficulty.toLowerCase()">{{ ref.difficulty }}</span>
+                      <span class="mini-pill accent">{{ ref.tag }}</span>
+                    </div>
+                    <strong>{{ ref.title }}</strong>
+                    <small>Pattern: {{ ref.topicId }}</small>
+                  </div>
+                  <div class="compact-actions">
+                    <button type="button" class="icon-btn" [class.active]="isBookmarked(ref.problemId)" (click)="toggleBookmarkRequested.emit(ref.problemId)" [attr.aria-label]="'Bookmark ' + ref.title">
+                      {{ isBookmarked(ref.problemId) ? '★' : '☆' }}
+                    </button>
+                    <button type="button" class="icon-btn done-btn" [class.active]="isDone(ref.problemId)" (click)="toggleCompleteRequested.emit(ref.problemId)" [attr.aria-label]="'Toggle complete ' + ref.title">
+                      {{ isDone(ref.problemId) ? '✓' : '○' }}
+                    </button>
+                  </div>
+                </div>
+                <button type="button" class="compact-link-btn" (click)="openDsaRef(ref)">
+                  Open Visual + Solution →
+                </button>
+              </article>
+            }
+          </div>
+        </div>
+      }
+
+      @if (companySectionFilter() === 'all' || companySectionFilter() === 'sql') {
+        <div class="company-sub-block">
+          <h4>Frequently Asked SQL Questions</h4>
+          <div class="compact-card-grid">
+            @for (q of companySqlQuestions(); track q.id) {
+              <article class="compact-item-card" [class.done]="isDone(q.id)">
+                <div class="compact-item-main">
+                  <div>
+                    <span class="mini-pill">{{ q.category }}</span>
+                    <strong>{{ q.title }}</strong>
+                    <small>{{ q.difficulty }}</small>
+                  </div>
+                  <div class="compact-actions">
+                    <button type="button" class="icon-btn" [class.active]="isBookmarked(q.id)" (click)="toggleBookmarkRequested.emit(q.id)" [attr.aria-label]="'Bookmark ' + q.title">
+                      {{ isBookmarked(q.id) ? '★' : '☆' }}
+                    </button>
+                    <button type="button" class="icon-btn done-btn" [class.active]="isDone(q.id)" (click)="toggleCompleteRequested.emit(q.id)" [attr.aria-label]="'Toggle complete ' + q.title">
+                      {{ isDone(q.id) ? '✓' : '○' }}
+                    </button>
+                  </div>
+                </div>
+                <button type="button" class="compact-link-btn" (click)="jumpToSql(q.id)">
+                  View SQL query &amp; table →
+                </button>
+              </article>
+            }
+          </div>
+        </div>
+      }
+
+      @if (companySectionFilter() === 'all' || companySectionFilter() === 'cs') {
+        <div class="company-sub-block">
+          <h4>CS Fundamentals Focus</h4>
+          <div class="compact-card-grid">
+            @for (c of companyCsConcepts(); track c.id) {
+              <article class="compact-item-card" [class.done]="isDone(c.id)">
+                <div class="compact-item-main">
+                  <div>
+                    <span class="mini-pill uppercase">{{ c.subject }}</span>
+                    <strong>{{ c.title }}</strong>
+                  </div>
+                  <div class="compact-actions">
+                    <button type="button" class="icon-btn" [class.active]="isBookmarked(c.id)" (click)="toggleBookmarkRequested.emit(c.id)" [attr.aria-label]="'Bookmark ' + c.title">
+                      {{ isBookmarked(c.id) ? '★' : '☆' }}
+                    </button>
+                    <button type="button" class="icon-btn done-btn" [class.active]="isDone(c.id)" (click)="toggleCompleteRequested.emit(c.id)" [attr.aria-label]="'Toggle complete ' + c.title">
+                      {{ isDone(c.id) ? '✓' : '○' }}
+                    </button>
+                  </div>
+                </div>
+                <button type="button" class="compact-link-btn" (click)="jumpToCs(c)">
+                  Revise concept →
+                </button>
+              </article>
+            }
+          </div>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- ================= APTITUDE ROUND TAB ================= -->
+  @if (activeTab() === 'aptitude') {
+    <div class="aptitude-controls">
+      <div class="quiz-mode-switch" role="tablist" aria-label="Aptitude view">
+        <button type="button" class="filter-chip" [class.active]="aptitudeSubView() === 'practice'" (click)="aptitudeSubView.set('practice')">
+          Practice Questions ({{ filteredAptitudeQuestions().length }})
+        </button>
+        <button type="button" class="filter-chip" [class.active]="aptitudeSubView() === 'formulas'" (click)="aptitudeSubView.set('formulas')">
+          All Topics &amp; Formulas ({{ filteredAptitudeTopics().length }})
+        </button>
+      </div>
+
+      <label class="aptitude-company-select">
+        <span>Company:</span>
+        <select [value]="aptitudeCompanyFilter()" (change)="aptitudeCompanyFilter.set($any($event.target).value)" aria-label="Filter aptitude by company">
+          <option value="all">All Companies ({{ companies.length }})</option>
+          @for (c of companies; track c.id) {
+            <option [value]="c.id">{{ c.shortName }}</option>
+          }
+        </select>
+      </label>
+    </div>
+
+    <div class="chip-filter-row" role="tablist" aria-label="Aptitude categories">
+      @for (cat of aptitudeCategories; track cat) {
+        <button
+          type="button"
+          class="filter-chip"
+          [class.active]="aptitudeCategory() === cat"
+          (click)="aptitudeCategory.set(cat)"
+        >
+          {{ cat }}
+        </button>
+      }
+    </div>
+
+    @if (aptitudeSubView() === 'formulas') {
+      <div class="aptitude-formula-grid">
+        @for (topic of filteredAptitudeTopics(); track topic.id) {
+          <article class="formula-card">
+            <div class="ref-badges">
+              <span class="mini-pill accent">{{ topic.category }}</span>
+            </div>
+            <h4>{{ topic.title }}</h4>
+            <p class="card-preview">{{ topic.summary }}</p>
+            <ul class="formula-list">
+              @for (f of topic.formulas; track f) {
+                <li>{{ f }}</li>
+              }
+            </ul>
+            <div class="tip-callout"><strong>Shortcut:</strong> {{ topic.tip }}</div>
+            <div class="company-tag-row">
+              @for (cid of topic.companies.slice(0, 7); track cid) {
+                <span class="company-mini-tag">{{ companyShortBadge(cid) }}</span>
+              }
+            </div>
+          </article>
+        } @empty {
+          <div class="prep-empty">No aptitude topics match your filters.</div>
+        }
+      </div>
+    } @else {
+      <div class="aptitude-score-bar">
+        <span>Attempted: <strong>{{ aptitudeScore().attempted }} / {{ aptitudeScore().total }}</strong></span>
+        <span>Correct: <strong>{{ aptitudeScore().correct }}</strong></span>
+        @if (aptitudeScore().attempted > 0) {
+          <button type="button" class="compact-link-btn" (click)="resetAptitudeAnswers()">Reset answers</button>
+        }
+      </div>
+
+      <div class="prep-card-list">
+        @for (aq of filteredAptitudeQuestions(); track aq.id; let i = $index) {
+          @let picked = aptitudeAnswers()[aq.id];
+          <article class="prep-detail-card aptitude-q-card" [class.done]="picked === aq.answerIndex">
+            <div class="aptitude-q-head">
+              <span class="problem-index">{{ (i + 1).toString().padStart(2, '0') }}</span>
+              <div class="prep-card-title-wrap">
+                <div class="ref-badges">
+                  <span class="mini-pill">{{ aq.category }}</span>
+                  <span class="diff-badge" [class]="aq.difficulty.toLowerCase()">{{ aq.difficulty }}</span>
+                  @for (cid of aq.companies.slice(0, 4); track cid) {
+                    <span class="company-mini-tag">{{ companyShortBadge(cid) }}</span>
+                  }
+                </div>
+                <h4>{{ aq.question }}</h4>
+              </div>
+              <button type="button" class="icon-btn" [class.active]="isBookmarked(aq.id)" (click)="toggleBookmarkRequested.emit(aq.id)" [attr.aria-label]="'Bookmark question'">
+                {{ isBookmarked(aq.id) ? '★' : '☆' }}
+              </button>
+            </div>
+
+            <div class="aptitude-options-grid">
+              @for (opt of aq.options; track opt; let idx = $index) {
+                <button
+                  type="button"
+                  class="quiz-option"
+                  [class.correct]="picked !== undefined && idx === aq.answerIndex"
+                  [class.wrong]="picked === idx && idx !== aq.answerIndex"
+                  [disabled]="picked !== undefined"
+                  (click)="selectAptitudeOption(aq, idx)"
+                >
+                  <span class="opt-letter">{{ ['A', 'B', 'C', 'D'][idx] }}</span>
+                  <span>{{ opt }}</span>
+                </button>
+              }
+            </div>
+
+            @if (picked !== undefined) {
+              <div class="quiz-explanation aptitude-sol" [class.is-correct]="picked === aq.answerIndex">
+                <strong>{{ picked === aq.answerIndex ? 'Correct!' : 'Incorrect.' }} Shortcut Solution:</strong>
+                {{ aq.solution }}
+              </div>
+            }
+          </article>
+        } @empty {
+          <div class="prep-empty">No aptitude questions match your filters.</div>
+        }
+      </div>
+    }
+  }
+
+  <!-- ================= ENTRY CODING TAB ================= -->
+  @if (activeTab() === 'entry') {
+    <div class="chip-filter-row" role="tablist" aria-label="Entry coding categories">
+      @for (cat of entryCategories; track cat) {
+        <button
+          type="button"
+          class="filter-chip"
+          [class.active]="entryCategory() === cat"
+          (click)="entryCategory.set(cat)"
+        >
+          {{ cat }}
+        </button>
+      }
+    </div>
+
+    <div class="prep-card-list">
+      @for (problem of filteredEntryProblems(); track problem.id; let i = $index) {
+        <article class="prep-detail-card" [class.expanded]="expandedId() === problem.id" [class.done]="isDone(problem.id)">
+          <div class="prep-card-head">
+            <span class="problem-index">{{ (i + 1).toString().padStart(2, '0') }}</span>
+            <div class="prep-card-title-wrap">
+              <div class="ref-badges">
+                <span class="diff-badge" [class]="problem.difficulty.toLowerCase()">{{ problem.difficulty }}</span>
+                <span class="mini-pill">{{ problem.category }}</span>
+                <span class="meta-complexity">{{ problem.complexity }}</span>
+              </div>
+              <h4>{{ problem.title }}</h4>
+              <div class="company-tag-row">
+                @for (cid of problem.companies.slice(0, 6); track cid) {
+                  <span class="company-mini-tag">{{ companyShortBadge(cid) }}</span>
+                }
+              </div>
+            </div>
+            <div class="prep-card-actions">
+              <button type="button" class="icon-btn" [class.active]="isBookmarked(problem.id)" (click)="toggleBookmarkRequested.emit(problem.id)" [attr.aria-label]="'Bookmark ' + problem.title">
+                {{ isBookmarked(problem.id) ? '★' : '☆' }}
+              </button>
+              <button type="button" class="icon-btn" [class.active]="openNoteId() === problem.id || !!notes()[problem.id]" (click)="toggleNote(problem.id)" [attr.aria-label]="'Notes for ' + problem.title">
+                ✎
+              </button>
+              <button type="button" class="solution-button" (click)="toggleExpand(problem.id)">
+                {{ expandedId() === problem.id ? 'Hide' : 'Solution' }}
+              </button>
+              <button type="button" class="complete-button" [class.done]="isDone(problem.id)" (click)="toggleCompleteRequested.emit(problem.id)" [attr.aria-label]="'Mark complete ' + problem.title">
+                {{ isDone(problem.id) ? '✓' : '' }}
+              </button>
+            </div>
+          </div>
+
+          @if (openNoteId() === problem.id) {
+            <div class="inline-note-box">
+              <label [attr.for]="'note-' + problem.id">Personal revision note (saved locally)</label>
+              <textarea
+                [id]="'note-' + problem.id"
+                rows="2"
+                [value]="notes()[problem.id] || ''"
+                (input)="saveNote(problem.id, $event)"
+                placeholder="Write edge cases, mistakes to avoid, or quick hints..."
+              ></textarea>
+            </div>
+          }
+
+          @if (expandedId() === problem.id) {
+            <div class="prep-card-body">
+              <p class="prompt-text">{{ problem.prompt }}</p>
+              <div class="io-grid">
+                <div><strong>Sample Input</strong><code>{{ problem.sampleInput }}</code></div>
+                <div><strong>Sample Output</strong><code>{{ problem.sampleOutput }}</code></div>
+              </div>
+              <div class="logic-block">
+                <strong>Approach:</strong> {{ problem.approach }}
+                <ol>
+                  @for (step of problem.steps; track step) {
+                    <li>{{ step }}</li>
+                  }
+                </ol>
+              </div>
+              <div class="tip-callout"><strong>Interview Tip:</strong> {{ problem.interviewTip }}</div>
+
+              <div class="prep-code-window">
+                <div class="prep-code-bar">
+                  <div class="language-pill-group" role="tablist" aria-label="Code language">
+                    <button type="button" class="lang-pill" [class.active]="codeLang() === 'cpp'" (click)="codeLang.set('cpp')">C++17</button>
+                    <button type="button" class="lang-pill" [class.active]="codeLang() === 'java'" (click)="codeLang.set('java')">Java 17</button>
+                    <button type="button" class="lang-pill" [class.active]="codeLang() === 'python'" (click)="codeLang.set('python')">Python 3</button>
+                  </div>
+                  <button type="button" class="copy-code-btn" (click)="copyRequested.emit(problem.code[codeLang()])">Copy</button>
+                </div>
+                <pre><code>{{ problem.code[codeLang()] }}</code></pre>
+              </div>
+            </div>
+          }
+        </article>
+      } @empty {
+        <div class="prep-empty">No entry-level problems match your filter.</div>
+      }
+    </div>
+  }
+
+  <!-- ================= SQL MASTERY TAB ================= -->
+  @if (activeTab() === 'sql') {
+    <div class="chip-filter-row" role="tablist" aria-label="SQL categories">
+      @for (cat of sqlCategories; track cat) {
+        <button
+          type="button"
+          class="filter-chip"
+          [class.active]="sqlCategory() === cat"
+          (click)="sqlCategory.set(cat)"
+        >
+          {{ cat }}
+        </button>
+      }
+    </div>
+
+    <div class="prep-card-list">
+      @for (q of filteredSqlQuestions(); track q.id; let i = $index) {
+        <article class="prep-detail-card" [class.expanded]="expandedId() === q.id" [class.done]="isDone(q.id)">
+          <div class="prep-card-head">
+            <span class="problem-index">{{ (i + 1).toString().padStart(2, '0') }}</span>
+            <div class="prep-card-title-wrap">
+              <div class="ref-badges">
+                <span class="diff-badge" [class]="q.difficulty.toLowerCase()">{{ q.difficulty }}</span>
+                <span class="mini-pill">{{ q.category }}</span>
+              </div>
+              <h4>{{ q.title }}</h4>
+              <p class="card-preview">{{ q.shortAnswer }}</p>
+            </div>
+            <div class="prep-card-actions">
+              <button type="button" class="icon-btn" [class.active]="isBookmarked(q.id)" (click)="toggleBookmarkRequested.emit(q.id)" [attr.aria-label]="'Bookmark ' + q.title">
+                {{ isBookmarked(q.id) ? '★' : '☆' }}
+              </button>
+              <button type="button" class="icon-btn" [class.active]="openNoteId() === q.id || !!notes()[q.id]" (click)="toggleNote(q.id)" [attr.aria-label]="'Notes for ' + q.title">
+                ✎
+              </button>
+              <button type="button" class="solution-button" (click)="toggleExpand(q.id)">
+                {{ expandedId() === q.id ? 'Hide' : 'Query' }}
+              </button>
+              <button type="button" class="complete-button" [class.done]="isDone(q.id)" (click)="toggleCompleteRequested.emit(q.id)" [attr.aria-label]="'Mark complete ' + q.title">
+                {{ isDone(q.id) ? '✓' : '' }}
+              </button>
+            </div>
+          </div>
+
+          @if (openNoteId() === q.id) {
+            <div class="inline-note-box">
+              <label [attr.for]="'note-' + q.id">Personal SQL note (saved locally)</label>
+              <textarea
+                [id]="'note-' + q.id"
+                rows="2"
+                [value]="notes()[q.id] || ''"
+                (input)="saveNote(q.id, $event)"
+                placeholder="Save MySQL / PostgreSQL syntax notes..."
+              ></textarea>
+            </div>
+          }
+
+          @if (expandedId() === q.id) {
+            <div class="prep-card-body">
+              <p class="prompt-text"><strong>Question:</strong> {{ q.question }}</p>
+
+              <div class="prep-code-window">
+                <div class="prep-code-bar">
+                  <span class="sql-file-label">SQL Query</span>
+                  <button type="button" class="copy-code-btn" (click)="copyRequested.emit(q.sql)">Copy SQL</button>
+                </div>
+                <pre><code>{{ q.sql }}</code></pre>
+              </div>
+
+              @if (q.altSql) {
+                <div class="prep-code-window alt">
+                  <div class="prep-code-bar">
+                    <span class="sql-file-label">{{ q.altSqlLabel || 'Alternative Approach' }}</span>
+                    <button type="button" class="copy-code-btn" (click)="copyRequested.emit(q.altSql)">Copy SQL</button>
+                  </div>
+                  <pre><code>{{ q.altSql }}</code></pre>
+                </div>
+              }
+
+              @if (q.tables?.length) {
+                <div class="sql-tables-wrap">
+                  @for (tbl of q.tables; track tbl.title) {
+                    <div class="sql-table-box">
+                      <h5>{{ tbl.title }}</h5>
+                      <div class="table-scroll">
+                        <table>
+                          <thead>
+                            <tr>
+                              @for (h of tbl.headers; track h) {
+                                <th>{{ h }}</th>
+                              }
+                            </tr>
+                          </thead>
+                          <tbody>
+                            @for (row of tbl.rows; track row[0] + $index) {
+                              <tr>
+                                @for (cell of row; track cell + $index) {
+                                  <td>{{ cell }}</td>
+                                }
+                              </tr>
+                            }
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  }
+                </div>
+              }
+
+              @if (q.gotchas.length) {
+                <div class="tip-callout">
+                  <strong>Interview Gotchas:</strong>
+                  <ul>
+                    @for (g of q.gotchas; track g) {
+                      <li>{{ g }}</li>
+                    }
+                  </ul>
+                </div>
+              }
+            </div>
+          }
+        </article>
+      } @empty {
+        <div class="prep-empty">No SQL topics match your filter.</div>
+      }
+    </div>
+  }
+
+  <!-- ================= CS FUNDAMENTALS TAB ================= -->
+  @if (activeTab() === 'cs') {
+    <div class="cs-subject-navbar" role="tablist" aria-label="CS Fundamental subjects">
+      @for (subj of csSubjects; track subj.id) {
+        <button
+          type="button"
+          role="tab"
+          class="cs-subject-tab"
+          [class.active]="activeCsSubject() === subj.id"
+          [attr.aria-selected]="activeCsSubject() === subj.id"
+          (click)="activeCsSubject.set(subj.id); expandedId.set(null)"
+        >
+          <span aria-hidden="true">{{ subj.icon }}</span>
+          <strong>{{ subj.shortLabel }} <em class="subj-count">{{ csSubjectCounts()[subj.id] }}</em></strong>
+          <small>{{ subj.label }}</small>
+        </button>
+      }
+    </div>
+
+    <p class="cs-subject-desc">{{ activeCsSubjectInfo().description }}</p>
+
+    <div class="prep-card-list">
+      @for (concept of filteredCsConcepts(); track concept.id; let i = $index) {
+        <article class="prep-detail-card" [class.expanded]="expandedId() === concept.id" [class.done]="isDone(concept.id)">
+          <div class="prep-card-head">
+            <span class="problem-index">{{ (i + 1).toString().padStart(2, '0') }}</span>
+            <div class="prep-card-title-wrap">
+              <div class="ref-badges">
+                <span class="mini-pill uppercase">{{ concept.subject }}</span>
+              </div>
+              <h4>{{ concept.title }}</h4>
+              <p class="card-preview">{{ concept.summary }}</p>
+            </div>
+            <div class="prep-card-actions">
+              <button type="button" class="icon-btn" [class.active]="isBookmarked(concept.id)" (click)="toggleBookmarkRequested.emit(concept.id)" [attr.aria-label]="'Bookmark ' + concept.title">
+                {{ isBookmarked(concept.id) ? '★' : '☆' }}
+              </button>
+              <button type="button" class="icon-btn" [class.active]="openNoteId() === concept.id || !!notes()[concept.id]" (click)="toggleNote(concept.id)" [attr.aria-label]="'Notes for ' + concept.title">
+                ✎
+              </button>
+              <button type="button" class="solution-button" (click)="toggleExpand(concept.id)">
+                {{ expandedId() === concept.id ? 'Hide' : 'Revise' }}
+              </button>
+              <button type="button" class="complete-button" [class.done]="isDone(concept.id)" (click)="toggleCompleteRequested.emit(concept.id)" [attr.aria-label]="'Mark learned ' + concept.title">
+                {{ isDone(concept.id) ? '✓' : '' }}
+              </button>
+            </div>
+          </div>
+
+          @if (openNoteId() === concept.id) {
+            <div class="inline-note-box">
+              <label [attr.for]="'note-' + concept.id">Personal revision note (saved locally)</label>
+              <textarea
+                [id]="'note-' + concept.id"
+                rows="2"
+                [value]="notes()[concept.id] || ''"
+                (input)="saveNote(concept.id, $event)"
+                placeholder="Summarize this topic in your own words..."
+              ></textarea>
+            </div>
+          }
+
+          @if (expandedId() === concept.id) {
+            <div class="prep-card-body">
+              <div class="logic-block">
+                <strong>Key Points:</strong>
+                <ul>
+                  @for (pt of concept.keyPoints; track pt) {
+                    <li>{{ pt }}</li>
+                  }
+                </ul>
+              </div>
+
+              @if (concept.table) {
+                <div class="sql-table-box">
+                  <h5>{{ concept.table.title }}</h5>
+                  <div class="table-scroll">
+                    <table>
+                      <thead>
+                        <tr>
+                          @for (h of concept.table.headers; track h) {
+                            <th>{{ h }}</th>
+                          }
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (row of concept.table.rows; track row[0] + $index) {
+                          <tr>
+                            @for (cell of row; track cell + $index) {
+                              <td>{{ cell }}</td>
+                            }
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              }
+
+              @if (concept.codeSnippet) {
+                <div class="prep-code-window">
+                  <div class="prep-code-bar">
+                    <span class="sql-file-label">{{ concept.codeSnippet.label }}</span>
+                    <button type="button" class="copy-code-btn" (click)="copyRequested.emit(concept.codeSnippet.code)">Copy</button>
+                  </div>
+                  <pre><code>{{ concept.codeSnippet.code }}</code></pre>
+                </div>
+              }
+
+              @for (qa of concept.interviewQA; track qa.q) {
+                <div class="qa-box">
+                  <strong>Q: {{ qa.q }}</strong>
+                  <p>A: {{ qa.a }}</p>
+                </div>
+              }
+            </div>
+          }
+        </article>
+      } @empty {
+        <div class="prep-empty">No concepts match your filter.</div>
+      }
+    </div>
+  }
+
+  <!-- ================= QUICK QUIZ & FLASHCARDS TAB ================= -->
+  @if (activeTab() === 'quiz') {
+    <div class="quiz-mode-switch" role="tablist" aria-label="Practice mode">
+      <button type="button" class="filter-chip" [class.active]="quizMode() === 'mcq'" (click)="quizMode.set('mcq')">
+        MCQ Quiz ({{ quizQuestions.length }})
+      </button>
+      <button type="button" class="filter-chip" [class.active]="quizMode() === 'flashcards'" (click)="quizMode.set('flashcards')">
+        Interview Flashcards ({{ flashcards().length }})
+      </button>
+    </div>
+
+    <div class="chip-filter-row" role="tablist" aria-label="Quiz subject">
+      <button type="button" class="filter-chip" [class.active]="quizSubject() === 'all' && !retryWrongOnly()" (click)="setQuizSubject('all')">All Mixed ({{ quizSubjectCounts().all }})</button>
+      <button type="button" class="filter-chip" [class.active]="quizSubject() === 'os' && !retryWrongOnly()" (click)="setQuizSubject('os')">OS ({{ quizSubjectCounts().os }})</button>
+      <button type="button" class="filter-chip" [class.active]="quizSubject() === 'dbms' && !retryWrongOnly()" (click)="setQuizSubject('dbms')">DBMS ({{ quizSubjectCounts().dbms }})</button>
+      <button type="button" class="filter-chip" [class.active]="quizSubject() === 'networks' && !retryWrongOnly()" (click)="setQuizSubject('networks')">Networks ({{ quizSubjectCounts().networks }})</button>
+      <button type="button" class="filter-chip" [class.active]="quizSubject() === 'sql' && !retryWrongOnly()" (click)="setQuizSubject('sql')">SQL ({{ quizSubjectCounts().sql }})</button>
+      <button type="button" class="filter-chip" [class.active]="quizSubject() === 'oop' && !retryWrongOnly()" (click)="setQuizSubject('oop')">OOP ({{ quizSubjectCounts().oop }})</button>
+    </div>
+
+    @if (quizMode() === 'flashcards' && currentFlashcard(); as fc) {
+      <div class="flashcard-shell">
+        <div class="quiz-progress-head">
+          <span>Card {{ (flashIndex() % flashcards().length) + 1 }} of {{ flashcards().length }}</span>
+          <span class="mini-pill uppercase">{{ fc.subject }}</span>
+        </div>
+        <button type="button" class="flashcard-face" [class.flipped]="flashFlipped()" (click)="toggleFlashcard()">
+          <span class="flashcard-side">{{ flashFlipped() ? 'ANSWER' : 'INTERVIEW QUESTION · CLICK TO FLIP' }}</span>
+          <h4>{{ flashFlipped() ? fc.back : fc.front }}</h4>
+        </button>
+        <div class="flashcard-controls">
+          <button type="button" class="filter-chip" (click)="stepFlashcard(-1)">← Previous</button>
+          <button type="button" class="solution-button" (click)="toggleFlashcard()">
+            {{ flashFlipped() ? 'Show Question' : 'Reveal Answer' }}
+          </button>
+          <button type="button" class="filter-chip" (click)="randomFlashcard()">⇄ Shuffle</button>
+          <button type="button" class="filter-chip" (click)="stepFlashcard(1)">Next →</button>
+        </div>
+      </div>
+    } @else {
+    <div class="quiz-card">
+      <div class="quiz-progress-head">
+        <span>
+          @if (!quizFinished()) {
+            Question {{ quizIndex() + 1 }} of {{ quizPool().length }}
+          } @else {
+            Quiz Completed
+          }
+        </span>
+        <strong>Score: {{ quizScore() }} / {{ quizPool().length }}</strong>
+      </div>
+      <div class="quiz-progress-track"><span [style.width.%]="quizPercent()"></span></div>
+
+      @if (!quizFinished() && currentQuizQuestion(); as q) {
+        <div class="quiz-question-block">
+          <span class="mini-pill uppercase">{{ q.subject }}</span>
+          <h4>{{ q.question }}</h4>
+          <div class="quiz-options">
+            @for (opt of q.options; track opt; let idx = $index) {
+              <button
+                type="button"
+                class="quiz-option"
+                [class.correct]="selectedOption() !== null && idx === q.answerIndex"
+                [class.wrong]="selectedOption() === idx && idx !== q.answerIndex"
+                [disabled]="selectedOption() !== null"
+                (click)="answerQuiz(idx)"
+              >
+                <span class="opt-letter">{{ ['A', 'B', 'C', 'D'][idx] }}</span>
+                <span>{{ opt }}</span>
+              </button>
+            }
+          </div>
+
+          @if (selectedOption() !== null) {
+            <div class="quiz-explanation" [class.is-correct]="selectedOption() === q.answerIndex">
+              <strong>{{ selectedOption() === q.answerIndex ? 'Correct!' : 'Not quite.' }}</strong>
+              {{ q.explanation }}
+            </div>
+            <div class="quiz-next-row">
+              <button type="button" class="solution-button" (click)="nextQuizQuestion()">
+                {{ quizIndex() + 1 >= quizPool().length ? 'See Results' : 'Next Question →' }}
+              </button>
+            </div>
+          }
+        </div>
+      } @else {
+        <div class="quiz-summary">
+          <h4>You scored {{ quizScore() }} out of {{ quizPool().length }}</h4>
+          <p>
+            @if (quizScore() === quizPool().length) {
+              Perfect score! You are interview-ready on these fundamentals.
+            } @else if (quizScore() >= quizPool().length * 0.7) {
+              Solid foundation — review the missed concepts below to hit 100%.
+            } @else {
+              Good warm-up! Revisit the SQL and CS Core cards and try again.
+            }
+          </p>
+          <div class="quiz-summary-actions">
+            <button type="button" class="solution-button" (click)="resetQuiz(false)">Restart Quiz</button>
+            @if (wrongQuizIds().length > 0 && !retryWrongOnly()) {
+              <button type="button" class="bookmark-filter-btn active" (click)="resetQuiz(true)">
+                Retry Missed ({{ wrongQuizIds().length }})
+              </button>
+            }
+          </div>
+        </div>
+      }
+    </div>
+    }
+  }
+</section>

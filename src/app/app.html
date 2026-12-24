@@ -19,37 +19,64 @@
             class="nav-link"
             href="#learn"
             (click)="openSection('learn'); closeMobileMenu()"
-            [class.active]="activeSection() === 'learn'"
-            [attr.aria-current]="activeSection() === 'learn' ? 'location' : null"
+            [class.active]="activeSection() === 'learn' && currentView() === 'overview'"
+            [attr.aria-current]="activeSection() === 'learn' && currentView() === 'overview' ? 'location' : null"
           >
-            Learn
+            Home
           </a>
           <a
             class="nav-link"
-            href="#roadmap"
-            (click)="openSection('roadmap'); closeMobileMenu()"
-            [class.active]="activeSection() === 'roadmap'"
-            [attr.aria-current]="activeSection() === 'roadmap' ? 'location' : null"
+            href="#companies"
+            (click)="openPrepHub('companies', $event)"
+            [class.active]="currentView() === 'prep' && activePrepTab() === 'companies'"
+            [attr.aria-current]="currentView() === 'prep' && activePrepTab() === 'companies' ? 'location' : null"
           >
-            Roadmap
+            Companies
           </a>
           <a
             class="nav-link"
-            href="#practice"
-            (click)="openSection('practice'); closeMobileMenu()"
-            [class.active]="activeSection() === 'practice'"
-            [attr.aria-current]="activeSection() === 'practice' ? 'location' : null"
+            href="#aptitude"
+            (click)="openPrepHub('aptitude', $event)"
+            [class.active]="currentView() === 'prep' && activePrepTab() === 'aptitude'"
+            [attr.aria-current]="currentView() === 'prep' && activePrepTab() === 'aptitude' ? 'location' : null"
           >
-            Practice
+            Aptitude
           </a>
           <a
-            class="nav-link about-link"
-            href="#about"
-            (click)="openSection('about'); closeMobileMenu()"
-            [class.active]="activeSection() === 'about'"
-            [attr.aria-current]="activeSection() === 'about' ? 'location' : null"
+            class="nav-link"
+            href="#entry"
+            (click)="openPrepHub('entry', $event)"
+            [class.active]="currentView() === 'prep' && activePrepTab() === 'entry'"
+            [attr.aria-current]="currentView() === 'prep' && activePrepTab() === 'entry' ? 'location' : null"
           >
-            About
+            Coding
+          </a>
+          <a
+            class="nav-link"
+            href="#sql"
+            (click)="openPrepHub('sql', $event)"
+            [class.active]="currentView() === 'prep' && activePrepTab() === 'sql'"
+            [attr.aria-current]="currentView() === 'prep' && activePrepTab() === 'sql' ? 'location' : null"
+          >
+            SQL
+          </a>
+          <a
+            class="nav-link"
+            href="#cs"
+            (click)="openPrepHub('cs', $event)"
+            [class.active]="currentView() === 'prep' && activePrepTab() === 'cs'"
+            [attr.aria-current]="currentView() === 'prep' && activePrepTab() === 'cs' ? 'location' : null"
+          >
+            CS Core
+          </a>
+          <a
+            class="nav-link"
+            href="#quiz"
+            (click)="openPrepHub('quiz', $event)"
+            [class.active]="currentView() === 'prep' && activePrepTab() === 'quiz'"
+            [attr.aria-current]="currentView() === 'prep' && activePrepTab() === 'quiz' ? 'location' : null"
+          >
+            Quiz
           </a>
         </nav>
 
@@ -67,8 +94,8 @@
             type="search"
             [value]="searchTerm()"
             (input)="updateSearch($event)"
-            placeholder="Search topics, languages, problems..."
-            aria-label="Search topics, languages, and problems"
+            placeholder="Search SQL, OS, companies..."
+            aria-label="Search problems, SQL, OS, DBMS, and companies"
           />
           <kbd aria-hidden="true">⌘K</kbd>
           <button
@@ -83,6 +110,18 @@
             </svg>
           </button>
         </div>
+
+        <button
+          class="timer-pill-btn"
+          [class.running]="timerRunning()"
+          type="button"
+          (click)="toggleTimerPanel()"
+          [attr.aria-expanded]="isTimerOpen()"
+          aria-label="Toggle focus timer"
+        >
+          <span aria-hidden="true">◷</span>
+          <span>{{ formattedTimer() }}</span>
+        </button>
 
         <a class="login-button" routerLink="/login">Sign in</a>
 
@@ -115,120 +154,235 @@
         </button>
       </header>
 
+      @if (isTimerOpen()) {
+        <aside class="focus-timer-popover" aria-label="Study focus timer">
+          <div class="timer-pop-head">
+            <strong>Focus Timer</strong>
+            <button type="button" (click)="toggleTimerPanel()" aria-label="Close timer">✕</button>
+          </div>
+          <div class="timer-display">{{ formattedTimer() }}</div>
+          <div class="timer-presets">
+            <button type="button" [class.active]="timerPresetMinutes() === 25" (click)="setTimerPreset(25)">25m</button>
+            <button type="button" [class.active]="timerPresetMinutes() === 15" (click)="setTimerPreset(15)">15m</button>
+            <button type="button" [class.active]="timerPresetMinutes() === 5" (click)="setTimerPreset(5)">5m</button>
+          </div>
+          <div class="timer-actions">
+            <button type="button" class="timer-start-btn" (click)="toggleTimerRunning()">
+              {{ timerRunning() ? 'Pause' : 'Start Focus' }}
+            </button>
+            <button type="button" class="timer-reset-btn" (click)="setTimerPreset(timerPresetMinutes())">Reset</button>
+          </div>
+        </aside>
+      }
+
       @if (isMobileMenuOpen()) {
         <nav class="mobile-nav-menu" id="mobile-navigation" aria-label="Mobile navigation">
-          <a href="#learn" (click)="openSection('learn'); closeMobileMenu()">Learn</a>
-          <a href="#roadmap" (click)="openSection('roadmap'); closeMobileMenu()">Roadmap</a>
-          <a href="#practice" (click)="openSection('practice'); closeMobileMenu()">Practice</a>
-          <a href="#about" (click)="openSection('about'); closeMobileMenu()">About</a>
+          <a href="#learn" (click)="openSection('learn'); closeMobileMenu()">Home</a>
+          <a href="#companies" (click)="openPrepHub('companies', $event)">Companies ({{ companiesCount }})</a>
+          <a href="#aptitude" (click)="openPrepHub('aptitude', $event)">Aptitude ({{ aptitudeCount }})</a>
+          <a href="#entry" (click)="openPrepHub('entry', $event)">Entry Coding ({{ entryCount }})</a>
+          <a href="#sql" (click)="openPrepHub('sql', $event)">SQL Mastery ({{ sqlCount }})</a>
+          <a href="#cs" (click)="openPrepHub('cs', $event)">CS Core ({{ csCount }})</a>
+          <a href="#quiz" (click)="openPrepHub('quiz', $event)">Quiz &amp; Flashcards ({{ quizCount }})</a>
         </nav>
       }
 
       <main>
         @if (currentView() === 'overview') {
-          <section class="home-hero" id="learn" aria-labelledby="home-title">
-            <p class="hero-eyebrow">A PRACTICE-FIRST LEARNING PATH</p>
-            <h1 id="home-title">Learn by doing.</h1>
-            <p class="home-hero-copy">
-              Solve real interview problems in the language you love.
-            </p>
-            <div class="hero-stats" aria-label="Learning platform statistics">
-              <span><strong>12</strong> patterns</span>
-              <span><strong>{{ totalProblems }}</strong> problems</span>
-              <span><strong>4</strong> languages</span>
-            </div>
-            <div class="learning-course-grid" aria-label="Video courses">
-              @for (course of learningCourses; track course.id) {
-                <a
-                  class="cpp-learning-card"
-                  [href]="'/learn/' + course.id"
-                  (click)="openLearningCourse($event, course.id)"
-                  [attr.aria-label]="'Learn DSA with ' + course.label + ': ' + course.detail"
-                >
-                  <span class="cpp-learning-icon" aria-hidden="true">{{ course.icon }}</span>
-                  <span class="cpp-learning-copy">
-                    <strong>Learn DSA in {{ course.label }}</strong>
-                    <span>{{ course.detail }}</span>
-                  </span>
-                  <span class="cpp-learning-action">Watch here <span aria-hidden="true">→</span></span>
-                </a>
-              }
-            </div>
-          </section>
-
-          <section class="language-roadmap" id="roadmap" aria-labelledby="language-roadmap-title">
-            <div class="roadmap-title">
-              <span class="roadmap-kicker">PICK UP WHERE YOU LEFT OFF</span>
-              <h2 id="language-roadmap-title">Your language roadmap</h2>
-            </div>
-            <ol class="language-timeline">
-              @for (track of practiceTracks.slice(0, 4); track track.id; let index = $index) {
-                <li
-                  class="language-node"
-                  [attr.data-status]="track.status"
-                  [style.--language-accent]="track.accent"
-                  [style.animation-delay.ms]="index * 90"
-                >
-                  <span class="timeline-marker" aria-hidden="true">
-                    @if (track.status === 'completed') {
-                      <svg viewBox="0 0 16 16"><path d="m3.5 8 3 3 6-6"></path></svg>
-                    }
-                  </span>
-                  <button
-                    class="language-card"
-                    type="button"
-                    (click)="startPracticeTrack(track.id)"
-                    [attr.aria-label]="
-                      (track.status === 'completed'
-                        ? 'Review '
-                        : track.status === 'current'
-                          ? 'Continue '
-                          : 'Start ') +
-                      track.name +
-                      ' practice'
-                    "
-                  >
-                    <span class="language-logo">
-                      <img [src]="track.logo" alt="" width="24" height="24" loading="lazy" />
-                    </span>
-                    <span class="language-details">
-                      <span class="language-heading">
-                        <strong>{{ track.name }}</strong>
-                        <span class="language-status">
-                          {{
-                            track.status === 'completed'
-                              ? 'DONE'
-                              : track.status === 'current'
-                                ? 'CONTINUE'
-                                : 'START'
-                          }}
-                        </span>
-                      </span>
-                      <span class="language-count">{{ track.problemCount }} problems</span>
-                      <span
-                        class="language-progress"
-                        role="progressbar"
-                        [attr.aria-label]="track.name + ' roadmap progress'"
-                        [attr.aria-valuenow]="languageProgress(track)"
-                        aria-valuemin="0"
-                        aria-valuemax="100"
-                      >
-                        <span [style.width.%]="languageProgress(track)"></span>
-                      </span>
-                    </span>
-                    <span class="language-cta">
-                      {{ track.status === 'current' ? 'Continue' : track.status === 'completed' ? 'Review' : 'Start' }}
-                      <svg aria-hidden="true" viewBox="0 0 24 24">
-                        <path d="M5 12h14m-6-6 6 6-6 6"></path>
-                      </svg>
-                    </span>
+          <section class="home-hero updated-hero" id="learn" aria-labelledby="home-title">
+            <div class="hero-top-grid">
+              <div class="hero-left">
+                <p class="hero-eyebrow">PLACEMENT &amp; INTERVIEW PREP HUB</p>
+                <h1 id="home-title">Learn, practice &amp; get placed.</h1>
+                <p class="home-hero-copy">
+                  Watch curated DSA video courses, master service-based company questions (TCS, EPAM, Infosys, Wipro, Zoho &amp; more), SQL queries, and OS/DBMS/Networks/OOP fundamentals in one place.
+                </p>
+                <div class="hero-cta-row">
+                  <button type="button" class="hero-primary-btn" (click)="openPrepHub('companies')">
+                    Explore {{ companiesCount }} Companies →
                   </button>
-                </li>
-              }
-            </ol>
+                  <button type="button" class="hero-secondary-btn" (click)="openPrepHub('quiz')">
+                    Quiz &amp; Flashcards
+                  </button>
+                </div>
+                <div class="hero-stats" aria-label="Learning platform statistics">
+                  <span><strong>{{ companiesCount }}</strong> companies</span>
+                  <span><strong>{{ aptitudeCount }}</strong> aptitude</span>
+                  <span><strong>{{ entryCount }}</strong> basics</span>
+                  <span><strong>{{ sqlCount }}</strong> SQL</span>
+                  <span><strong>{{ csCount }}</strong> CS Core</span>
+                  <span><strong>{{ totalProblems }}</strong> DSA</span>
+                </div>
+              </div>
+
+              <div class="readiness-widget" aria-label="Your preparation progress">
+                <div class="readiness-top">
+                  <span>PLACEMENT READINESS</span>
+                  <strong>{{ overallReadinessPercent() }}%</strong>
+                </div>
+                <div class="readiness-track">
+                  <span [style.width.%]="overallReadinessPercent()"></span>
+                </div>
+                <div class="readiness-metrics">
+                  <div><strong>{{ totalPrepCompleted() }}</strong><small>/ {{ totalStudyItems }} core items</small></div>
+                  <div><strong>{{ bookmarkedIds().size }}</strong><small>saved bookmarks</small></div>
+                  <div><strong>{{ quizCount }}</strong><small>quiz MCQs</small></div>
+                </div>
+                <div class="readiness-actions">
+                  <button type="button" (click)="openPrepHub('sql')">SQL Lab</button>
+                  <button type="button" (click)="openPrepHub('cs')">CS Core</button>
+                  @if (completedIds().size > 0) {
+                    <button type="button" class="danger-link" (click)="resetAllProgress()">Reset</button>
+                  }
+                </div>
+              </div>
+            </div>
+
+            <!-- Interactive Front-Page Video Learning Studio -->
+            <div class="video-studio" aria-labelledby="video-studio-title">
+              <div class="video-studio-head">
+                <div>
+                  <p class="patterns-kicker">WATCH &amp; LEARN</p>
+                  <h2 id="video-studio-title">Free DSA Video Courses</h2>
+                </div>
+                <a
+                  class="video-open-full"
+                  [href]="'/learn/' + homeVideoCourseId()"
+                  (click)="openLearningCourse($event, homeVideoCourseId())"
+                >
+                  Open full playlist →
+                </a>
+              </div>
+
+              <div class="video-studio-grid">
+                <div class="video-preview-stage">
+                  <youtube-video-player
+                    [videoId]="activeHomeVideoCourse().videoIds[0]"
+                    [title]="activeHomeVideoCourse().title + ' preview'"
+                  />
+                </div>
+
+                <div class="video-course-list" role="tablist" aria-label="Select video course">
+                  @for (course of learningCourses; track course.id) {
+                    <div
+                      class="video-course-option"
+                      [class.active]="homeVideoCourseId() === course.id"
+                    >
+                      <button
+                        type="button"
+                        role="tab"
+                        class="video-course-select"
+                        [attr.aria-selected]="homeVideoCourseId() === course.id"
+                        (click)="selectHomeVideoCourse(course.id)"
+                      >
+                        <span class="cpp-learning-icon" aria-hidden="true">{{ course.icon }}</span>
+                        <span class="cpp-learning-copy">
+                          <strong>{{ course.label }} &amp; DSA · {{ course.provider }}</strong>
+                          <span>{{ course.detail }}</span>
+                        </span>
+                        <span class="video-level-tag">{{ course.level }}</span>
+                      </button>
+                      <a
+                        class="video-course-launch"
+                        [href]="'/learn/' + course.id"
+                        (click)="openLearningCourse($event, course.id)"
+                      >
+                        Watch playlist →
+                      </a>
+                    </div>
+                  }
+                </div>
+              </div>
+            </div>
           </section>
 
-          <section class="patterns-section" id="patterns" aria-labelledby="patterns-title">
+          <section class="placement-showcase" id="placement-tracks" aria-labelledby="placement-showcase-title">
+            <div class="placement-showcase-head">
+              <div>
+                <p class="patterns-kicker">INTERVIEW PREPARATION</p>
+                <h2 id="placement-showcase-title">Company-Wise &amp; Core Tracks</h2>
+              </div>
+              <button type="button" class="cheat-sheet-btn" (click)="openPrepHub('companies')">
+                Open Company Slider →
+              </button>
+            </div>
+            <div class="placement-grid">
+              @for (item of placementHighlights; track item.tab) {
+                <button
+                  type="button"
+                  class="placement-card"
+                  [style.--card-accent]="item.accent"
+                  (click)="openPrepHub(item.tab)"
+                >
+                  <span class="placement-card-icon" aria-hidden="true">{{ item.icon }}</span>
+                  <span class="placement-card-kicker">{{ item.kicker }}</span>
+                  <strong>{{ item.title }}</strong>
+                  <span class="placement-card-detail">{{ item.detail }}</span>
+                  <span class="placement-card-cta">Explore track <span aria-hidden="true">→</span></span>
+                </button>
+              }
+            </div>
+          </section>
+
+          <!-- Interactive Quick Interview Challenge -->
+          @if (activeChallenge(); as challenge) {
+            <section class="challenge-card" aria-labelledby="quick-challenge-title">
+              <div class="challenge-head">
+                <div>
+                  <p class="patterns-kicker">INTERACTIVE RAPID REVISION</p>
+                  <h2 id="quick-challenge-title">Quick Interview Challenge</h2>
+                </div>
+                <div class="challenge-cat-row" role="tablist" aria-label="Challenge category">
+                  @for (cat of challengeCategories; track cat) {
+                    <button
+                      type="button"
+                      class="challenge-cat-btn"
+                      [class.active]="challengeCategory() === cat"
+                      (click)="setChallengeCategory(cat)"
+                    >
+                      {{ cat }}
+                    </button>
+                  }
+                </div>
+              </div>
+              <div class="challenge-body">
+                <div class="challenge-meta">
+                  <span class="mini-pill">{{ challenge.category }}</span>
+                  <button
+                    type="button"
+                    class="bookmark-button"
+                    [class.active]="isBookmarked(challenge.id)"
+                    (click)="toggleBookmark(challenge.id)"
+                    [attr.aria-label]="isBookmarked(challenge.id) ? 'Remove bookmark' : 'Bookmark question'"
+                  >
+                    {{ isBookmarked(challenge.id) ? '★' : '☆' }}
+                  </button>
+                </div>
+                <h3>{{ challenge.question }}</h3>
+                @if (challengeRevealed()) {
+                  <div class="challenge-answer">
+                    <strong>Answer:</strong> {{ challenge.answer }}
+                  </div>
+                }
+                <div class="challenge-actions">
+                  <button type="button" class="hero-primary-btn small" (click)="revealChallenge()">
+                    {{ challengeRevealed() ? 'Hide Answer' : 'Reveal Answer' }}
+                  </button>
+                  <button type="button" class="hero-secondary-btn small" (click)="shuffleChallenge()">
+                    ⇄ Shuffle
+                  </button>
+                  <button type="button" class="hero-secondary-btn small" (click)="nextChallenge()">
+                    Next →
+                  </button>
+                  <button type="button" class="challenge-open-link" (click)="openPrepHub(challenge.openTab)">
+                    Open full guide →
+                  </button>
+                </div>
+              </div>
+            </section>
+          }
+
+          <section class="patterns-section compact-patterns" id="patterns" aria-labelledby="patterns-title">
             <div class="patterns-heading">
               <div class="patterns-title-wrap">
                 <span class="patterns-emblem" aria-hidden="true">
@@ -239,11 +393,11 @@
                   </svg>
                 </span>
                 <div>
-                  <p class="patterns-kicker">THE FINAL BOSS</p>
+                  <p class="patterns-kicker">VISUAL WALKTHROUGHS</p>
                   <h2 id="patterns-title">DSA Patterns</h2>
                 </div>
               </div>
-              <span class="patterns-count">47 problems</span>
+              <span class="patterns-count">{{ totalProblems }} problems</span>
               <button
                 class="cheat-sheet-btn"
                 type="button"
@@ -254,16 +408,13 @@
                 Pattern cheat sheet
               </button>
             </div>
-            <p class="patterns-description">
-              Build intuition, recognize the pattern, and solve with confidence.
-            </p>
             <div class="pattern-chips" aria-label="Choose a DSA pattern">
               @for (topic of featuredTopics; track topic.topic.id) {
                 <button
                   class="pattern-chip"
                   type="button"
                   (click)="selectTopic(topic.topic.id)"
-                  [attr.aria-label]="'Practice ' + topic.label + ', ' + topic.topic.problems.length + ' problems'"
+                  [attr.aria-label]="'Open ' + topic.label + ', ' + topic.topic.problems.length + ' problems'"
                 >
                   <span>{{ topic.label }}</span>
                   <span>{{ topic.topic.problems.length }}</span>
@@ -271,6 +422,19 @@
               }
             </div>
           </section>
+        }
+
+        @if (currentView() === 'prep') {
+          <dsa-prep-hub
+            [initialTab]="activePrepTab()"
+            [globalSearch]="searchTerm()"
+            [completedIds]="completedIds()"
+            [bookmarkedIds]="bookmarkedIds()"
+            (toggleCompleteRequested)="toggleComplete($event)"
+            (toggleBookmarkRequested)="toggleBookmark($event)"
+            (copyRequested)="copyCode($event)"
+            (openDsaProblem)="openDsaProblemFromHub($event)"
+          />
         }
 
         @if (currentView() === 'course' && activeCourse(); as course) {
@@ -334,7 +498,7 @@
         }
 
         <!-- PRACTICE & WORKED EXAMPLES SECTION -->
-        @if (currentView() !== 'course' && (practiceStarted() || currentView() === 'topic' || searchTerm())) {
+        @if (currentView() !== 'course' && currentView() !== 'prep' && (practiceStarted() || currentView() === 'topic' || searchTerm())) {
         <section class="practice-section" id="practice">
           <div class="practice-heading">
             <div>
@@ -730,6 +894,19 @@
                           </span>
                         </button>
                         <button
+                          class="bookmark-button"
+                          [class.active]="isBookmarked(item.problem.id)"
+                          type="button"
+                          (click)="$event.stopPropagation(); toggleBookmark(item.problem.id)"
+                          [attr.aria-label]="
+                            (isBookmarked(item.problem.id) ? 'Remove bookmark' : 'Bookmark') +
+                            ': ' +
+                            item.problem.title
+                          "
+                        >
+                          {{ isBookmarked(item.problem.id) ? '★' : '☆' }}
+                        </button>
+                        <button
                           class="complete-button"
                           [class.done]="isCompleted(item.problem.id)"
                           type="button"
@@ -910,66 +1087,6 @@
           }
         </section>
         }
-
-        <section class="about-section" id="about" aria-labelledby="about-title">
-          <div class="about-copy">
-            <p class="about-kicker">ABOUT THIS PROJECT</p>
-            <h2 id="about-title">About <span>DSA with Vashisth.</span></h2>
-            <p>
-              A free, beginner-friendly learning hub for data structures and algorithms. Learn
-              important concepts, understand common problem-solving patterns, and build confidence
-              for coding interviews—all in one place.
-            </p>
-            <p>
-              Go at your own pace with clear topic guides, step-by-step examples, and practice
-              problems. Search for what you need, try solutions in multiple languages, and keep
-              track of the problems you’ve completed.
-            </p>
-            <p class="about-audience">
-              <strong>Made for:</strong> students, beginners, and anyone ready to get better at
-              solving coding problems.
-            </p>
-          </div>
-
-          <div class="about-features">
-            <h3>A practical place to learn</h3>
-            <ul>
-              <li>
-                <span aria-hidden="true">01</span>
-                <div>
-                  <strong>Follow a clear roadmap</strong>
-                  <small>Explore DSA topics and patterns in a guided order.</small>
-                </div>
-              </li>
-              <li>
-                <span aria-hidden="true">02</span>
-                <div>
-                  <strong>Learn from worked examples</strong>
-                  <small>Read explanations, compare approaches, and view code.</small>
-                </div>
-              </li>
-              <li>
-                <span aria-hidden="true">03</span>
-                <div>
-                  <strong>Practice at your own pace</strong>
-                  <small>Filter and search problems, then track your progress.</small>
-                </div>
-              </li>
-              <li>
-                <span aria-hidden="true">04</span>
-                <div>
-                  <strong>Study wherever you are</strong>
-                  <small>Use the responsive experience on desktop or mobile.</small>
-                </div>
-              </li>
-            </ul>
-            <div class="about-stats" aria-label="Project contents">
-              <span><strong>12</strong> topics</span>
-              <span><strong>{{ totalProblems }}</strong> problems</span>
-              <span><strong>4</strong> language tracks</span>
-            </div>
-          </div>
-        </section>
       </main>
 
       <!-- PATTERN CHEAT SHEET MODAL / DRAWER -->

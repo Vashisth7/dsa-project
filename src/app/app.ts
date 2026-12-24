@@ -3,6 +3,7 @@ import {
   Component,
   ElementRef,
   HostListener,
+  OnDestroy,
   computed,
   signal,
   viewChild,
@@ -15,8 +16,22 @@ import { LoginComponent } from './login.component';
 import { CodeExplanationComponent } from './code-explanation.component';
 import { LearningWalkthroughComponent } from './learning-walkthrough.component';
 import { MemoryWalkthroughComponent } from './memory-walkthrough.component';
+import { PrepHubComponent, PrepTab } from './prep-hub.component';
 import { YoutubeVideoPlayerComponent } from './youtube-video-player.component';
+import { APTITUDE_QUESTIONS, APTITUDE_TOPICS } from './aptitude-data';
+import { COMPANIES } from './company-prep-data';
+import { ENTRY_CODING_PROBLEMS } from './entry-coding-data';
+import { SQL_QUESTIONS } from './sql-data';
+import { CS_CONCEPTS, QUIZ_QUESTIONS } from './cs-fundamentals-data';
 import { RouterLink, RouterOutlet } from '@angular/router';
+
+interface DailyChallengeItem {
+  id: string;
+  category: 'Coding' | 'SQL' | 'OS' | 'DBMS' | 'Networks' | 'OOP';
+  question: string;
+  answer: string;
+  openTab: PrepTab;
+}
 
 type LearningCourseId = 'cpp' | 'java' | 'python';
 
@@ -210,13 +225,14 @@ const LEARNING_COURSES: Record<LearningCourseId, LearningCourse> = {
     CodeExplanationComponent,
     LearningWalkthroughComponent,
     MemoryWalkthroughComponent,
+    PrepHubComponent,
     RouterLink,
     RouterOutlet,
     YoutubeVideoPlayerComponent,
   ],
   templateUrl: './app.html',
 })
-export class App implements AfterViewInit {
+export class App implements AfterViewInit, OnDestroy {
   protected readonly topics = TOPICS;
   protected readonly practiceTracks = [
     {
@@ -408,15 +424,150 @@ export class App implements AfterViewInit {
     'Write a one-page revision note with the pattern and common mistakes.',
     'Revisit the problems after 3 days and again after 2 weeks.',
   ];
-  protected readonly currentView = signal<'overview' | 'topic' | 'course'>(
+  protected readonly currentView = signal<'overview' | 'topic' | 'course' | 'prep'>(
     this.courseIdFromPath() ? 'course' : 'overview',
+  );
+  protected readonly activePrepTab = signal<PrepTab>('companies');
+  protected readonly companiesCount = COMPANIES.length;
+  protected readonly aptitudeCount = APTITUDE_QUESTIONS.length;
+  protected readonly aptitudeTopicCount = APTITUDE_TOPICS.length;
+  protected readonly entryCount = ENTRY_CODING_PROBLEMS.length;
+  protected readonly sqlCount = SQL_QUESTIONS.length;
+  protected readonly csCount = CS_CONCEPTS.length;
+  protected readonly quizCount = QUIZ_QUESTIONS.length;
+
+  protected readonly placementHighlights = [
+    {
+      tab: 'companies' as PrepTab,
+      icon: '◆',
+      kicker: 'COMPANY-WISE PREP',
+      title: 'Service-Based & EPAM',
+      detail: `${COMPANIES.length} hiring guides: TCS, EPAM, Infosys, Wipro, Zoho, Accenture, Cognizant & more.`,
+      accent: '#6366f1',
+    },
+    {
+      tab: 'aptitude' as PrepTab,
+      icon: '%',
+      kicker: 'APTITUDE ROUND',
+      title: 'Quant, Logical & Verbal',
+      detail: `${APTITUDE_TOPICS.length} formula topics & ${APTITUDE_QUESTIONS.length} company-wise MCQs with shortcut solutions.`,
+      accent: '#ec4899',
+    },
+    {
+      tab: 'entry' as PrepTab,
+      icon: '</>',
+      kicker: 'ENTRY-LEVEL CODING',
+      title: 'Arrays, Strings & Logic',
+      detail: `${ENTRY_CODING_PROBLEMS.length} classics: reverse string, palindrome, factorial, Fibonacci, prime & more.`,
+      accent: '#0ea5e9',
+    },
+    {
+      tab: 'sql' as PrepTab,
+      icon: '⛁',
+      kicker: 'SQL MASTERY',
+      title: 'Queries, JOINs & Triggers',
+      detail: `${SQL_QUESTIONS.length} guides: Nth highest salary, JOIN types, NULL handling, procedures & triggers.`,
+      accent: '#10b981',
+    },
+    {
+      tab: 'cs' as PrepTab,
+      icon: '◎',
+      kicker: 'CS FUNDAMENTALS',
+      title: 'OS, DBMS, Networks & OOP',
+      detail: `${CS_CONCEPTS.length} structured notes with tables, ${QUIZ_QUESTIONS.length} MCQs & flip flashcards.`,
+      accent: '#f59e0b',
+    },
+  ];
+  protected readonly homeVideoCourseId = signal<LearningCourseId>('cpp');
+  protected readonly activeHomeVideoCourse = computed(() => LEARNING_COURSES[this.homeVideoCourseId()]);
+
+  // Interactive Quick Interview Challenge
+  protected readonly challengeCategory = signal<'All' | DailyChallengeItem['category']>('All');
+  protected readonly challengeCategories: Array<'All' | DailyChallengeItem['category']> = [
+    'All',
+    'Coding',
+    'SQL',
+    'OS',
+    'DBMS',
+    'Networks',
+    'OOP',
+  ];
+  protected readonly challengeIndex = signal<number>(0);
+  protected readonly challengeRevealed = signal<boolean>(false);
+  protected readonly challengeItems: DailyChallengeItem[] = [
+    ...ENTRY_CODING_PROBLEMS.slice(0, 8).map((p) => ({
+      id: p.id,
+      category: 'Coding' as const,
+      question: `${p.title}: ${p.prompt}`,
+      answer: `${p.approach} (${p.complexity})`,
+      openTab: 'entry' as PrepTab,
+    })),
+    ...SQL_QUESTIONS.slice(0, 8).map((q) => ({
+      id: q.id,
+      category: 'SQL' as const,
+      question: q.question,
+      answer: q.shortAnswer,
+      openTab: 'sql' as PrepTab,
+    })),
+    ...CS_CONCEPTS.map((c) => ({
+      id: c.id,
+      category: (c.subject === 'os'
+        ? 'OS'
+        : c.subject === 'dbms'
+          ? 'DBMS'
+          : c.subject === 'networks'
+            ? 'Networks'
+            : 'OOP') as DailyChallengeItem['category'],
+      question: c.interviewQA[0]?.q ?? c.title,
+      answer: c.interviewQA[0]?.a ?? c.summary,
+      openTab: 'cs' as PrepTab,
+    })),
+  ];
+  protected readonly filteredChallenges = computed(() => {
+    const cat = this.challengeCategory();
+    return cat === 'All'
+      ? this.challengeItems
+      : this.challengeItems.filter((item) => item.category === cat);
+  });
+  protected readonly activeChallenge = computed(() => {
+    const list = this.filteredChallenges();
+    return list[this.challengeIndex() % Math.max(list.length, 1)];
+  });
+
+  // Pomodoro Focus Timer
+  protected readonly isTimerOpen = signal<boolean>(false);
+  protected readonly timerSecondsLeft = signal<number>(25 * 60);
+  protected readonly timerRunning = signal<boolean>(false);
+  protected readonly timerPresetMinutes = signal<number>(25);
+  private timerHandle: ReturnType<typeof setInterval> | null = null;
+  protected readonly formattedTimer = computed(() => {
+    const total = this.timerSecondsLeft();
+    const mins = Math.floor(total / 60).toString().padStart(2, '0');
+    const secs = (total % 60).toString().padStart(2, '0');
+    return `${mins}:${secs}`;
+  });
+
+  protected readonly bookmarkedIds = signal<Set<string>>(this.loadBookmarks());
+  protected readonly totalStudyItems =
+    APTITUDE_QUESTIONS.length + ENTRY_CODING_PROBLEMS.length + SQL_QUESTIONS.length + CS_CONCEPTS.length;
+  protected readonly totalPrepCompleted = computed(() => {
+    const ids = [
+      ...APTITUDE_QUESTIONS.map((q) => q.id),
+      ...ENTRY_CODING_PROBLEMS.map((p) => p.id),
+      ...SQL_QUESTIONS.map((q) => q.id),
+      ...CS_CONCEPTS.map((c) => c.id),
+    ];
+    return ids.filter((id) => this.completedIds().has(id)).length;
+  });
+  protected readonly overallReadinessPercent = computed(() =>
+    this.totalStudyItems ? Math.round((this.totalPrepCompleted() / this.totalStudyItems) * 100) : 0,
   );
   protected readonly currentCourseId = signal<LearningCourseId | null>(this.courseIdFromPath());
   protected readonly currentLesson = signal(1);
   protected readonly learningCourses = [
-    { id: 'cpp', label: 'C++', detail: 'Apna College · 144 videos', icon: 'C++' },
-    { id: 'java', label: 'Java', detail: `CodeHelp by Babbar · ${JAVA_COURSE_VIDEO_IDS.length} videos`, icon: 'Java' },
-    { id: 'python', label: 'Python', detail: 'DSA video course', icon: 'Py' },
+    { id: 'cpp', label: 'C++', provider: 'Apna College', detail: '144 videos · Complete DSA', level: 'Beginner → Pro', icon: 'C++' },
+    { id: 'java', label: 'Java', provider: 'CodeHelp by Babbar', detail: `${JAVA_COURSE_VIDEO_IDS.length} videos · Core DSA`, level: 'Structured Series', icon: 'Java' },
+    { id: 'python', label: 'Python', provider: 'YouTube Lesson', detail: 'Fast DSA Crash Course', level: 'Quick Start', icon: 'Py' },
   ] as const;
   protected readonly cppCourseChapters = CPP_COURSE_CHAPTERS;
   protected readonly activeCourseChapters = computed<CourseChapter[]>(() => {
@@ -557,6 +708,90 @@ export class App implements AfterViewInit {
     }
   }
 
+  ngOnDestroy(): void {
+    this.stopTimerInterval();
+  }
+
+  protected selectHomeVideoCourse(courseId: LearningCourseId): void {
+    this.homeVideoCourseId.set(courseId);
+  }
+
+  protected setChallengeCategory(cat: 'All' | DailyChallengeItem['category']): void {
+    this.challengeCategory.set(cat);
+    this.challengeIndex.set(0);
+    this.challengeRevealed.set(false);
+  }
+
+  protected revealChallenge(): void {
+    this.challengeRevealed.update((v) => !v);
+  }
+
+  protected nextChallenge(): void {
+    const len = this.filteredChallenges().length;
+    if (len <= 1) return;
+    this.challengeIndex.update((i) => (i + 1) % len);
+    this.challengeRevealed.set(false);
+  }
+
+  protected shuffleChallenge(): void {
+    const len = this.filteredChallenges().length;
+    if (len <= 1) return;
+    let next = Math.floor(Math.random() * len);
+    if (next === this.challengeIndex()) next = (next + 1) % len;
+    this.challengeIndex.set(next);
+    this.challengeRevealed.set(false);
+  }
+
+  protected toggleTimerPanel(): void {
+    this.isTimerOpen.update((v) => !v);
+  }
+
+  protected setTimerPreset(minutes: number): void {
+    this.stopTimerInterval();
+    this.timerPresetMinutes.set(minutes);
+    this.timerSecondsLeft.set(minutes * 60);
+    this.timerRunning.set(false);
+  }
+
+  protected toggleTimerRunning(): void {
+    if (this.timerRunning()) {
+      this.stopTimerInterval();
+      this.timerRunning.set(false);
+      return;
+    }
+    this.timerRunning.set(true);
+    this.timerHandle = setInterval(() => {
+      this.timerSecondsLeft.update((sec) => {
+        if (sec <= 1) {
+          this.stopTimerInterval();
+          this.timerRunning.set(false);
+          this.copiedToast.set('Focus session complete! Take a short break.');
+          setTimeout(() => this.copiedToast.set(null), 3500);
+          return 0;
+        }
+        return sec - 1;
+      });
+    }, 1000);
+  }
+
+  protected resetAllProgress(): void {
+    this.completedIds.set(new Set());
+    try {
+      localStorage.removeItem('pattern-prep-progress');
+    } catch {
+      // Ignore storage errors
+    }
+    this.copiedToast.set('Progress cleared.');
+    setTimeout(() => this.copiedToast.set(null), 2200);
+  }
+
+  private stopTimerInterval(): void {
+    if (this.timerHandle !== null) {
+      clearInterval(this.timerHandle);
+      this.timerHandle = null;
+    }
+  }
+
   @HostListener('window:hashchange')
   protected syncActiveSection(): void {
     this.activeSection.set(this.sectionFromHash());
@@ -579,9 +814,18 @@ export class App implements AfterViewInit {
     }
   }
 
-  private sectionFromHash(): 'learn' | 'practice' | 'roadmap' | 'about' {
+  private sectionFromHash(): 'learn' | 'companies' | 'aptitude' | 'entry' | 'sql' | 'cs' | 'quiz' {
     const section = typeof window === 'undefined' ? '' : window.location.hash.slice(1);
-    if (section === 'practice' || section === 'roadmap' || section === 'about') return section;
+    if (
+      section === 'companies' ||
+      section === 'aptitude' ||
+      section === 'entry' ||
+      section === 'sql' ||
+      section === 'cs' ||
+      section === 'quiz'
+    ) {
+      return section;
+    }
     return 'learn';
   }
 
@@ -667,7 +911,7 @@ export class App implements AfterViewInit {
   protected selectTopic(topicId: string, scrollToTop = true): void {
     this.activeTopicId.set(topicId);
     this.currentView.set('topic');
-    this.activeSection.set('practice');
+    this.activeSection.set('learn');
     this.practiceStarted.set(true);
     this.searchTerm.set('');
     this.difficultyFilter.set('All levels');
@@ -679,16 +923,55 @@ export class App implements AfterViewInit {
     if (scrollToTop) window.scrollTo(0, 0);
   }
 
+  protected openPrepHub(tab: PrepTab, event?: Event): void {
+    event?.preventDefault();
+    this.activePrepTab.set(tab);
+    this.currentView.set('prep');
+    this.activeSection.set(tab);
+    this.closeMobileMenu();
+    if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  protected openDsaProblemFromHub(payload: { topicId: string; title: string }): void {
+    this.selectTopic(payload.topicId, false);
+    const topic = this.topics.find((t) => t.id === payload.topicId);
+    const matched = topic?.problems.find((p) => p.title === payload.title);
+    if (matched) {
+      this.expandedProblemId.set(matched.id);
+      this.expandedCodeId.set(matched.id);
+    }
+    requestAnimationFrame(() => {
+      document.getElementById('practice')?.scrollIntoView({ behavior: 'smooth' });
+    });
+  }
+
+  protected toggleBookmark(id: string): void {
+    this.bookmarkedIds.update((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      try {
+        localStorage.setItem('pattern-prep-bookmarks', JSON.stringify([...next]));
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  }
+
+  protected isBookmarked(id: string): boolean {
+    return this.bookmarkedIds().has(id);
+  }
+
   protected openSection(id: string): void {
-    if (id === 'learn' || id === 'practice' || id === 'roadmap' || id === 'about') {
-      this.activeSection.set(id);
+    if (id === 'companies' || id === 'aptitude' || id === 'entry' || id === 'sql' || id === 'cs' || id === 'quiz') {
+      this.openPrepHub(id);
+      return;
     }
+    this.activeSection.set('learn');
     this.currentView.set('overview');
-    if (id === 'practice') {
-      this.practiceStarted.set(true);
-      this.searchTerm.set('');
-      this.difficultyFilter.set('All levels');
-    }
+    this.practiceStarted.set(false);
+    this.searchTerm.set('');
     requestAnimationFrame(() => {
       document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
     });
@@ -914,6 +1197,18 @@ export class App implements AfterViewInit {
   private loadProgress(): Set<string> {
     try {
       const stored = localStorage.getItem('pattern-prep-progress');
+      const parsed: unknown = stored ? JSON.parse(stored) : [];
+      return new Set(
+        Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string') : [],
+      );
+    } catch {
+      return new Set<string>();
+    }
+  }
+
+  private loadBookmarks(): Set<string> {
+    try {
+      const stored = localStorage.getItem('pattern-prep-bookmarks');
       const parsed: unknown = stored ? JSON.parse(stored) : [];
       return new Set(
         Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string') : [],
