@@ -1,0 +1,193 @@
+<section class="pv-shell" id="video-playlist" aria-labelledby="pv-title">
+  <div class="pv-header">
+    <div>
+      <span class="pv-kicker">DSA VIDEO PLAYLIST · {{ allVideos.length }} VIDEOS</span>
+      <h2 id="pv-title">Learn DSA patterns by watching</h2>
+      <p class="pv-subtitle">
+        Choose a pattern below and click any video card to start watching right away.
+      </p>
+    </div>
+
+    <div class="pv-progress-card" aria-label="Video watch progress">
+      <div class="pv-progress-top">
+        <span>WATCHED</span>
+        <strong>{{ watchedCount() }}<small>/{{ allVideos.length }}</small></strong>
+      </div>
+      <div class="pv-progress-track">
+        <span [style.width.%]="watchedPercent()"></span>
+      </div>
+      <span class="pv-progress-hint">{{ watchedPercent() }}% playlist complete</span>
+    </div>
+  </div>
+
+  <!-- Pattern Filter Pills -->
+  <div class="pv-pattern-bar" role="tablist" aria-label="Filter videos by DSA pattern">
+    <button
+      type="button"
+      role="tab"
+      class="pv-pattern-pill"
+      [class.active]="selectedPattern() === 'All'"
+      [attr.aria-selected]="selectedPattern() === 'All'"
+      (click)="selectPattern('All')"
+    >
+      All Patterns <span>{{ allVideos.length }}</span>
+    </button>
+    @for (pattern of patterns; track pattern) {
+      <button
+        type="button"
+        role="tab"
+        class="pv-pattern-pill"
+        [class.active]="selectedPattern() === pattern"
+        [attr.aria-selected]="selectedPattern() === pattern"
+        (click)="selectPattern(pattern)"
+      >
+        {{ pattern }} <span>{{ countForPattern(pattern) }}</span>
+      </button>
+    }
+  </div>
+
+  <!-- Now Playing Theater Stage -->
+  @let current = activeVideo();
+  <div class="pv-theater">
+    <div class="pv-stage">
+      <youtube-video-player
+        [videoId]="current.youtubeId"
+        [title]="current.title + ' — ' + current.pattern"
+      />
+    </div>
+
+    <div class="pv-now-playing">
+      <div class="pv-now-badges">
+        <span class="pv-badge pattern">{{ current.pattern }}</span>
+        <span class="pv-badge diff" [class]="current.difficulty.toLowerCase()">{{ current.difficulty }}</span>
+        <span class="pv-badge duration">◷ {{ current.duration }}</span>
+      </div>
+      <h3>{{ current.title }}</h3>
+      @if (current.channel) {
+        <p class="pv-channel">Instructor: <strong>{{ current.channel }}</strong></p>
+      }
+
+      <div class="pv-now-actions">
+        <button
+          type="button"
+          class="pv-action-btn primary btn-primary"
+          [class.done]="isWatched(current.youtubeId)"
+          (click)="toggleWatched(current.youtubeId)"
+        >
+          {{ isWatched(current.youtubeId) ? '✓ Watched' : 'Mark as Watched' }}
+        </button>
+        <button type="button" class="pv-action-btn" (click)="playNext()">
+          Next Video →
+        </button>
+        <a
+          class="pv-action-btn link"
+          [href]="'https://www.youtube.com/watch?v=' + current.youtubeId"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          YouTube ↗
+        </a>
+      </div>
+
+      <div class="pv-up-next">
+        <span class="pv-up-next-label">QUICK QUEUE · {{ filteredVideos().length }} MATCHING</span>
+        <div class="pv-queue-list">
+          @for (item of filteredVideos().slice(0, 5); track item.youtubeId) {
+            <button
+              type="button"
+              class="pv-queue-item"
+              [class.active]="item.youtubeId === current.youtubeId"
+              (click)="playVideo(item)"
+            >
+              <span class="pv-queue-dot" [class.watched]="isWatched(item.youtubeId)" aria-hidden="true">
+                {{ item.youtubeId === current.youtubeId ? '▶' : isWatched(item.youtubeId) ? '✓' : '·' }}
+              </span>
+              <span class="pv-queue-text">
+                <strong>{{ item.title }}</strong>
+                <small>{{ item.pattern }} · {{ item.duration }}</small>
+              </span>
+            </button>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Search & Difficulty Toolbar -->
+  <div class="pv-toolbar">
+    <div class="pv-search">
+      <span aria-hidden="true">⌕</span>
+      <input
+        type="search"
+        [value]="searchQuery()"
+        (input)="updateSearch($event)"
+        placeholder="Search video title, pattern, or instructor..."
+        aria-label="Search DSA pattern videos"
+      />
+    </div>
+    <div class="pv-diff-group" role="group" aria-label="Filter videos by difficulty">
+      @for (diff of ['All', 'Easy', 'Medium', 'Hard']; track diff) {
+        <button
+          type="button"
+          class="pv-diff-btn"
+          [class.active]="selectedDifficulty() === diff"
+          (click)="setDifficulty($any(diff))"
+        >
+          {{ diff }}
+        </button>
+      }
+    </div>
+  </div>
+
+  <!-- Multi-Video Grid -->
+  <div class="pv-grid">
+    @for (video of filteredVideos(); track video.youtubeId) {
+      <article
+        class="pv-card"
+        [class.active]="video.youtubeId === current.youtubeId"
+        [class.watched]="isWatched(video.youtubeId)"
+        (click)="playVideo(video)"
+        role="button"
+        tabindex="0"
+        (keydown.enter)="playVideo(video)"
+        (keydown.space)="$event.preventDefault(); playVideo(video)"
+        [attr.aria-label]="'Play ' + video.title + ' (' + video.pattern + ', ' + video.difficulty + ')'"
+      >
+        <div class="pv-thumb">
+          <img [src]="thumbnailUrl(video.youtubeId)" [alt]="video.title" loading="lazy" />
+          <span class="pv-play-overlay" aria-hidden="true">
+            {{ video.youtubeId === current.youtubeId ? '❚❚' : '▶' }}
+          </span>
+          <span class="pv-duration-chip">{{ video.duration }}</span>
+          @if (video.youtubeId === current.youtubeId) {
+            <span class="pv-playing-chip">NOW PLAYING</span>
+          }
+        </div>
+        <div class="pv-card-body">
+          <div class="pv-card-meta">
+            <span class="pv-badge pattern">{{ video.pattern }}</span>
+            <span class="pv-badge diff" [class]="video.difficulty.toLowerCase()">{{ video.difficulty }}</span>
+          </div>
+          <h4>{{ video.title }}</h4>
+          <div class="pv-card-foot">
+            <span>{{ video.channel || 'YouTube' }}</span>
+            <button
+              type="button"
+              class="pv-watch-toggle"
+              [class.done]="isWatched(video.youtubeId)"
+              (click)="toggleWatched(video.youtubeId, $event)"
+              [attr.aria-label]="isWatched(video.youtubeId) ? 'Mark unwatched' : 'Mark watched'"
+            >
+              {{ isWatched(video.youtubeId) ? '✓ Watched' : '+ Mark done' }}
+            </button>
+          </div>
+        </div>
+      </article>
+    } @empty {
+      <div class="pv-empty">
+        <p>No videos match this pattern, difficulty, or search.</p>
+        <button type="button" class="pv-action-btn" (click)="clearFilters()">Reset filters</button>
+      </div>
+    }
+  </div>
+</section>

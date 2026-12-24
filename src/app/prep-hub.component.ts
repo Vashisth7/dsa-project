@@ -84,8 +84,11 @@ export class PrepHubComponent {
   );
 
   protected readonly companyEntryProblems = computed(() => {
+    const cid = this.activeCompany().id;
     const ids = new Set(this.activeCompany().entryIds);
-    return this.entryProblems.filter((p) => ids.has(p.id) && this.matchesCommonFilters(p.id, p.title + ' ' + p.prompt));
+    return this.entryProblems.filter(
+      (p) => (ids.has(p.id) || p.companies.includes(cid)) && this.matchesCommonFilters(p.id, p.title + ' ' + p.prompt),
+    );
   });
 
   protected readonly companyDsaRefs = computed(() => {
@@ -98,13 +101,19 @@ export class PrepHubComponent {
   });
 
   protected readonly companySqlQuestions = computed(() => {
+    const cid = this.activeCompany().id;
     const ids = new Set(this.activeCompany().sqlIds);
-    return this.sqlQuestions.filter((q) => ids.has(q.id) && this.matchesCommonFilters(q.id, q.title + ' ' + q.question));
+    return this.sqlQuestions.filter(
+      (q) => (ids.has(q.id) || q.companies.includes(cid)) && this.matchesCommonFilters(q.id, q.title + ' ' + q.question),
+    );
   });
 
   protected readonly companyCsConcepts = computed(() => {
+    const cid = this.activeCompany().id;
     const ids = new Set(this.activeCompany().csIds);
-    return this.csConcepts.filter((c) => ids.has(c.id) && this.matchesCommonFilters(c.id, c.title + ' ' + c.summary));
+    return this.csConcepts.filter(
+      (c) => (ids.has(c.id) || c.companies.includes(cid)) && this.matchesCommonFilters(c.id, c.title + ' ' + c.summary),
+    );
   });
 
   protected readonly companyAptitudeTopics = computed<AptitudeTopicGuide[]>(() => {
@@ -159,8 +168,7 @@ export class PrepHubComponent {
   protected readonly aptitudeProgress = computed(() => this.calcProgress(this.aptitudeQuestions.map((q) => q.id)));
 
   protected readonly companyProgress = computed(() => {
-    const c = this.activeCompany();
-    const allIds = [...c.entryIds, ...c.dsaRefs.map((d) => d.problemId), ...c.sqlIds, ...c.csIds];
+    const allIds = this.companyAllIds(this.activeCompany());
     const done = allIds.filter((id) => this.completedIds.has(id)).length;
     return { done, total: allIds.length, percent: allIds.length ? Math.round((done / allIds.length) * 100) : 0 };
   });
@@ -279,12 +287,25 @@ export class PrepHubComponent {
   }
 
   protected companyDoneCount(company: CompanyProfile): number {
-    const allIds = [...company.entryIds, ...company.dsaRefs.map((d) => d.problemId), ...company.sqlIds, ...company.csIds];
-    return allIds.filter((id) => this.completedIds.has(id)).length;
+    return this.companyAllIds(company).filter((id) => this.completedIds.has(id)).length;
   }
 
   protected companyTotalCount(company: CompanyProfile): number {
-    return company.entryIds.length + company.dsaRefs.length + company.sqlIds.length + company.csIds.length;
+    return this.companyAllIds(company).length;
+  }
+
+  private companyAllIds(company: CompanyProfile): string[] {
+    const entrySet = new Set(company.entryIds);
+    const sqlSet = new Set(company.sqlIds);
+    const csSet = new Set(company.csIds);
+    const ids = new Set<string>([
+      ...this.aptitudeQuestions.filter((q) => q.companies.includes(company.id)).map((q) => q.id),
+      ...this.entryProblems.filter((p) => entrySet.has(p.id) || p.companies.includes(company.id)).map((p) => p.id),
+      ...company.dsaRefs.map((d) => d.problemId),
+      ...this.sqlQuestions.filter((q) => sqlSet.has(q.id) || q.companies.includes(company.id)).map((q) => q.id),
+      ...this.csConcepts.filter((c) => csSet.has(c.id) || c.companies.includes(company.id)).map((c) => c.id),
+    ]);
+    return [...ids];
   }
 
   protected updateLocalSearch(event: Event): void {

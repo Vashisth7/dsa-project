@@ -332,6 +332,81 @@ export const CS_CONCEPTS: CsConcept[] = [
     ],
     companies: ['epam', 'zoho', 'persistent', 'ltimindtree', 'accenture', 'cognizant'],
   },
+  {
+    id: 'os-booting-process',
+    subject: 'os',
+    title: 'Booting Process (BIOS / UEFI → OS)',
+    summary: 'Booting is the step-by-step wake-up sequence from pressing the power button to seeing your login screen.',
+    keyPoints: [
+      '1. Power ON → CPU runs BIOS/UEFI firmware from ROM.',
+      '2. POST (Power-On Self-Test) checks RAM, keyboard, and storage.',
+      '3. Bootloader (like GRUB or Windows Boot Manager) loads from disk.',
+      '4. Kernel loads into RAM, starts drivers, and launches the login screen.',
+    ],
+    interviewQA: [
+      {
+        q: 'Cold boot vs Warm boot?',
+        a: 'Cold boot starts from a completely powered-off computer; warm boot restarts without cutting power.',
+      },
+    ],
+    companies: ['tcs', 'wipro', 'hcl', 'techm', 'hexaware', 'mphasis'],
+  },
+  {
+    id: 'os-raid-levels',
+    subject: 'os',
+    title: 'RAID Levels (0, 1, 5, 10)',
+    summary: 'RAID combines multiple hard drives/SSDs to boost speed, keep backups if a drive fails, or both.',
+    keyPoints: [
+      'RAID 0 (Striping): splits data across disks for speed — zero backup if 1 disk dies.',
+      'RAID 1 (Mirroring): saves exact duplicate copy on 2 disks — very safe, uses 50% space.',
+      'RAID 5 (Striping + Parity): needs 3+ disks, survives 1 dead disk with good storage efficiency.',
+      'RAID 10 (1 + 0): fast AND safe — needs at least 4 disks.',
+    ],
+    interviewQA: [
+      {
+        q: 'Which RAID level offers the fastest speed with NO fault tolerance?',
+        a: 'RAID 0 — losing any single disk loses all data.',
+      },
+    ],
+    companies: ['tcs', 'infosys', 'hcl', 'techm', 'epam', 'deloitte'],
+  },
+  {
+    id: 'os-file-systems',
+    subject: 'os',
+    title: 'File Systems & Inodes (Simple Guide)',
+    summary: 'A file system organizes bytes on disk into named files and folders so the OS can find them quickly.',
+    keyPoints: [
+      'Common types: NTFS (Windows), ext4 (Linux), APFS (macOS), FAT32 (USB drives).',
+      'An inode (Linux) stores file details: size, owner, permissions, and where its blocks sit on disk.',
+      'Hard link points directly to the same inode; Soft (Symbolic) link is just a shortcut to the path.',
+    ],
+    interviewQA: [
+      {
+        q: 'What happens if you delete the original file behind a hard link vs soft link?',
+        a: 'A hard link still works until all links are deleted; a soft link breaks (dangling shortcut).',
+      },
+    ],
+    companies: ['epam', 'zoho', 'persistent', 'tcs', 'infosys', 'hcl'],
+  },
+  {
+    id: 'os-real-time-os',
+    subject: 'os',
+    title: 'Types of OS (Batch, Time-Sharing, RTOS)',
+    summary: 'Different operating systems prioritize different goals — fairness, battery life, or guaranteed reaction speed.',
+    keyPoints: [
+      'Batch OS: groups similar jobs and runs them without user input.',
+      'Time-Sharing OS: lets many apps/users share the CPU smoothly with fast switching.',
+      'Real-Time OS (RTOS): guarantees answers within a strict deadline (airbags, medical gear, robotics).',
+      'Distributed OS: makes many networked computers act like one combined system.',
+    ],
+    interviewQA: [
+      {
+        q: 'Hard RTOS vs Soft RTOS?',
+        a: 'Hard RTOS must NEVER miss a deadline (car brakes); Soft RTOS handles rare small delays (video playback).',
+      },
+    ],
+    companies: ['tcs', 'wipro', 'hcl', 'techm', 'capgemini', 'mphasis'],
+  },
 
   // ================= DBMS (12) =================
   {
@@ -899,6 +974,79 @@ export const CS_CONCEPTS: CsConcept[] = [
     ],
     companies: ['epam', 'deloitte', 'accenture', 'cognizant', 'ltimindtree', 'zoho', 'persistent'],
   },
+  {
+    id: 'net-proxy-load-balancer',
+    subject: 'networks',
+    title: 'Proxy, Reverse Proxy & Load Balancer',
+    summary: 'These middlemen sit between users and servers to hide identities, cache content, and split heavy traffic.',
+    keyPoints: [
+      'Forward Proxy: stands in front of the USER (e.g., office firewall hiding client IPs).',
+      'Reverse Proxy: stands in front of SERVERS (handles SSL, caching, hides real backend IP — e.g., Nginx).',
+      'Load Balancer: spreads incoming users evenly across multiple servers so one server does not crash.',
+    ],
+    interviewQA: [
+      {
+        q: 'Forward proxy vs Reverse proxy in one line?',
+        a: 'Forward proxy protects/represents the client; reverse proxy protects/manages the servers.',
+      },
+    ],
+    companies: ['epam', 'deloitte', 'accenture', 'infosys', 'cognizant', 'ltimindtree', 'zoho'],
+  },
+  {
+    id: 'net-vpn-tunneling',
+    subject: 'networks',
+    title: 'VPN & Encrypted Tunneling',
+    summary: 'A VPN creates a locked private tunnel over the public internet so your data cannot be read on open Wi-Fi.',
+    keyPoints: [
+      'Encrypts traffic between your laptop and the VPN server.',
+      'Hides your real IP address and makes it look like you are on the VPN’s network.',
+      'Companies use VPNs so remote staff can safely reach internal tools.',
+    ],
+    interviewQA: [
+      {
+        q: 'Does a VPN replace HTTPS?',
+        a: 'No — VPN protects traffic up to the VPN server, while HTTPS protects data all the way to the website server.',
+      },
+    ],
+    companies: ['tcs', 'infosys', 'accenture', 'deloitte', 'epam', 'hcl', 'wipro'],
+  },
+  {
+    id: 'net-lan-man-wan',
+    subject: 'networks',
+    title: 'LAN, MAN, WAN & PAN Basics',
+    summary: 'Networks are grouped by how much physical area they cover — from a single desk to the whole planet.',
+    keyPoints: [
+      'PAN (Personal): a few meters (Bluetooth headphones, smartwatch).',
+      'LAN (Local): one home, office, or lab (very fast Ethernet / Wi-Fi).',
+      'MAN (Metropolitan): covers a whole city or large university campus.',
+      'WAN (Wide): spans countries and continents — the Internet is the biggest WAN.',
+    ],
+    interviewQA: [
+      {
+        q: 'Which network type is fastest and cheapest to manage?',
+        a: 'LAN — short cables, high speed, and owned by one home or company.',
+      },
+    ],
+    companies: ['tcs', 'wipro', 'hcl', 'techm', 'capgemini', 'hexaware', 'mphasis'],
+  },
+  {
+    id: 'net-packet-headers-mtu',
+    subject: 'networks',
+    title: 'TCP vs UDP Headers & MTU Basics',
+    summary: 'Every network packet carries a small label (header). Smaller labels mean less overhead and faster sending.',
+    keyPoints: [
+      'TCP header is at least 20 bytes (needs sequence numbers, ACK, flags, window size).',
+      'UDP header is only 8 bytes (source port, dest port, length, checksum).',
+      'MTU (Maximum Transmission Unit): biggest packet a link allows (standard Ethernet = 1500 bytes).',
+    ],
+    interviewQA: [
+      {
+        q: 'Why is UDP’s header so much smaller than TCP’s?',
+        a: 'UDP skips ordering, retries, and flow-control bookkeeping, keeping only the basics.',
+      },
+    ],
+    companies: ['epam', 'zoho', 'persistent', 'infosys', 'cognizant'],
+  },
 
   // ================= OOP (4) =================
   {
@@ -1013,6 +1161,163 @@ class Circle extends Shape {              // Inheritance
       },
     ],
     companies: ['tcs', 'infosys', 'wipro', 'accenture', 'cognizant', 'hcl', 'techm', 'epam', 'hexaware', 'mphasis'],
+  },
+  {
+    id: 'oop-class-object',
+    subject: 'oop',
+    title: 'Class vs Object & Memory Allocation',
+    summary: 'A class is a blueprint/template; an object is a real instance created from that blueprint in memory.',
+    keyPoints: [
+      'Defining a class takes NO object memory — memory is allocated only when you create an object (`new`).',
+      'Objects live on the Heap; reference variables pointing to them live on the Stack.',
+      'You can create hundreds of independent objects from one single class.',
+    ],
+    table: {
+      title: 'Class vs Object',
+      headers: ['Feature', 'Class', 'Object'],
+      rows: [
+        ['What is it?', 'Blueprint / plan', 'Real working instance'],
+        ['Memory used?', 'No (only metadata)', 'Yes (allocated on Heap)'],
+        ['Example', 'Car (design)', 'My red Honda City'],
+      ],
+    },
+    interviewQA: [
+      {
+        q: 'Can you have a class without objects?',
+        a: 'Yes! Utility classes (like Java’s Math class) hold only static methods and never need an object.',
+      },
+    ],
+    companies: ['tcs', 'infosys', 'wipro', 'accenture', 'cognizant', 'capgemini', 'hcl', 'techm', 'epam', 'zoho', 'persistent', 'hexaware', 'mphasis'],
+  },
+  {
+    id: 'oop-inheritance-types',
+    subject: 'oop',
+    title: 'Types of Inheritance & Diamond Problem',
+    summary: 'Inheritance lets a child class reuse code from a parent class. Knowing all 5 types prevents classic OOP interview traps.',
+    keyPoints: [
+      'Single: A → B | Multilevel: A → B → C | Hierarchical: A → B and A → C.',
+      'Multiple: A & B → C (supported in C++/Python, disallowed for classes in Java).',
+      'Hybrid: mix of two or more types.',
+      'Diamond Problem: if B and C both inherit A, and D inherits B and C, which copy of A does D get?',
+    ],
+    interviewQA: [
+      {
+        q: 'How does C++ solve the Diamond Problem?',
+        a: 'Using `virtual` inheritance (`class B : virtual public A`) so D receives only one shared copy of A.',
+      },
+    ],
+    companies: ['tcs', 'infosys', 'wipro', 'accenture', 'cognizant', 'capgemini', 'hcl', 'techm', 'epam', 'zoho', 'persistent'],
+  },
+  {
+    id: 'oop-composition-aggregation',
+    subject: 'oop',
+    title: 'IS-A vs HAS-A (Association, Aggregation, Composition)',
+    summary: 'Not every relationship should use inheritance! Often holding another object (HAS-A) is cleaner and safer.',
+    keyPoints: [
+      'Inheritance (IS-A): Dog IS-A Animal.',
+      'Association: loose connection (Teacher ↔ Student — both live independently).',
+      'Aggregation (weak HAS-A): Department HAS Teachers (if dept closes, teachers still exist).',
+      'Composition (strong HAS-A): House HAS Rooms (if house is destroyed, rooms disappear too).',
+    ],
+    interviewQA: [
+      {
+        q: 'Why do developers say "favor composition over inheritance"?',
+        a: 'Composition keeps classes loosely coupled and easy to swap without breaking deep parent-child chains.',
+      },
+    ],
+    companies: ['epam', 'zoho', 'persistent', 'deloitte', 'ltimindtree', 'infosys', 'accenture', 'cognizant'],
+  },
+  {
+    id: 'oop-solid',
+    subject: 'oop',
+    title: 'SOLID Principles (Simple Real-World Guide)',
+    summary: '5 easy design rules that keep OOP code clean, readable, and safe to change as projects grow.',
+    keyPoints: [
+      'S — Single Responsibility: one class should do one main job.',
+      'O — Open/Closed: open for adding new features, closed for editing working code.',
+      'L — Liskov Substitution: a child class should work anywhere its parent class is expected.',
+      'I — Interface Segregation: split big fat interfaces into small focused ones.',
+      'D — Dependency Inversion: depend on interfaces/abstractions, not hardcoded concrete classes.',
+    ],
+    interviewQA: [
+      {
+        q: 'Give one easy example of Single Responsibility Principle.',
+        a: 'Keep User data, Email sending, and PDF invoice generation in 3 separate classes instead of one giant User class.',
+      },
+    ],
+    companies: ['epam', 'deloitte', 'accenture', 'ltimindtree', 'zoho', 'persistent', 'infosys', 'cognizant'],
+  },
+  {
+    id: 'oop-exception-handling',
+    subject: 'oop',
+    title: 'Exception Handling (try, catch, finally, throw)',
+    summary: 'Exceptions catch runtime mistakes (like dividing by zero or missing files) cleanly instead of crashing the whole app.',
+    keyPoints: [
+      '`try`: wrap risky code | `catch`: handle the error | `finally`: always runs (cleanup like closing files).',
+      '`throw`: raise an exception right now inside code. `throws`: declare that a method might pass an exception up.',
+      'Checked exceptions (IOException) must be handled at compile time; Unchecked (NullPointerException) happen at runtime.',
+    ],
+    interviewQA: [
+      {
+        q: 'Does the `finally` block run even if there is a `return` inside `try`?',
+        a: 'Yes! `finally` still runs right before returning (except if the JVM exits forcibly via System.exit).',
+      },
+    ],
+    companies: ['tcs', 'infosys', 'wipro', 'accenture', 'cognizant', 'capgemini', 'epam', 'zoho', 'persistent', 'hcl'],
+  },
+  {
+    id: 'oop-shallow-deep-copy',
+    subject: 'oop',
+    title: 'Shallow Copy vs Deep Copy',
+    summary: 'Copying an object can either share inner memory references (shallow) or clone everything freshly (deep).',
+    keyPoints: [
+      'Shallow Copy: copies top-level fields, but nested objects/arrays still point to the SAME memory.',
+      'Changing a nested list in a shallow copy accidentally changes the original too!',
+      'Deep Copy: recursively clones nested objects so both copies are 100% independent.',
+    ],
+    interviewQA: [
+      {
+        q: 'When is a shallow copy risky?',
+        a: 'Whenever your object holds mutable fields like arrays, lists, maps, or pointers.',
+      },
+    ],
+    companies: ['epam', 'zoho', 'persistent', 'infosys', 'accenture', 'cognizant', 'ltimindtree'],
+  },
+  {
+    id: 'oop-garbage-collection',
+    subject: 'oop',
+    title: 'Garbage Collection & Memory Leaks',
+    summary: 'Garbage Collection automatically frees Heap objects that no variable references anymore.',
+    keyPoints: [
+      'Java & Python have automatic Garbage Collection (GC); C++ requires manual `delete` or smart pointers (`unique_ptr`).',
+      'Memory Leak: unused objects stay referenced forever (e.g., global cache that never clears) so GC cannot free them.',
+      'Dangling Pointer (C++): pointer still holding an address after its memory was freed.',
+    ],
+    interviewQA: [
+      {
+        q: 'Can memory leaks still happen in Java or Python?',
+        a: 'Yes! If you keep adding unused objects to a static list/map, the GC treats them as still in use.',
+      },
+    ],
+    companies: ['epam', 'zoho', 'persistent', 'deloitte', 'ltimindtree', 'infosys', 'cognizant'],
+  },
+  {
+    id: 'oop-this-super-keywords',
+    subject: 'oop',
+    title: 'this vs super Keywords',
+    summary: '`this` refers to the current object; `super` refers to the immediate parent class.',
+    keyPoints: [
+      '`this.name = name;` separates object field from method parameter of the same name.',
+      '`super()` calls the parent class constructor (must be the first line in a child constructor in Java).',
+      '`super.method()` lets an overridden child method still call the parent version.',
+    ],
+    interviewQA: [
+      {
+        q: 'Can you use `this` or `super` inside a `static` method?',
+        a: 'No! Static methods belong to the class itself, so there is no object instance for `this` or `super`.',
+      },
+    ],
+    companies: ['tcs', 'infosys', 'wipro', 'accenture', 'cognizant', 'capgemini', 'hcl', 'techm', 'epam', 'hexaware', 'mphasis'],
   },
 ];
 
@@ -1360,5 +1665,140 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
     options: ['Observer', 'Singleton', 'Decorator', 'Strategy'],
     answerIndex: 1,
     explanation: 'Singleton uses a private constructor so only one controlled instance of the class can be created.',
+  },
+  // Extra OS, Networks & SQL MCQs (40 → 50)
+  {
+    id: 'q-os-11',
+    subject: 'os',
+    question: 'Which RAID level copies identical data to 2 drives for safety with 50% usable space?',
+    options: ['RAID 0', 'RAID 1', 'RAID 5', 'RAID 6'],
+    answerIndex: 1,
+    explanation: 'RAID 1 mirrors the exact same data onto another drive so you lose nothing if one fails.',
+  },
+  {
+    id: 'q-os-12',
+    subject: 'os',
+    question: 'Which type of OS guarantees responses within strict deadlines (e.g., car airbags)?',
+    options: ['Batch OS', 'Time-Sharing OS', 'Hard Real-Time OS', 'Mobile OS'],
+    answerIndex: 2,
+    explanation: 'A Hard RTOS must never miss its timing deadline.',
+  },
+  {
+    id: 'q-os-13',
+    subject: 'os',
+    question: 'In Linux, what stores a file’s size, owner, permissions, and disk block pointers?',
+    options: ['Inode', 'Swap space', 'Cache line', 'Stack frame'],
+    answerIndex: 0,
+    explanation: 'Every file in Linux is tracked by its inode metadata record.',
+  },
+  {
+    id: 'q-net-11',
+    subject: 'networks',
+    question: 'Which sits in front of web servers to hide backend IPs and distribute traffic?',
+    options: ['Reverse Proxy / Load Balancer', 'Hub', 'Modem', 'Bluetooth'],
+    answerIndex: 0,
+    explanation: 'A reverse proxy / load balancer manages incoming traffic and shields backend servers.',
+  },
+  {
+    id: 'q-net-12',
+    subject: 'networks',
+    question: 'How big is a standard UDP header?',
+    options: ['4 bytes', '8 bytes', '20 bytes', '64 bytes'],
+    answerIndex: 1,
+    explanation: 'UDP only stores source port, destination port, length, and checksum — 8 bytes total.',
+  },
+  {
+    id: 'q-net-13',
+    subject: 'networks',
+    question: 'Which network covers a single home, lab, or small office?',
+    options: ['WAN', 'MAN', 'LAN', 'Internet'],
+    answerIndex: 2,
+    explanation: 'LAN stands for Local Area Network — fast and limited to one building or room.',
+  },
+  {
+    id: 'q-net-14',
+    subject: 'networks',
+    question: 'What is the standard Ethernet MTU (maximum packet size)?',
+    options: ['512 bytes', '1024 bytes', '1500 bytes', '4096 bytes'],
+    answerIndex: 2,
+    explanation: 'Standard Ethernet frames carry up to 1500 bytes of payload.',
+  },
+  {
+    id: 'q-sql-7',
+    subject: 'sql',
+    question: 'Which ranking function skips numbers after a tie (1, 2, 2, 4)?',
+    options: ['ROW_NUMBER()', 'RANK()', 'DENSE_RANK()', 'COUNT()'],
+    answerIndex: 1,
+    explanation: 'RANK() leaves a gap after ties, while DENSE_RANK() keeps going smoothly (1, 2, 2, 3).',
+  },
+  {
+    id: 'q-sql-8',
+    subject: 'sql',
+    question: 'Which subquery check handles NULL values safely when filtering out rows?',
+    options: ['NOT IN', 'NOT EXISTS', '!= NULL', 'LIKE NULL'],
+    answerIndex: 1,
+    explanation: 'NOT IN returns 0 rows if any NULL appears in the list; NOT EXISTS works properly.',
+  },
+  {
+    id: 'q-sql-9',
+    subject: 'sql',
+    question: 'Which SQL keyword adds clean if-else labels inside a SELECT query?',
+    options: ['SWITCH', 'IFELSE', 'CASE WHEN', 'WHEN THEN'],
+    answerIndex: 2,
+    explanation: 'Standard SQL uses CASE WHEN condition THEN result ELSE fallback END.',
+  },
+  // Extra OOP MCQs (50 → 56)
+  {
+    id: 'q-oop-5',
+    subject: 'oop',
+    question: 'Where are newly created objects stored in memory in Java / C++ (with `new`)?',
+    options: ['Stack', 'Heap', 'CPU Register', 'ROM'],
+    answerIndex: 1,
+    explanation: 'Objects created dynamically live on the Heap while reference variables sit on the Stack.',
+  },
+  {
+    id: 'q-oop-6',
+    subject: 'oop',
+    question: 'In "House HAS Rooms" (rooms cannot exist without the house), which relationship is this?',
+    options: ['Inheritance', 'Composition', 'Overloading', 'Abstraction'],
+    answerIndex: 1,
+    explanation: 'Composition is a strong HAS-A relationship where the child’s lifetime depends on the parent.',
+  },
+  {
+    id: 'q-oop-7',
+    subject: 'oop',
+    question: 'What does the "S" in SOLID principles stand for?',
+    options: ['Static Typing', 'Single Responsibility', 'Simple Inheritance', 'Shared State'],
+    answerIndex: 1,
+    explanation: 'Single Responsibility Principle states every class should have one main reason to change.',
+  },
+  {
+    id: 'q-oop-8',
+    subject: 'oop',
+    question: 'Which block in exception handling runs even when there is a `return` inside `try`?',
+    options: ['catch', 'throw', 'finally', 'else'],
+    answerIndex: 2,
+    explanation: 'The `finally` block always executes for cleanup like closing files or database connections.',
+  },
+  {
+    id: 'q-oop-9',
+    subject: 'oop',
+    question: 'What happens if you modify a nested list inside a shallow copy of an object?',
+    options: [
+      'Only the copy changes',
+      'Both original and copy change',
+      'Compiler error',
+      'Nested list gets deleted',
+    ],
+    answerIndex: 1,
+    explanation: 'A shallow copy shares the same reference for nested mutable objects.',
+  },
+  {
+    id: 'q-oop-10',
+    subject: 'oop',
+    question: 'Can you use the `this` keyword inside a `static` method?',
+    options: ['Yes always', 'Only in Python', 'No — static methods have no object instance', 'Only in constructors'],
+    answerIndex: 2,
+    explanation: '`this` points to the current object, which does not exist inside a class-level static method.',
   },
 ];

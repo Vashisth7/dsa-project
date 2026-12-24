@@ -50,6 +50,266 @@ select {
   font: inherit;
 }
 
+:root {
+  --action-primary: #2563eb;
+  --action-primary-hover: #1d4ed8;
+  --action-primary-active: #1e40af;
+  --action-primary-ring: #93c5fd;
+  --action-secondary: #2563eb;
+  --action-secondary-hover: #eff6ff;
+  --action-tertiary: #64748b;
+  --action-tertiary-hover: #f1f5f9;
+  --action-disabled: #94a3b8;
+}
+
+html[data-theme='dark'] {
+  --action-secondary-hover: #172554;
+  --action-tertiary: #a7b0c0;
+  --action-tertiary-hover: #1e293b;
+}
+
+button,
+[role='button'] {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:disabled,
+button[aria-disabled='true'],
+[role='button'][aria-disabled='true'] {
+  cursor: not-allowed;
+  opacity: 0.55;
+  filter: saturate(0.55);
+  transform: none;
+  box-shadow: none;
+}
+
+button:focus-visible,
+a:focus-visible,
+[role='button']:focus-visible {
+  outline: 3px solid var(--action-primary-ring);
+  outline-offset: 3px;
+}
+
+/* Semantic action system: primary = filled, secondary = outlined, tertiary = ghost. */
+.btn-primary,
+.hero-primary-btn,
+.primary-button,
+.login-submit-button,
+.timer-start-btn,
+.pv-action-btn.primary {
+  border: 1px solid var(--action-primary);
+  border-radius: 10px;
+  background: var(--action-primary);
+  color: #ffffff;
+  font-weight: 750;
+  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.18);
+  cursor: pointer;
+  transition:
+    background 150ms ease,
+    border-color 150ms ease,
+    box-shadow 150ms ease,
+    transform 150ms ease;
+}
+
+.login-submit-button,
+.hero-primary-btn,
+.primary-button,
+.timer-start-btn,
+.pv-action-btn.primary {
+  background: var(--action-primary) !important;
+  border-color: var(--action-primary) !important;
+  color: #ffffff !important;
+}
+
+.btn-primary:hover,
+.hero-primary-btn:hover,
+.primary-button:hover,
+.login-submit-button:hover:not(:disabled),
+.timer-start-btn:hover,
+.pv-action-btn.primary:hover {
+  border-color: var(--action-primary-hover);
+  background: var(--action-primary-hover);
+  box-shadow: 0 8px 20px rgba(37, 99, 235, 0.28);
+  transform: translateY(-1px);
+}
+
+.btn-primary:active,
+.hero-primary-btn:active,
+.primary-button:active,
+.login-submit-button:active:not(:disabled),
+.timer-start-btn:active,
+.pv-action-btn.primary:active {
+  border-color: var(--action-primary-active);
+  background: var(--action-primary-active);
+  box-shadow: none;
+  transform: translateY(1px);
+}
+
+.login-submit-button:disabled,
+.login-submit-button[aria-disabled='true'] {
+  cursor: not-allowed !important;
+  opacity: 0.55;
+  filter: saturate(0.55);
+}
+
+.btn-secondary,
+.hero-secondary-btn,
+.cheat-sheet-btn,
+.timer-reset-btn,
+.solution-button,
+.copy-code-btn,
+.compact-link-btn,
+.challenge-open-link,
+.full-course-pill,
+.pv-action-btn:not(.primary),
+.top-cta,
+.login-button {
+  border: 1px solid var(--action-secondary);
+  border-radius: 9px;
+  background: var(--surface, #ffffff);
+  color: var(--action-secondary);
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: none;
+  transition:
+    background 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    transform 150ms ease;
+}
+
+.btn-secondary:hover,
+.hero-secondary-btn:hover,
+.cheat-sheet-btn:hover,
+.timer-reset-btn:hover,
+.solution-button:hover,
+.copy-code-btn:hover,
+.compact-link-btn:hover,
+.challenge-open-link:hover,
+.full-course-pill:hover,
+.pv-action-btn:not(.primary):hover,
+.top-cta:hover,
+.login-button:hover {
+  border-color: var(--action-primary-hover);
+  background: var(--action-secondary-hover);
+  color: var(--action-primary-hover);
+  transform: translateY(-1px);
+}
+
+.btn-secondary:active,
+.hero-secondary-btn:active,
+.cheat-sheet-btn:active,
+.timer-reset-btn:active,
+.solution-button:active,
+.copy-code-btn:active,
+.compact-link-btn:active,
+.challenge-open-link:active,
+.full-course-pill:active,
+.pv-action-btn:not(.primary):active,
+.top-cta:active,
+.login-button:active {
+  background: var(--action-secondary-hover);
+  transform: translateY(1px);
+}
+
+.btn-tertiary,
+.danger-link,
+.icon-btn,
+.done-btn,
+.bookmark-button,
+.close-drawer-btn,
+.password-visibility-button,
+.sidebar-action,
+.sidebar-nav-link,
+.sidebar-topic-link,
+.theme-toggle,
+.mobile-menu-btn,
+.timer-pill-btn,
+.challenge-cat-btn,
+.pattern-chip,
+.filter-chip,
+.lang-pill,
+.preset-chip,
+.pv-pattern-pill,
+.pv-diff-btn {
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--action-tertiary);
+  cursor: pointer;
+  font-weight: 650;
+  transition:
+    background 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    transform 150ms ease;
+}
+
+.btn-tertiary:hover,
+.danger-link:hover,
+.icon-btn:hover,
+.done-btn:hover,
+.bookmark-button:hover,
+.close-drawer-btn:hover,
+.password-visibility-button:hover,
+.sidebar-action:hover,
+.sidebar-nav-link:hover,
+.sidebar-topic-link:hover,
+.theme-toggle:hover,
+.mobile-menu-btn:hover,
+.timer-pill-btn:hover,
+.challenge-cat-btn:hover,
+.pattern-chip:hover,
+.filter-chip:hover,
+.lang-pill:hover,
+.preset-chip:hover,
+.pv-pattern-pill:hover,
+.pv-diff-btn:hover {
+  border-color: color-mix(in srgb, var(--action-tertiary) 24%, transparent);
+  background: var(--action-tertiary-hover);
+  color: var(--text-primary, #0f172a);
+}
+
+.btn-tertiary:active,
+.danger-link:active,
+.icon-btn:active,
+.done-btn:active,
+.bookmark-button:active,
+.close-drawer-btn:active,
+.password-visibility-button:active,
+.sidebar-action:active,
+.sidebar-nav-link:active,
+.theme-toggle:active,
+.mobile-menu-btn:active,
+.timer-pill-btn:active,
+.challenge-cat-btn:active,
+.pattern-chip:active,
+.filter-chip:active,
+.lang-pill:active,
+.preset-chip:active,
+.pv-pattern-pill:active,
+.pv-diff-btn:active {
+  transform: translateY(1px);
+}
+
+/* Selection controls use a visible secondary outline only when selected. */
+.challenge-cat-btn.active,
+.pattern-chip.active,
+.filter-chip.active,
+.lang-pill.active,
+.preset-chip.active,
+.pv-pattern-pill.active,
+.pv-diff-btn.active,
+.bookmark-filter-btn.active,
+.sidebar-topic-link.selected,
+.sidebar-nav-link.active {
+  border: 1px solid var(--action-secondary);
+  background: var(--action-secondary-hover);
+  color: var(--action-primary-hover);
+  font-weight: 750;
+}
+
 button:focus-visible,
 a:focus-visible,
 input:focus-visible,

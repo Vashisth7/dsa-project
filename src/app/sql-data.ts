@@ -21,6 +21,233 @@ export interface SqlQuestion {
 
 export const SQL_QUESTIONS: SqlQuestion[] = [
   {
+    id: 'sql-create-database',
+    title: 'How to Create, Use & Drop a Database',
+    category: 'Core SQL',
+    difficulty: 'Easy',
+    question: 'How do you create a new database, select it for queries, view existing databases, and delete it?',
+    shortAnswer: 'Use CREATE DATABASE name; to create, USE name; to switch to it, SHOW DATABASES; to list all, and DROP DATABASE name; to delete.',
+    sql: `-- Create a new database safely (skips error if it already exists)
+CREATE DATABASE IF NOT EXISTS company_db;
+
+-- Switch into your database before creating tables
+USE company_db;
+
+-- List all available databases (MySQL)
+SHOW DATABASES;
+
+-- Delete a database permanently (careful!)
+DROP DATABASE IF EXISTS old_test_db;`,
+    gotchas: [
+      'Always check which database you are using (`USE company_db;`) before running CREATE TABLE or DELETE.',
+      'In PostgreSQL, switch databases with `\\c company_db` and list them with `\\l`.',
+    ],
+    companies: ['tcs', 'infosys', 'wipro', 'accenture', 'cognizant', 'capgemini', 'hcl', 'techm', 'epam', 'zoho', 'persistent', 'deloitte', 'ltimindtree', 'hexaware', 'mphasis'],
+  },
+  {
+    id: 'sql-create-alter-table',
+    title: 'Create, Alter & Drop Tables',
+    category: 'Core SQL',
+    difficulty: 'Easy',
+    question: 'Write SQL commands to create an Employees table, add a new column later, rename/modify a column, and remove a column.',
+    shortAnswer: 'Use CREATE TABLE to define columns, ALTER TABLE to change structure later, and DROP TABLE to delete the table.',
+    sql: `-- 1. Create a table with columns and rules
+CREATE TABLE Employees (
+    emp_id INT PRIMARY KEY,
+    emp_name VARCHAR(80) NOT NULL,
+    email VARCHAR(100) UNIQUE,
+    salary DECIMAL(10, 2) DEFAULT 30000.00,
+    join_date DATE
+);
+
+-- 2. Add a new column later
+ALTER TABLE Employees ADD COLUMN phone VARCHAR(15);
+
+-- 3. Change a column data type (MySQL)
+ALTER TABLE Employees MODIFY COLUMN emp_name VARCHAR(120) NOT NULL;
+
+-- 4. Remove a column
+ALTER TABLE Employees DROP COLUMN phone;
+
+-- 5. Delete table completely
+DROP TABLE IF EXISTS TempEmployees;`,
+    gotchas: [
+      'ALTER TABLE changes structure only — it keeps your existing rows (unless you drop a column).',
+    ],
+    companies: ['tcs', 'infosys', 'wipro', 'accenture', 'cognizant', 'capgemini', 'hcl', 'techm', 'epam', 'hexaware', 'mphasis'],
+  },
+  {
+    id: 'sql-basic-crud',
+    title: 'Basic CRUD Queries (INSERT, SELECT, UPDATE, DELETE)',
+    category: 'Core SQL',
+    difficulty: 'Easy',
+    question: 'Write the 4 basic SQL queries to add a row, read rows, update a value, and delete a row.',
+    shortAnswer: 'CRUD stands for Create (INSERT), Read (SELECT), Update (UPDATE), and Delete (DELETE).',
+    sql: `-- CREATE: add new rows
+INSERT INTO Employees (emp_id, emp_name, email, salary)
+VALUES (1, 'Aarav', 'aarav@mail.com', 55000),
+       (2, 'Diya',  'diya@mail.com',  62000);
+
+-- READ: fetch all or selected columns
+SELECT emp_name, salary FROM Employees;
+
+-- UPDATE: always include WHERE so you don't edit every row!
+UPDATE Employees
+SET salary = 60000
+WHERE emp_id = 1;
+
+-- DELETE: always include WHERE so you don't wipe the whole table!
+DELETE FROM Employees
+WHERE emp_id = 2;`,
+    gotchas: [
+      'Forgetting the WHERE clause in UPDATE or DELETE modifies EVERY single row in the table!',
+    ],
+    companies: ['tcs', 'infosys', 'wipro', 'accenture', 'cognizant', 'capgemini', 'hcl', 'techm', 'epam', 'zoho', 'persistent', 'deloitte', 'ltimindtree', 'hexaware', 'mphasis'],
+  },
+  {
+    id: 'sql-pk-fk-unique',
+    title: 'Primary Key vs Foreign Key vs Unique Key',
+    category: 'Core SQL',
+    difficulty: 'Easy',
+    question: 'What are Primary Key, Foreign Key, and Unique Key? Show how they connect two tables.',
+    shortAnswer: 'Primary Key uniquely identifies every row (no NULLs). Foreign Key links to another table’s Primary Key. Unique Key prevents duplicates (allows NULL).',
+    sql: `-- Parent table: dept_id is the PRIMARY KEY
+CREATE TABLE Departments (
+    dept_id INT PRIMARY KEY,
+    dept_name VARCHAR(60) UNIQUE NOT NULL
+);
+
+-- Child table: dept_id is a FOREIGN KEY linking back to Departments
+CREATE TABLE Employees (
+    emp_id INT PRIMARY KEY,                -- Unique + NOT NULL (only 1 per table)
+    email VARCHAR(100) UNIQUE,             -- No duplicates (allows NULL)
+    emp_name VARCHAR(80) NOT NULL,
+    dept_id INT,
+    FOREIGN KEY (dept_id) REFERENCES Departments(dept_id)
+);`,
+    tables: [
+      {
+        title: 'Primary vs Foreign vs Unique Key',
+        headers: ['Feature', 'Primary Key', 'Unique Key', 'Foreign Key'],
+        rows: [
+          ['Duplicates allowed?', 'No', 'No', 'Yes'],
+          ['NULL allowed?', 'No', 'Yes (usually 1)', 'Yes'],
+          ['How many per table?', 'Only 1', 'Multiple', 'Multiple'],
+          ['Main Job', 'Identify each row', 'Keep column values unique', 'Link two tables together'],
+        ],
+      },
+    ],
+    gotchas: [
+      'You cannot insert an employee with dept_id = 99 if department 99 does not exist in Departments.',
+    ],
+    companies: ['tcs', 'infosys', 'wipro', 'accenture', 'cognizant', 'capgemini', 'hcl', 'techm', 'epam', 'zoho', 'persistent', 'deloitte', 'ltimindtree', 'hexaware', 'mphasis'],
+  },
+  {
+    id: 'sql-distinct-order-limit',
+    title: 'DISTINCT, ORDER BY & LIMIT / TOP',
+    category: 'Core SQL',
+    difficulty: 'Easy',
+    question: 'How do you remove duplicate values in output, sort results, and fetch only the top 5 rows?',
+    shortAnswer: 'Use DISTINCT for unique values, ORDER BY ASC/DESC to sort, and LIMIT (or TOP in SQL Server) to cap row count.',
+    sql: `-- Show unique departments only
+SELECT DISTINCT dept_id FROM Employees;
+
+-- Top 5 highest-paid employees (MySQL / PostgreSQL)
+SELECT emp_name, salary
+FROM Employees
+ORDER BY salary DESC
+LIMIT 5;
+
+-- SQL Server version uses TOP
+SELECT TOP 5 emp_name, salary
+FROM Employees
+ORDER BY salary DESC;`,
+    gotchas: [
+      'Default sort order for ORDER BY is ASC (smallest to largest). Use DESC for highest first.',
+    ],
+    companies: ['tcs', 'wipro', 'infosys', 'accenture', 'cognizant', 'capgemini', 'hcl', 'techm', 'epam', 'hexaware', 'mphasis'],
+  },
+  {
+    id: 'sql-operators-between-in',
+    title: 'AND, OR, NOT, IN & BETWEEN Operators',
+    category: 'Core SQL',
+    difficulty: 'Easy',
+    question: 'How do you filter rows using ranges, lists of values, and combined conditions?',
+    shortAnswer: 'BETWEEN checks an inclusive range, IN matches a list cleanly, and AND/OR/NOT combine rules.',
+    sql: `-- Salary between 40,000 and 70,000 (both ends included!)
+SELECT emp_name, salary
+FROM Employees
+WHERE salary BETWEEN 40000 AND 70000;
+
+-- Match multiple departments cleanly (shorter than OR chains)
+SELECT emp_name, dept_id
+FROM Employees
+WHERE dept_id IN (10, 20, 30);
+
+-- Combine AND / OR safely with parentheses!
+SELECT emp_name, dept_id, salary
+FROM Employees
+WHERE (dept_id = 10 OR dept_id = 20)
+  AND salary >= 50000;`,
+    gotchas: [
+      'AND runs before OR — always wrap OR conditions in parentheses `(...)`!',
+    ],
+    companies: ['tcs', 'wipro', 'cognizant', 'capgemini', 'hcl', 'techm', 'hexaware', 'mphasis'],
+  },
+  {
+    id: 'sql-auto-increment-default',
+    title: 'AUTO_INCREMENT / SERIAL & DEFAULT Values',
+    category: 'Core SQL',
+    difficulty: 'Easy',
+    question: 'How do you automatically generate unique IDs for new rows and fill default values?',
+    shortAnswer: 'Use AUTO_INCREMENT (MySQL), SERIAL / IDENTITY (PostgreSQL), or IDENTITY(1,1) (SQL Server) along with DEFAULT.',
+    sql: `-- MySQL: ID increases 1, 2, 3 automatically
+CREATE TABLE Users (
+    user_id INT AUTO_INCREMENT PRIMARY KEY,
+    username VARCHAR(50) NOT NULL,
+    role VARCHAR(20) DEFAULT 'USER',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- No need to pass user_id, role, or created_at!
+INSERT INTO Users (username) VALUES ('aarav_dev');`,
+    gotchas: [
+      'Deleting a row does NOT reuse its old auto-increment ID — gaps like 1, 2, 4 are completely normal.',
+    ],
+    companies: ['tcs', 'infosys', 'accenture', 'cognizant', 'epam', 'zoho', 'persistent'],
+  },
+  {
+    id: 'sql-data-types',
+    title: 'Common SQL Data Types (INT, VARCHAR, CHAR, DECIMAL)',
+    category: 'Core SQL',
+    difficulty: 'Easy',
+    question: 'What is the difference between CHAR and VARCHAR, and why use DECIMAL instead of FLOAT for money?',
+    shortAnswer: 'CHAR has fixed length (pads spaces), VARCHAR stores only what you type. DECIMAL keeps exact digits for currency while FLOAT can round slightly.',
+    sql: `CREATE TABLE Products (
+    product_id INT PRIMARY KEY,
+    code CHAR(6),                -- Always 6 chars (e.g., 'PRD001')
+    title VARCHAR(100),          -- Flexible length up to 100 chars
+    description TEXT,            -- Long text
+    price DECIMAL(10, 2),        -- Exact money (up to 99999999.99)
+    in_stock BOOLEAN,            -- TRUE / FALSE
+    created_on DATE              -- YYYY-MM-DD
+);`,
+    tables: [
+      {
+        title: 'CHAR vs VARCHAR',
+        headers: ['Type', 'Storage for "Hi"', 'Best For'],
+        rows: [
+          ['CHAR(10)', '10 chars (padded spaces)', 'Fixed codes (US, IN, PIN)'],
+          ['VARCHAR(10)', '2 chars + tiny length byte', 'Names, emails, cities'],
+        ],
+      },
+    ],
+    gotchas: [
+      'Never store prices or salaries in FLOAT/DOUBLE — tiny binary rounding errors break financial totals!',
+    ],
+    companies: ['tcs', 'infosys', 'wipro', 'accenture', 'cognizant', 'capgemini', 'epam', 'zoho', 'deloitte'],
+  },
+  {
     id: 'sql-nth-highest-salary',
     title: 'Second, Third & N-th Highest Salary',
     category: 'Queries & Ranking',
@@ -532,5 +759,190 @@ CREATE UNIQUE INDEX idx_employees_email ON Employees(email);`,
       'Do not index every column — every INSERT/UPDATE/DELETE must also update its indexes.',
     ],
     companies: ['infosys', 'accenture', 'cognizant', 'ltimindtree', 'deloitte', 'tcs'],
+  },
+  {
+    id: 'sql-group-by-aggregates',
+    title: 'GROUP BY & Aggregate Functions',
+    category: 'Queries & Ranking',
+    difficulty: 'Easy',
+    question: 'Show total employees, average, minimum, and maximum salary for each department.',
+    shortAnswer: 'Group rows by dept_id and use COUNT, SUM, AVG, MIN, and MAX together.',
+    sql: `SELECT d.dept_name,
+       COUNT(e.emp_id) AS emp_count,
+       AVG(e.salary) AS avg_salary,
+       MIN(e.salary) AS min_salary,
+       MAX(e.salary) AS max_salary
+FROM Departments d
+LEFT JOIN Employees e ON d.dept_id = e.dept_id
+GROUP BY d.dept_name
+ORDER BY avg_salary DESC;`,
+    gotchas: [
+      'Every non-aggregated column in SELECT must also appear in GROUP BY.',
+      'Use LEFT JOIN if you also want empty departments (showing count = 0).',
+    ],
+    companies: ['tcs', 'infosys', 'wipro', 'accenture', 'cognizant', 'capgemini', 'hcl', 'deloitte'],
+  },
+  {
+    id: 'sql-case-when',
+    title: 'CASE WHEN (If-Else in SQL)',
+    category: 'Core SQL',
+    difficulty: 'Easy',
+    question: 'Label each employee as High, Medium, or Entry pay based on their salary.',
+    shortAnswer: 'Use CASE WHEN … THEN … ELSE … END to create conditional labels or count subsets inside SUM().',
+    sql: `SELECT emp_name,
+       salary,
+       CASE
+           WHEN salary >= 80000 THEN 'High'
+           WHEN salary >= 50000 THEN 'Medium'
+           ELSE 'Entry'
+       END AS salary_band
+FROM Employees;
+
+-- Bonus: count male & female in one row
+SELECT
+    SUM(CASE WHEN gender = 'M' THEN 1 ELSE 0 END) AS male_count,
+    SUM(CASE WHEN gender = 'F' THEN 1 ELSE 0 END) AS female_count
+FROM Employees;`,
+    gotchas: [
+      'SQL stops checking WHEN clauses at the FIRST match — put the highest/strictest rule first.',
+    ],
+    companies: ['tcs', 'infosys', 'accenture', 'cognizant', 'deloitte', 'epam', 'ltimindtree'],
+  },
+  {
+    id: 'sql-string-functions',
+    title: 'String Functions (CONCAT, SUBSTRING, TRIM)',
+    category: 'Core SQL',
+    difficulty: 'Easy',
+    question: 'Clean extra spaces, combine first & last name, and mask part of an email address.',
+    shortAnswer: 'Use TRIM, UPPER/LOWER, CONCAT, LENGTH, REPLACE, and SUBSTRING to format text in queries.',
+    sql: `SELECT
+    CONCAT(TRIM(first_name), ' ', TRIM(last_name)) AS full_name,
+    UPPER(dept_name) AS dept_upper,
+    SUBSTRING(email, 1, 3) AS email_prefix,
+    LENGTH(emp_name) AS name_len
+FROM Employees;`,
+    gotchas: [
+      'In SQL Server use LEN() and `+` (or CONCAT); in MySQL and PostgreSQL use LENGTH().',
+    ],
+    companies: ['tcs', 'wipro', 'cognizant', 'capgemini', 'hcl', 'techm'],
+  },
+  {
+    id: 'sql-date-functions',
+    title: 'Date Queries (Joined This Year / Last 30 Days)',
+    category: 'Queries & Ranking',
+    difficulty: 'Medium',
+    question: 'Find employees who joined in the current year or within the last 30 days.',
+    shortAnswer: 'Filter using date comparison functions so indexes still stay fast.',
+    sql: `-- MySQL: joined in the last 30 days
+SELECT emp_name, join_date
+FROM Employees
+WHERE join_date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY);
+
+-- Joined in current year (index-friendly range!)
+SELECT emp_name, join_date
+FROM Employees
+WHERE join_date >= '2026-01-01'
+  AND join_date <  '2027-01-01';`,
+    gotchas: [
+      'Wrapping a column in YEAR(join_date) = 2026 can skip the index; a date range keeps it fast.',
+    ],
+    companies: ['tcs', 'infosys', 'accenture', 'cognizant', 'deloitte', 'epam'],
+  },
+  {
+    id: 'sql-exists-vs-in',
+    title: 'EXISTS vs IN (Subqueries)',
+    category: 'Queries & Ranking',
+    difficulty: 'Medium',
+    question: 'List departments that have at least one employee. When is EXISTS better than IN?',
+    shortAnswer: 'EXISTS stops as soon as it finds one match and safely handles NULL values inside the subquery.',
+    sql: `-- Using EXISTS (safe with NULLs, often faster on big tables)
+SELECT d.dept_name
+FROM Departments d
+WHERE EXISTS (
+    SELECT 1
+    FROM Employees e
+    WHERE e.dept_id = d.dept_id
+);
+
+-- Using IN (clean for small static lists)
+SELECT emp_name
+FROM Employees
+WHERE dept_id IN (10, 20, 30);`,
+    gotchas: [
+      'NOT IN fails silently (returns 0 rows) if the subquery contains even one NULL. Always prefer NOT EXISTS!',
+    ],
+    companies: ['epam', 'deloitte', 'infosys', 'accenture', 'cognizant', 'ltimindtree'],
+  },
+  {
+    id: 'sql-rank-comparison',
+    title: 'ROW_NUMBER vs RANK vs DENSE_RANK',
+    category: 'Queries & Ranking',
+    difficulty: 'Medium',
+    question: 'Show the exact difference between ROW_NUMBER(), RANK(), and DENSE_RANK() on tied salaries.',
+    shortAnswer: 'ROW_NUMBER gives unique numbers (1,2,3,4). RANK skips numbers after ties (1,2,2,4). DENSE_RANK never skips (1,2,2,3).',
+    sql: `SELECT emp_name,
+       salary,
+       ROW_NUMBER() OVER (ORDER BY salary DESC) AS row_num,
+       RANK()       OVER (ORDER BY salary DESC) AS rnk,
+       DENSE_RANK() OVER (ORDER BY salary DESC) AS dense_rnk
+FROM Employees;`,
+    tables: [
+      {
+        title: 'Output on Tied Salaries (90k, 80k, 80k, 70k)',
+        headers: ['salary', 'ROW_NUMBER', 'RANK', 'DENSE_RANK'],
+        rows: [
+          ['90000', '1', '1', '1'],
+          ['80000', '2', '2', '2'],
+          ['80000', '3', '2', '2'],
+          ['70000', '4', '4', '3'],
+        ],
+      },
+    ],
+    gotchas: [
+      'Always use DENSE_RANK() for "2nd/3rd highest distinct salary" questions.',
+    ],
+    companies: ['tcs', 'infosys', 'epam', 'accenture', 'cognizant', 'deloitte', 'zoho', 'ltimindtree'],
+  },
+  {
+    id: 'sql-constraints',
+    title: 'SQL Constraints (PK, FK, UNIQUE, CHECK, NOT NULL)',
+    category: 'Core SQL',
+    difficulty: 'Easy',
+    question: 'Explain the main table constraints that keep data clean and valid.',
+    shortAnswer: 'Constraints stop bad data from entering a table automatically — no extra app code needed.',
+    sql: `CREATE TABLE Staff (
+    staff_id INT PRIMARY KEY,                  -- Unique + NOT NULL
+    email    VARCHAR(100) UNIQUE NOT NULL,     -- No duplicate emails
+    age      INT CHECK (age >= 18),            -- Rule check
+    status   VARCHAR(20) DEFAULT 'ACTIVE',     -- Auto fallback value
+    dept_id  INT REFERENCES Departments(dept_id) -- Must exist in Departments
+);`,
+    gotchas: [
+      'You can only have ONE Primary Key per table, but many UNIQUE and CHECK constraints.',
+    ],
+    companies: ['tcs', 'wipro', 'hcl', 'techm', 'capgemini', 'hexaware', 'mphasis'],
+  },
+  {
+    id: 'sql-cte-running-total',
+    title: 'CTE (WITH) & Running Total',
+    category: 'Queries & Ranking',
+    difficulty: 'Medium',
+    question: 'Write a readable CTE query and calculate a running cumulative sum of monthly sales.',
+    shortAnswer: 'A CTE gives a subquery a clean name, and `SUM() OVER (ORDER BY ...)` builds a running total.',
+    sql: `-- Running total of sales month by month
+WITH MonthlySales AS (
+    SELECT sale_month, SUM(amount) AS total
+    FROM Sales
+    GROUP BY sale_month
+)
+SELECT sale_month,
+       total,
+       SUM(total) OVER (ORDER BY sale_month) AS running_total
+FROM MonthlySales
+ORDER BY sale_month;`,
+    gotchas: [
+      'A CTE exists only for that single query — unlike a View, it is not saved in the database.',
+    ],
+    companies: ['epam', 'deloitte', 'accenture', 'infosys', 'cognizant', 'ltimindtree'],
   },
 ];

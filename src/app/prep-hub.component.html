@@ -1,10 +1,10 @@
 <section class="prep-hub" id="placement-hub" aria-labelledby="prep-hub-title">
   <div class="prep-hub-header">
     <div>
-      <p class="section-kicker">COMPANY-WISE PLACEMENT &amp; INTERVIEW HUB</p>
-      <h2 id="prep-hub-title">Crack TCS, EPAM, Infosys, Wipro &amp; more.</h2>
+      <p class="section-kicker">PLACEMENT PREP HUB</p>
+      <h2 id="prep-hub-title">Simple prep for top companies.</h2>
       <p class="prep-hub-subtitle">
-        {{ companies.length }} company-wise prep sheets, {{ entryProblems.length }} entry-level coding problems, {{ sqlQuestions.length }} SQL guides, {{ csConcepts.length }} CS Core topics, {{ quizQuestions.length }} MCQs &amp; interactive flashcards.
+        {{ companies.length }} companies, {{ aptitudeQuestions.length }} aptitude MCQs, {{ entryProblems.length }} coding problems, {{ sqlQuestions.length }} SQL guides, {{ csConcepts.length }} CS notes &amp; {{ quizQuestions.length }} quiz questions.
       </p>
     </div>
 
@@ -240,7 +240,7 @@
 
     <!-- Inside-Company Section Sub-tabs -->
     <div class="chip-filter-row" role="tablist" aria-label="Filter company questions by type">
-      <button type="button" class="filter-chip" [class.active]="companySectionFilter() === 'all'" (click)="companySectionFilter.set('all')">
+      <button type="button" class="filter-chip btn-tertiary" [class.active]="companySectionFilter() === 'all'" (click)="companySectionFilter.set('all')">
         All ({{ companyAptitudeQuestions().length + companyEntryProblems().length + companyDsaRefs().length + companySqlQuestions().length + companyCsConcepts().length }})
       </button>
       <button type="button" class="filter-chip" [class.active]="companySectionFilter() === 'aptitude'" (click)="companySectionFilter.set('aptitude')">

@@ -9,9 +9,9 @@
   <div class="app-layout">
     <div class="workspace-column">
       <header class="topbar">
-        <a class="brand" href="/" (click)="goHome($event)" aria-label="DSA with Vashisth home">
-          <span class="brand-mark" aria-hidden="true">D</span>
-          <span>DSA with Vashisth</span>
+        <a class="brand" href="/" (click)="goHome($event)" aria-label="PlacementPrep home">
+          <span class="brand-mark" aria-hidden="true"><^></span>
+          <span>PlacementPrep</span>
         </a>
 
         <nav class="top-nav" aria-label="Main navigation">
@@ -167,10 +167,10 @@
             <button type="button" [class.active]="timerPresetMinutes() === 5" (click)="setTimerPreset(5)">5m</button>
           </div>
           <div class="timer-actions">
-            <button type="button" class="timer-start-btn" (click)="toggleTimerRunning()">
+            <button type="button" class="timer-start-btn btn-primary" (click)="toggleTimerRunning()">
               {{ timerRunning() ? 'Pause' : 'Start Focus' }}
             </button>
-            <button type="button" class="timer-reset-btn" (click)="setTimerPreset(timerPresetMinutes())">Reset</button>
+            <button type="button" class="timer-reset-btn btn-tertiary" (click)="setTimerPreset(timerPresetMinutes())">Reset</button>
           </div>
         </aside>
       }
@@ -192,54 +192,87 @@
           <section class="home-hero updated-hero" id="learn" aria-labelledby="home-title">
             <div class="hero-top-grid">
               <div class="hero-left">
-                <p class="hero-eyebrow">PLACEMENT &amp; INTERVIEW PREP HUB</p>
-                <h1 id="home-title">Learn, practice &amp; get placed.</h1>
+                <p class="hero-eyebrow">SIMPLE PLACEMENT PREP</p>
+                <h1 id="home-title">Learn easy. Get placed.</h1>
                 <p class="home-hero-copy">
-                  Watch curated DSA video courses, master service-based company questions (TCS, EPAM, Infosys, Wipro, Zoho &amp; more), SQL queries, and OS/DBMS/Networks/OOP fundamentals in one place.
+                  Everything you need for interviews in one place — company questions, aptitude, basic coding, SQL, OS, DBMS, Networks, and video lessons.
                 </p>
                 <div class="hero-cta-row">
-                  <button type="button" class="hero-primary-btn" (click)="openPrepHub('companies')">
-                    Explore {{ companiesCount }} Companies →
+                  <button type="button" class="hero-primary-btn btn-primary" (click)="openPrepHub('companies')">
+                    Start Company Prep →
                   </button>
-                  <button type="button" class="hero-secondary-btn" (click)="openPrepHub('quiz')">
-                    Quiz &amp; Flashcards
+                  <button type="button" class="hero-secondary-btn btn-secondary" (click)="openPrepHub('quiz')">
+                    Try Quick Quiz
                   </button>
                 </div>
                 <div class="hero-stats" aria-label="Learning platform statistics">
                   <span><strong>{{ companiesCount }}</strong> companies</span>
                   <span><strong>{{ aptitudeCount }}</strong> aptitude</span>
-                  <span><strong>{{ entryCount }}</strong> basics</span>
+                  <span><strong>{{ entryCount }}</strong> coding</span>
                   <span><strong>{{ sqlCount }}</strong> SQL</span>
-                  <span><strong>{{ csCount }}</strong> CS Core</span>
+                  <span><strong>{{ csCount }}</strong> CS topics</span>
                   <span><strong>{{ totalProblems }}</strong> DSA</span>
                 </div>
               </div>
 
               <div class="readiness-widget" aria-label="Your preparation progress">
                 <div class="readiness-top">
-                  <span>PLACEMENT READINESS</span>
+                  <span>YOUR PROGRESS</span>
                   <strong>{{ overallReadinessPercent() }}%</strong>
                 </div>
                 <div class="readiness-track">
                   <span [style.width.%]="overallReadinessPercent()"></span>
                 </div>
                 <div class="readiness-metrics">
-                  <div><strong>{{ totalPrepCompleted() }}</strong><small>/ {{ totalStudyItems }} core items</small></div>
-                  <div><strong>{{ bookmarkedIds().size }}</strong><small>saved bookmarks</small></div>
+                  <div><strong>{{ totalPrepCompleted() }}</strong><small>/ {{ totalStudyItems }} done</small></div>
+                  <div><strong>{{ bookmarkedIds().size }}</strong><small>saved</small></div>
                   <div><strong>{{ quizCount }}</strong><small>quiz MCQs</small></div>
                 </div>
                 <div class="readiness-actions">
-                  <button type="button" (click)="openPrepHub('sql')">SQL Lab</button>
-                  <button type="button" (click)="openPrepHub('cs')">CS Core</button>
+                  <button type="button" (click)="openPrepHub('sql')">SQL</button>
+                  <button type="button" (click)="openPrepHub('cs')">OS &amp; CN</button>
                   @if (completedIds().size > 0) {
                     <button type="button" class="danger-link" (click)="resetAllProgress()">Reset</button>
                   }
                 </div>
               </div>
             </div>
+          </section>
 
-            <!-- Interactive Front-Page Video Learning Studio -->
-            <div class="video-studio" aria-labelledby="video-studio-title">
+          <!-- Company-Wise & Core Tracks placed FIRST at the top -->
+          <section class="placement-showcase top-tracks" id="placement-tracks" aria-labelledby="placement-showcase-title">
+            <div class="placement-showcase-head">
+              <div>
+                <p class="patterns-kicker">PICK A TRACK</p>
+                <h2 id="placement-showcase-title">Company-Wise &amp; Core Tracks</h2>
+              </div>
+              <button type="button" class="cheat-sheet-btn" (click)="openPrepHub('companies')">
+                See All Companies →
+              </button>
+            </div>
+            <div class="placement-grid">
+              @for (item of placementHighlights; track item.tab; let i = $index) {
+                <button
+                  type="button"
+                  class="placement-card anim-rise"
+                  [style.--card-accent]="item.accent"
+                  [style.animation-delay.ms]="i * 65"
+                  (click)="openPrepHub(item.tab)"
+                >
+                  <span class="placement-card-icon" aria-hidden="true">{{ item.icon }}</span>
+                  <span class="placement-card-kicker">{{ item.kicker }}</span>
+                  <strong>{{ item.title }}</strong>
+                  <span class="placement-card-detail">{{ item.detail }}</span>
+                  <span class="placement-card-cta">Open <span aria-hidden="true">→</span></span>
+                </button>
+              }
+            </div>
+          </section>
+
+          <!-- Video Library placed cleanly BELOW tracks -->
+          <section class="video-section-wrap" aria-label="Video Courses and Pattern Playlist">
+            <!-- Classic Old-Style Free DSA Video Courses -->
+            <div class="video-studio classic-courses-box" aria-labelledby="video-studio-title">
               <div class="video-studio-head">
                 <div>
                   <p class="patterns-kicker">WATCH &amp; LEARN</p>
@@ -278,49 +311,27 @@
                         <span class="cpp-learning-icon" aria-hidden="true">{{ course.icon }}</span>
                         <span class="cpp-learning-copy">
                           <strong>{{ course.label }} &amp; DSA · {{ course.provider }}</strong>
-                          <span>{{ course.detail }}</span>
+                          <span class="course-meta-line">{{ course.detail }} · <em class="course-level-text">{{ course.level }}</em></span>
                         </span>
-                        <span class="video-level-tag">{{ course.level }}</span>
                       </button>
-                      <a
-                        class="video-course-launch"
-                        [href]="'/learn/' + course.id"
-                        (click)="openLearningCourse($event, course.id)"
-                      >
-                        Watch playlist →
-                      </a>
+                      <div class="video-course-footer">
+                        <a
+                          class="video-course-launch"
+                          [href]="'/learn/' + course.id"
+                          (click)="openLearningCourse($event, course.id)"
+                        >
+                          Watch playlist →
+                        </a>
+                      </div>
                     </div>
                   }
                 </div>
               </div>
             </div>
-          </section>
 
-          <section class="placement-showcase" id="placement-tracks" aria-labelledby="placement-showcase-title">
-            <div class="placement-showcase-head">
-              <div>
-                <p class="patterns-kicker">INTERVIEW PREPARATION</p>
-                <h2 id="placement-showcase-title">Company-Wise &amp; Core Tracks</h2>
-              </div>
-              <button type="button" class="cheat-sheet-btn" (click)="openPrepHub('companies')">
-                Open Company Slider →
-              </button>
-            </div>
-            <div class="placement-grid">
-              @for (item of placementHighlights; track item.tab) {
-                <button
-                  type="button"
-                  class="placement-card"
-                  [style.--card-accent]="item.accent"
-                  (click)="openPrepHub(item.tab)"
-                >
-                  <span class="placement-card-icon" aria-hidden="true">{{ item.icon }}</span>
-                  <span class="placement-card-kicker">{{ item.kicker }}</span>
-                  <strong>{{ item.title }}</strong>
-                  <span class="placement-card-detail">{{ item.detail }}</span>
-                  <span class="placement-card-cta">Explore track <span aria-hidden="true">→</span></span>
-                </button>
-              }
+            <!-- Multi-Video DSA Pattern Playlist (24 videos across 8 patterns) -->
+            <div class="video-studio redesigned-studio pattern-playlist-box" aria-label="DSA Pattern Video Library">
+              <dsa-pattern-video-playlist />
             </div>
           </section>
 
@@ -365,13 +376,13 @@
                   </div>
                 }
                 <div class="challenge-actions">
-                  <button type="button" class="hero-primary-btn small" (click)="revealChallenge()">
+                  <button type="button" class="hero-primary-btn btn-primary small" (click)="revealChallenge()">
                     {{ challengeRevealed() ? 'Hide Answer' : 'Reveal Answer' }}
                   </button>
-                  <button type="button" class="hero-secondary-btn small" (click)="shuffleChallenge()">
+                  <button type="button" class="hero-secondary-btn btn-secondary small" (click)="shuffleChallenge()">
                     ⇄ Shuffle
                   </button>
-                  <button type="button" class="hero-secondary-btn small" (click)="nextChallenge()">
+                  <button type="button" class="hero-secondary-btn btn-secondary small" (click)="nextChallenge()">
                     Next →
                   </button>
                   <button type="button" class="challenge-open-link" (click)="openPrepHub(challenge.openTab)">
@@ -494,6 +505,9 @@
                 </button>
               </nav>
             }
+            <div class="course-pattern-library">
+              <dsa-pattern-video-playlist />
+            </div>
           </section>
         }
 

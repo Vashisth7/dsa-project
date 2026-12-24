@@ -83,7 +83,7 @@
         <p class="form-message form-success" role="status">{{ successMessage() }}</p>
       }
 
-      <button class="login-submit-button" type="submit" [disabled]="isSubmitting()">
+      <button class="login-submit-button btn-primary" type="submit" [disabled]="isSubmitting()">
         @if (isSubmitting()) {
           <span class="button-spinner" aria-hidden="true"></span>
           <span>Signing in...</span>

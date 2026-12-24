@@ -16,6 +16,7 @@ import { LoginComponent } from './login.component';
 import { CodeExplanationComponent } from './code-explanation.component';
 import { LearningWalkthroughComponent } from './learning-walkthrough.component';
 import { MemoryWalkthroughComponent } from './memory-walkthrough.component';
+import { PatternVideoPlaylistComponent } from './pattern-video-playlist.component';
 import { PrepHubComponent, PrepTab } from './prep-hub.component';
 import { YoutubeVideoPlayerComponent } from './youtube-video-player.component';
 import { APTITUDE_QUESTIONS, APTITUDE_TOPICS } from './aptitude-data';
@@ -225,6 +226,7 @@ const LEARNING_COURSES: Record<LearningCourseId, LearningCourse> = {
     CodeExplanationComponent,
     LearningWalkthroughComponent,
     MemoryWalkthroughComponent,
+    PatternVideoPlaylistComponent,
     PrepHubComponent,
     RouterLink,
     RouterOutlet,
@@ -440,41 +442,41 @@ export class App implements AfterViewInit, OnDestroy {
     {
       tab: 'companies' as PrepTab,
       icon: '◆',
-      kicker: 'COMPANY-WISE PREP',
-      title: 'Service-Based & EPAM',
-      detail: `${COMPANIES.length} hiring guides: TCS, EPAM, Infosys, Wipro, Zoho, Accenture, Cognizant & more.`,
+      kicker: 'COMPANIES',
+      title: 'Company-Wise Prep',
+      detail: `${COMPANIES.length} companies: TCS, EPAM, Infosys, Wipro, Zoho, Accenture & more.`,
       accent: '#6366f1',
     },
     {
       tab: 'aptitude' as PrepTab,
       icon: '%',
-      kicker: 'APTITUDE ROUND',
-      title: 'Quant, Logical & Verbal',
-      detail: `${APTITUDE_TOPICS.length} formula topics & ${APTITUDE_QUESTIONS.length} company-wise MCQs with shortcut solutions.`,
+      kicker: 'APTITUDE',
+      title: 'Quant, Logic & Verbal',
+      detail: `${APTITUDE_TOPICS.length} simple formula guides & ${APTITUDE_QUESTIONS.length} practice MCQs.`,
       accent: '#ec4899',
     },
     {
       tab: 'entry' as PrepTab,
       icon: '</>',
-      kicker: 'ENTRY-LEVEL CODING',
-      title: 'Arrays, Strings & Logic',
-      detail: `${ENTRY_CODING_PROBLEMS.length} classics: reverse string, palindrome, factorial, Fibonacci, prime & more.`,
+      kicker: 'BASIC CODING',
+      title: 'Easy Coding Practice',
+      detail: `${ENTRY_CODING_PROBLEMS.length} common array, string & logic problems with simple code.`,
       accent: '#0ea5e9',
     },
     {
       tab: 'sql' as PrepTab,
       icon: '⛁',
-      kicker: 'SQL MASTERY',
-      title: 'Queries, JOINs & Triggers',
-      detail: `${SQL_QUESTIONS.length} guides: Nth highest salary, JOIN types, NULL handling, procedures & triggers.`,
+      kicker: 'SQL',
+      title: 'SQL Questions',
+      detail: `${SQL_QUESTIONS.length} easy guides: top salaries, JOINs, NULLs, triggers & more.`,
       accent: '#10b981',
     },
     {
       tab: 'cs' as PrepTab,
       icon: '◎',
-      kicker: 'CS FUNDAMENTALS',
-      title: 'OS, DBMS, Networks & OOP',
-      detail: `${CS_CONCEPTS.length} structured notes with tables, ${QUIZ_QUESTIONS.length} MCQs & flip flashcards.`,
+      kicker: 'CS BASICS',
+      title: 'OS, DBMS, CN & OOP',
+      detail: `${CS_CONCEPTS.length} simple notes, ${QUIZ_QUESTIONS.length} quiz MCQs & flip flashcards.`,
       accent: '#f59e0b',
     },
   ];

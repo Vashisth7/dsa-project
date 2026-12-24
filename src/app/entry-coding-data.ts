@@ -1185,4 +1185,718 @@ public class BubbleSort {
 print(bubble_sort([64, 25, 12, 22, 11]))`,
     },
   },
+  {
+    id: 'entry-reverse-words',
+    title: 'Reverse Words in a Sentence',
+    category: 'Strings',
+    difficulty: 'Easy',
+    prompt: 'Flip the order of words in a sentence while removing extra spaces.',
+    sampleInput: '"I love coding"',
+    sampleOutput: '"coding love I"',
+    complexity: 'O(n) time · O(n) space',
+    approach: 'Split the sentence into words, reverse the list of words, and join them with one space.',
+    steps: [
+      'Trim extra spaces from the start and end.',
+      'Split the sentence on spaces into a list of words.',
+      'Reverse the order of words.',
+      'Join them back with a single space.',
+    ],
+    interviewTip: 'Ask if multiple spaces between words should become just one space.',
+    companies: ['tcs', 'infosys', 'wipro', 'accenture', 'cognizant', 'epam', 'zoho'],
+    code: {
+      cpp: `#include <algorithm>
+#include <iostream>
+#include <sstream>
+#include <vector>
+using namespace std;
+
+string reverseWords(const string& s) {
+    istringstream iss(s);
+    vector<string> words;
+    string w;
+    while (iss >> w) words.push_back(w);
+    reverse(words.begin(), words.end());
+    string out;
+    for (size_t i = 0; i < words.size(); i++) {
+        if (i > 0) out += ' ';
+        out += words[i];
+    }
+    return out;
+}
+
+int main() {
+    cout << reverseWords("I love coding") << endl;
+    return 0;
+}`,
+      java: `public class ReverseWords {
+    public static String reverseWords(String s) {
+        String[] words = s.trim().split("\\\\s+");
+        StringBuilder sb = new StringBuilder();
+        for (int i = words.length - 1; i >= 0; i--) {
+            sb.append(words[i]);
+            if (i > 0) sb.append(' ');
+        }
+        return sb.toString();
+    }
+
+    public static void main(String[] args) {
+        System.out.println(reverseWords("I love coding"));
+    }
+}`,
+      python: `def reverse_words(s: str) -> str:
+    return " ".join(s.split()[::-1])
+
+print(reverse_words("I love coding"))`,
+    },
+  },
+  {
+    id: 'entry-min-max-array',
+    title: 'Find Largest & Smallest Element',
+    category: 'Arrays',
+    difficulty: 'Easy',
+    prompt: 'Find both the smallest and largest numbers in an array in one pass.',
+    sampleInput: '[7, 2, 9, 4, 1, 6]',
+    sampleOutput: 'Min: 1, Max: 9',
+    complexity: 'O(n) time · O(1) space',
+    approach: 'Start both min and max with the first element, then update them as you check the rest.',
+    steps: [
+      'Check if the array is empty first.',
+      'Set minVal = arr[0] and maxVal = arr[0].',
+      'Loop from index 1 to the end.',
+      'Update minVal if smaller, and maxVal if larger.',
+    ],
+    interviewTip: 'Never initialize minVal or maxVal to 0 — negative numbers will break it.',
+    companies: ['tcs', 'wipro', 'hcl', 'techm', 'capgemini', 'hexaware', 'mphasis'],
+    code: {
+      cpp: `#include <iostream>
+#include <vector>
+using namespace std;
+
+int main() {
+    vector<int> arr = {7, 2, 9, 4, 1, 6};
+    int mn = arr[0], mx = arr[0];
+    for (int x : arr) {
+        if (x < mn) mn = x;
+        if (x > mx) mx = x;
+    }
+    cout << "Min: " << mn << ", Max: " << mx << endl;
+    return 0;
+}`,
+      java: `public class MinMaxArray {
+    public static void main(String[] args) {
+        int[] arr = {7, 2, 9, 4, 1, 6};
+        int mn = arr[0], mx = arr[0];
+        for (int x : arr) {
+            if (x < mn) mn = x;
+            if (x > mx) mx = x;
+        }
+        System.out.println("Min: " + mn + ", Max: " + mx);
+    }
+}`,
+      python: `arr = [7, 2, 9, 4, 1, 6]
+mn = mx = arr[0]
+for x in arr:
+    if x < mn:
+        mn = x
+    if x > mx:
+        mx = x
+print(f"Min: {mn}, Max: {mx}")`,
+    },
+  },
+  {
+    id: 'entry-sum-average-array',
+    title: 'Sum & Average of Array',
+    category: 'Arrays',
+    difficulty: 'Easy',
+    prompt: 'Calculate the total sum and average of all numbers in an array.',
+    sampleInput: '[10, 20, 30, 40]',
+    sampleOutput: 'Sum: 100, Average: 25.0',
+    complexity: 'O(n) time · O(1) space',
+    approach: 'Add each number to a running total, then divide by the array length.',
+    steps: [
+      'Start total = 0.',
+      'Add every element in the array to total.',
+      'Cast total to double/float before dividing by n so decimals are kept.',
+    ],
+    interviewTip: 'Watch out for integer division in C++ and Java (e.g., 5 / 2 gives 2, not 2.5).',
+    companies: ['tcs', 'wipro', 'hcl', 'techm', 'mphasis'],
+    code: {
+      cpp: `#include <iostream>
+#include <vector>
+using namespace std;
+
+int main() {
+    vector<int> arr = {10, 20, 30, 40};
+    long long sum = 0;
+    for (int x : arr) sum += x;
+    double avg = (double)sum / arr.size();
+    cout << "Sum: " << sum << ", Average: " << avg << endl;
+    return 0;
+}`,
+      java: `public class SumAverage {
+    public static void main(String[] args) {
+        int[] arr = {10, 20, 30, 40};
+        long sum = 0;
+        for (int x : arr) sum += x;
+        double avg = (double) sum / arr.length;
+        System.out.println("Sum: " + sum + ", Average: " + avg);
+    }
+}`,
+      python: `arr = [10, 20, 30, 40]
+total = sum(arr)
+avg = total / len(arr)
+print(f"Sum: {total}, Average: {avg}")`,
+    },
+  },
+  {
+    id: 'entry-check-sorted',
+    title: 'Check if Array is Sorted',
+    category: 'Arrays',
+    difficulty: 'Easy',
+    prompt: 'Return true if an array is sorted in non-decreasing (ascending) order.',
+    sampleInput: '[1, 2, 2, 5, 9]',
+    sampleOutput: 'Sorted',
+    complexity: 'O(n) time · O(1) space',
+    approach: 'Compare each element with the one right before it. If any pair goes down, it is not sorted.',
+    steps: [
+      'Loop i from 1 to n - 1.',
+      'If arr[i] < arr[i - 1], return false immediately.',
+      'If the loop finishes without issues, return true.',
+    ],
+    interviewTip: 'Equal neighbors like [2, 2] still count as sorted in non-decreasing order.',
+    companies: ['tcs', 'infosys', 'wipro', 'cognizant', 'capgemini', 'epam'],
+    code: {
+      cpp: `#include <iostream>
+#include <vector>
+using namespace std;
+
+bool isSorted(const vector<int>& arr) {
+    for (size_t i = 1; i < arr.size(); i++) {
+        if (arr[i] < arr[i - 1]) return false;
+    }
+    return true;
+}
+
+int main() {
+    cout << (isSorted({1, 2, 2, 5, 9}) ? "Sorted" : "Not Sorted") << endl;
+    return 0;
+}`,
+      java: `public class CheckSorted {
+    public static boolean isSorted(int[] arr) {
+        for (int i = 1; i < arr.length; i++) {
+            if (arr[i] < arr[i - 1]) return false;
+        }
+        return true;
+    }
+
+    public static void main(String[] args) {
+        System.out.println(isSorted(new int[]{1, 2, 2, 5, 9}) ? "Sorted" : "Not Sorted");
+    }
+}`,
+      python: `def is_sorted(arr: list[int]) -> bool:
+    return all(arr[i] >= arr[i - 1] for i in range(1, len(arr)))
+
+print("Sorted" if is_sorted([1, 2, 2, 5, 9]) else "Not Sorted")`,
+    },
+  },
+  {
+    id: 'entry-move-zeroes',
+    title: 'Move All Zeroes to End',
+    category: 'Arrays',
+    difficulty: 'Easy',
+    prompt: 'Push every 0 to the end of the array while keeping the order of non-zero numbers unchanged.',
+    sampleInput: '[0, 1, 0, 3, 12]',
+    sampleOutput: '[1, 3, 12, 0, 0]',
+    complexity: 'O(n) time · O(1) space',
+    approach: 'Use a write pointer to copy non-zero values to the front, then fill the rest with zeroes.',
+    steps: [
+      'Set pos = 0.',
+      'For each number x in arr: if x != 0, place arr[pos++] = x.',
+      'Fill indices from pos to n - 1 with 0.',
+    ],
+    interviewTip: 'This runs in one pass with zero extra array — interviewers love this clean solution.',
+    companies: ['tcs', 'infosys', 'wipro', 'accenture', 'capgemini', 'epam', 'zoho'],
+    code: {
+      cpp: `#include <iostream>
+#include <vector>
+using namespace std;
+
+void moveZeroes(vector<int>& arr) {
+    int pos = 0;
+    for (int x : arr) {
+        if (x != 0) arr[pos++] = x;
+    }
+    while (pos < (int)arr.size()) arr[pos++] = 0;
+}
+
+int main() {
+    vector<int> arr = {0, 1, 0, 3, 12};
+    moveZeroes(arr);
+    for (int x : arr) cout << x << " ";
+    cout << endl;
+    return 0;
+}`,
+      java: `import java.util.Arrays;
+
+public class MoveZeroes {
+    public static void moveZeroes(int[] arr) {
+        int pos = 0;
+        for (int x : arr) {
+            if (x != 0) arr[pos++] = x;
+        }
+        while (pos < arr.length) arr[pos++] = 0;
+    }
+
+    public static void main(String[] args) {
+        int[] arr = {0, 1, 0, 3, 12};
+        moveZeroes(arr);
+        System.out.println(Arrays.toString(arr));
+    }
+}`,
+      python: `def move_zeroes(arr: list[int]) -> list[int]:
+    pos = 0
+    for x in arr:
+        if x != 0:
+            arr[pos] = x
+            pos += 1
+    while pos < len(arr):
+        arr[pos] = 0
+        pos += 1
+    return arr
+
+print(move_zeroes([0, 1, 0, 3, 12]))`,
+    },
+  },
+  {
+    id: 'entry-linear-binary-search',
+    title: 'Linear & Binary Search Basics',
+    category: 'Sorting & Searching',
+    difficulty: 'Easy',
+    prompt: 'Find the index of a target value inside an array (use Binary Search when sorted).',
+    sampleInput: 'arr = [2, 5, 8, 12, 16, 23], target = 12',
+    sampleOutput: 'Index: 3',
+    complexity: 'Linear: O(n) · Binary: O(log n)',
+    approach: 'Linear checks items one by one. Binary jumps to the middle and throws away half the array each step.',
+    steps: [
+      'For Binary Search, array MUST be sorted.',
+      'Set low = 0, high = n - 1.',
+      'Find mid = low + (high - low) / 2.',
+      'If arr[mid] == target return mid; else move low or high inward.',
+    ],
+    interviewTip: 'Use `low + (high - low) / 2` instead of `(low + high) / 2` to avoid overflow.',
+    companies: ['tcs', 'infosys', 'wipro', 'cognizant', 'capgemini', 'hcl', 'techm', 'epam'],
+    code: {
+      cpp: `#include <iostream>
+#include <vector>
+using namespace std;
+
+int binarySearch(const vector<int>& arr, int target) {
+    int low = 0, high = (int)arr.size() - 1;
+    while (low <= high) {
+        int mid = low + (high - low) / 2;
+        if (arr[mid] == target) return mid;
+        if (arr[mid] < target) low = mid + 1;
+        else high = mid - 1;
+    }
+    return -1;
+}
+
+int main() {
+    cout << "Index: " << binarySearch({2, 5, 8, 12, 16, 23}, 12) << endl;
+    return 0;
+}`,
+      java: `public class BinarySearchBasic {
+    public static int search(int[] arr, int target) {
+        int low = 0, high = arr.length - 1;
+        while (low <= high) {
+            int mid = low + (high - low) / 2;
+            if (arr[mid] == target) return mid;
+            if (arr[mid] < target) low = mid + 1;
+            else high = mid - 1;
+        }
+        return -1;
+    }
+
+    public static void main(String[] args) {
+        System.out.println("Index: " + search(new int[]{2, 5, 8, 12, 16, 23}, 12));
+    }
+}`,
+      python: `def binary_search(arr: list[int], target: int) -> int:
+    low, high = 0, len(arr) - 1
+    while low <= high:
+        mid = low + (high - low) // 2
+        if arr[mid] == target:
+            return mid
+        if arr[mid] < target:
+            low = mid + 1
+        else:
+            high = mid - 1
+    return -1
+
+print("Index:", binary_search([2, 5, 8, 12, 16, 23], 12))`,
+    },
+  },
+  {
+    id: 'entry-rotate-array',
+    title: 'Rotate Array Right by K Steps',
+    category: 'Arrays',
+    difficulty: 'Medium',
+    prompt: 'Shift every element of the array to the right by k positions in place.',
+    sampleInput: 'arr = [1, 2, 3, 4, 5], k = 2',
+    sampleOutput: '[4, 5, 1, 2, 3]',
+    complexity: 'O(n) time · O(1) space',
+    approach: 'Do 3 quick reverses: reverse whole array, reverse first k items, then reverse the rest.',
+    steps: [
+      'Normalize k = k % n so huge k values still work.',
+      'Reverse the entire array [0..n-1].',
+      'Reverse the first part [0..k-1].',
+      'Reverse the remaining part [k..n-1].',
+    ],
+    interviewTip: 'This reversal trick is famous in TCS Digital, Infosys, and Zoho rounds.',
+    companies: ['tcs', 'infosys', 'accenture', 'cognizant', 'epam', 'zoho', 'ltimindtree'],
+    code: {
+      cpp: `#include <algorithm>
+#include <iostream>
+#include <vector>
+using namespace std;
+
+void rotateRight(vector<int>& arr, int k) {
+    int n = (int)arr.size();
+    if (n == 0) return;
+    k %= n;
+    reverse(arr.begin(), arr.end());
+    reverse(arr.begin(), arr.begin() + k);
+    reverse(arr.begin() + k, arr.end());
+}
+
+int main() {
+    vector<int> arr = {1, 2, 3, 4, 5};
+    rotateRight(arr, 2);
+    for (int x : arr) cout << x << " ";
+    cout << endl;
+    return 0;
+}`,
+      java: `import java.util.Arrays;
+
+public class RotateArray {
+    private static void reverse(int[] a, int l, int r) {
+        while (l < r) {
+            int t = a[l]; a[l] = a[r]; a[r] = t;
+            l++; r--;
+        }
+    }
+
+    public static void rotateRight(int[] arr, int k) {
+        int n = arr.length;
+        if (n == 0) return;
+        k %= n;
+        reverse(arr, 0, n - 1);
+        reverse(arr, 0, k - 1);
+        reverse(arr, k, n - 1);
+    }
+
+    public static void main(String[] args) {
+        int[] arr = {1, 2, 3, 4, 5};
+        rotateRight(arr, 2);
+        System.out.println(Arrays.toString(arr));
+    }
+}`,
+      python: `def rotate_right(arr: list[int], k: int) -> list[int]:
+    n = len(arr)
+    if n == 0:
+        return arr
+    k %= n
+    return arr[-k:] + arr[:-k] if k else arr[:]
+
+print(rotate_right([1, 2, 3, 4, 5], 2))`,
+    },
+  },
+  {
+    id: 'entry-find-duplicates',
+    title: 'Find All Duplicate Elements in Array',
+    category: 'Arrays',
+    difficulty: 'Easy',
+    prompt: 'Print every value that appears more than once in an array.',
+    sampleInput: '[4, 3, 2, 7, 8, 2, 3, 1]',
+    sampleOutput: '[2, 3]',
+    complexity: 'O(n) time · O(n) space',
+    approach: 'Track seen items in a hash set; whenever you see a number again, add it to duplicates.',
+    steps: [
+      'Create two sets: `seen` and `dups`.',
+      'Loop through each value x.',
+      'If x is already in `seen`, insert it into `dups`; else add x to `seen`.',
+    ],
+    interviewTip: 'Using a second set for duplicates prevents printing the same duplicate twice if it appears 3+ times.',
+    companies: ['tcs', 'infosys', 'wipro', 'accenture', 'cognizant', 'epam', 'deloitte'],
+    code: {
+      cpp: `#include <iostream>
+#include <unordered_set>
+#include <vector>
+using namespace std;
+
+int main() {
+    vector<int> arr = {4, 3, 2, 7, 8, 2, 3, 1};
+    unordered_set<int> seen, dups;
+    for (int x : arr) {
+        if (!seen.insert(x).second) dups.insert(x);
+    }
+    for (int x : dups) cout << x << " ";
+    cout << endl;
+    return 0;
+}`,
+      java: `import java.util.*;
+
+public class FindDuplicates {
+    public static void main(String[] args) {
+        int[] arr = {4, 3, 2, 7, 8, 2, 3, 1};
+        Set<Integer> seen = new HashSet<>();
+        Set<Integer> dups = new LinkedHashSet<>();
+        for (int x : arr) {
+            if (!seen.add(x)) dups.add(x);
+        }
+        System.out.println(dups);
+    }
+}`,
+      python: `arr = [4, 3, 2, 7, 8, 2, 3, 1]
+seen = set()
+dups = []
+for x in arr:
+    if x in seen and x not in dups:
+        dups.append(x)
+    seen.add(x)
+print(dups)`,
+    },
+  },
+  {
+    id: 'entry-first-non-repeating',
+    title: 'First Non-Repeating Character',
+    category: 'Strings',
+    difficulty: 'Easy',
+    prompt: 'Find the first character in a string that appears only once.',
+    sampleInput: 'swiss',
+    sampleOutput: 'w',
+    complexity: 'O(n) time · O(k) space',
+    approach: 'Count every character first, then scan the string again and return the first one with count 1.',
+    steps: [
+      'Loop 1: count each character in a map.',
+      'Loop 2: check characters in original order.',
+      'Return the first character whose count equals 1 (else none).',
+    ],
+    interviewTip: 'Two simple O(n) passes beat nested O(n²) loops every time.',
+    companies: ['tcs', 'infosys', 'accenture', 'cognizant', 'epam', 'zoho', 'deloitte'],
+    code: {
+      cpp: `#include <iostream>
+#include <string>
+#include <unordered_map>
+using namespace std;
+
+char firstUnique(const string& s) {
+    unordered_map<char, int> freq;
+    for (char c : s) freq[c]++;
+    for (char c : s) if (freq[c] == 1) return c;
+    return '_';
+}
+
+int main() {
+    cout << firstUnique("swiss") << endl;
+    return 0;
+}`,
+      java: `import java.util.*;
+
+public class FirstUniqueChar {
+    public static char firstUnique(String s) {
+        Map<Character, Integer> freq = new LinkedHashMap<>();
+        for (char c : s.toCharArray()) freq.put(c, freq.getOrDefault(c, 0) + 1);
+        for (var e : freq.entrySet()) if (e.getValue() == 1) return e.getKey();
+        return '_';
+    }
+
+    public static void main(String[] args) {
+        System.out.println(firstUnique("swiss"));
+    }
+}`,
+      python: `def first_unique(s: str) -> str:
+    freq: dict[str, int] = {}
+    for ch in s:
+        freq[ch] = freq.get(ch, 0) + 1
+    for ch in s:
+        if freq[ch] == 1:
+            return ch
+    return "_"
+
+print(first_unique("swiss"))`,
+    },
+  },
+  {
+    id: 'entry-decimal-binary',
+    title: 'Decimal to Binary Conversion',
+    category: 'Numbers & Logic',
+    difficulty: 'Easy',
+    prompt: 'Convert a non-negative integer into its binary (base-2) string without built-in formatters.',
+    sampleInput: '13',
+    sampleOutput: '1101',
+    complexity: 'O(log n) time · O(log n) space',
+    approach: 'Repeatedly divide by 2 and save each remainder, then read the remainders backward.',
+    steps: [
+      'If n == 0, return "0".',
+      'While n > 0: append (n % 2) to the front of the result, then set n = n / 2.',
+      'Return the final binary string.',
+    ],
+    interviewTip: 'Also know the reverse: multiply running value by 2 and add each bit to go Binary → Decimal.',
+    companies: ['tcs', 'wipro', 'hcl', 'techm', 'capgemini', 'zoho'],
+    code: {
+      cpp: `#include <algorithm>
+#include <iostream>
+#include <string>
+using namespace std;
+
+string toBinary(int n) {
+    if (n == 0) return "0";
+    string bin;
+    while (n > 0) {
+        bin.push_back(char('0' + (n % 2)));
+        n /= 2;
+    }
+    reverse(bin.begin(), bin.end());
+    return bin;
+}
+
+int main() {
+    cout << toBinary(13) << endl;
+    return 0;
+}`,
+      java: `public class DecimalToBinary {
+    public static String toBinary(int n) {
+        if (n == 0) return "0";
+        StringBuilder sb = new StringBuilder();
+        while (n > 0) {
+            sb.append(n % 2);
+            n /= 2;
+        }
+        return sb.reverse().toString();
+    }
+
+    public static void main(String[] args) {
+        System.out.println(toBinary(13));
+    }
+}`,
+      python: `def to_binary(n: int) -> str:
+    if n == 0:
+        return "0"
+    bits = []
+    while n > 0:
+        bits.append(str(n % 2))
+        n //= 2
+    return "".join(reversed(bits))
+
+print(to_binary(13))`,
+    },
+  },
+  {
+    id: 'entry-power-of-two',
+    title: 'Check Power of Two',
+    category: 'Numbers & Logic',
+    difficulty: 'Easy',
+    prompt: 'Check if a given integer n is an exact power of 2 (1, 2, 4, 8, 16, ...).',
+    sampleInput: '16',
+    sampleOutput: 'Yes',
+    complexity: 'O(1) time · O(1) space',
+    approach: 'A power of 2 has only one 1-bit in binary, so `n > 0 && (n & (n - 1)) == 0`.',
+    steps: [
+      'Return false if n <= 0.',
+      'Compute n & (n - 1) — this clears the lowest set 1-bit.',
+      'If the result is 0, n was a power of two.',
+    ],
+    interviewTip: 'Great one-line bitwise trick that always impresses technical interviewers.',
+    companies: ['tcs', 'infosys', 'accenture', 'epam', 'zoho', 'persistent'],
+    code: {
+      cpp: `#include <iostream>
+using namespace std;
+
+bool isPowerOfTwo(int n) {
+    return n > 0 && (n & (n - 1)) == 0;
+}
+
+int main() {
+    cout << (isPowerOfTwo(16) ? "Yes" : "No") << endl;
+    return 0;
+}`,
+      java: `public class PowerOfTwo {
+    public static boolean isPowerOfTwo(int n) {
+        return n > 0 && (n & (n - 1)) == 0;
+    }
+
+    public static void main(String[] args) {
+        System.out.println(isPowerOfTwo(16) ? "Yes" : "No");
+    }
+}`,
+      python: `def is_power_of_two(n: int) -> bool:
+    return n > 0 and (n & (n - 1)) == 0
+
+print("Yes" if is_power_of_two(16) else "No")`,
+    },
+  },
+  {
+    id: 'entry-count-words-titlecase',
+    title: 'Count Words & Capitalize Each Word',
+    category: 'Strings',
+    difficulty: 'Easy',
+    prompt: 'Count total words in a sentence and convert the first letter of each word to uppercase.',
+    sampleInput: '"hello   world from java"',
+    sampleOutput: 'Words: 4 | Title: Hello World From Java',
+    complexity: 'O(n) time · O(n) space',
+    approach: 'Walk through characters remembering whether the previous character was a space.',
+    steps: [
+      'Track a boolean `inWord = false`.',
+      'When you see a non-space after a space, a new word starts: increment count and capitalize the letter.',
+      'Reset `inWord = false` whenever you hit a space.',
+    ],
+    interviewTip: 'Handling multiple spaces cleanly is what separates a strong answer from a quick bug.',
+    companies: ['tcs', 'wipro', 'cognizant', 'capgemini', 'hcl', 'hexaware'],
+    code: {
+      cpp: `#include <cctype>
+#include <iostream>
+#include <string>
+using namespace std;
+
+int main() {
+    string s = "hello   world from cpp";
+    int words = 0;
+    bool inWord = false;
+    string out;
+    for (unsigned char ch : s) {
+        if (isspace(ch)) {
+            inWord = false;
+        } else if (!inWord) {
+            inWord = true;
+            words++;
+            if (!out.empty()) out += ' ';
+            out += (char)toupper(ch);
+        } else {
+            out += (char)tolower(ch);
+        }
+    }
+    cout << "Words: " << words << " | Title: " << out << endl;
+    return 0;
+}`,
+      java: `public class WordCountTitle {
+    public static void main(String[] args) {
+        String s = "hello   world from java";
+        String[] parts = s.trim().split("\\\\s+");
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < parts.length; i++) {
+            String w = parts[i];
+            sb.append(Character.toUpperCase(w.charAt(0)))
+              .append(w.substring(1).toLowerCase());
+            if (i + 1 < parts.length) sb.append(' ');
+        }
+        System.out.println("Words: " + parts.length + " | Title: " + sb);
+    }
+}`,
+      python: `s = "hello   world from python"
+words = s.split()
+title = " ".join(w.capitalize() for w in words)
+print(f"Words: {len(words)} | Title: {title}")`,
+    },
+  },
 ];

@@ -571,17 +571,65 @@
 
 .compact-link-btn {
   align-self: flex-start;
-  border: 0;
-  padding: 0;
-  background: transparent;
-  color: var(--accent);
-  font-size: 12.5px;
-  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border: 1px solid color-mix(in srgb, var(--accent) 42%, var(--border));
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--accent) 11%, var(--surface));
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 650;
   cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
 }
 
 .compact-link-btn:hover {
-  text-decoration: underline;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  transform: translateY(-1px);
+}
+
+.compact-link-btn:active {
+  transform: translateY(1px);
+}
+
+/* Make non-interactive metadata tags clearly look like static labels, NOT buttons */
+.company-mini-tag,
+.mini-pill,
+.company-tier-badge,
+.company-diff-badge,
+.diff-badge {
+  border: 0 !important;
+  cursor: default;
+}
+
+.solution-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border: 1px solid color-mix(in srgb, var(--accent) 50%, var(--border));
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+  color: var(--text-primary);
+  font-size: 12.5px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+}
+
+.solution-button:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.solution-button:active {
+  transform: translateY(1px);
 }
 
 /* Detail Cards (Entry / SQL / CS) */
