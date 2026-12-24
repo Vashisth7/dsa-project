@@ -27,20 +27,7 @@ An interactive, pattern-centric Data Structures & Algorithms learning workstatio
    - Instant filtering by **All**, **Easy (60)**, **Medium (84)**, and **Hard (36)** problems.
    - Tiered completion badges in the hero section.
 
----
 
-## Run Locally
-
-```bash
-npm install
-npm start
-```
-
-Open `http://localhost:4200/`.
-
----
-
-## Build and Test
 
 ```bash
 npm run build
