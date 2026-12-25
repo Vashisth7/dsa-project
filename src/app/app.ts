@@ -17,6 +17,7 @@ import { CodeExplanationComponent } from './code-explanation.component';
 import { LearningWalkthroughComponent } from './learning-walkthrough.component';
 import { MemoryWalkthroughComponent } from './memory-walkthrough.component';
 import { PatternVideoPlaylistComponent } from './pattern-video-playlist.component';
+import { PracticeQuestionsComponent } from './practice-questions.component';
 import { PrepHubComponent, PrepTab } from './prep-hub.component';
 import { YoutubeVideoPlayerComponent } from './youtube-video-player.component';
 import { APTITUDE_QUESTIONS, APTITUDE_TOPICS } from './aptitude-data';
@@ -227,6 +228,7 @@ const LEARNING_COURSES: Record<LearningCourseId, LearningCourse> = {
     LearningWalkthroughComponent,
     MemoryWalkthroughComponent,
     PatternVideoPlaylistComponent,
+    PracticeQuestionsComponent,
     PrepHubComponent,
     RouterLink,
     RouterOutlet,

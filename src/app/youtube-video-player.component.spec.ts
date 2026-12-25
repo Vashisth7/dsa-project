@@ -7,13 +7,20 @@ describe('YoutubeVideoPlayerComponent', () => {
     vi.useRealTimers();
   });
 
-  it('shows a loading state until the embedded player loads', () => {
+  it('shows a full-bleed thumbnail poster until clicked, then loads the player', () => {
     const fixture = TestBed.createComponent(YoutubeVideoPlayerComponent);
     fixture.componentRef.setInput('videoId', 'video-id');
     fixture.componentRef.setInput('title', 'Course video');
     fixture.detectChanges();
 
     const element = fixture.nativeElement as HTMLElement;
+    const poster = element.querySelector<HTMLButtonElement>('.video-poster');
+    expect(poster).not.toBeNull();
+    expect(element.querySelector('iframe')).toBeNull();
+
+    poster?.click();
+    fixture.detectChanges();
+
     expect(element.querySelector('.video-loading')?.textContent).toContain('Loading video');
     expect(element.querySelector('[aria-busy="true"]')).not.toBeNull();
 
@@ -31,10 +38,13 @@ describe('YoutubeVideoPlayerComponent', () => {
     fixture.componentRef.setInput('title', 'Course video');
     fixture.detectChanges();
 
+    const element = fixture.nativeElement as HTMLElement;
+    element.querySelector<HTMLButtonElement>('.video-poster')?.click();
+    fixture.detectChanges();
+
     vi.advanceTimersByTime(20000);
     fixture.detectChanges();
 
-    const element = fixture.nativeElement as HTMLElement;
     expect(element.querySelector('[role="alert"]')?.textContent).toContain(
       'taking longer than expected',
     );

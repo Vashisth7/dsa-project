@@ -1,0 +1,248 @@
+<section class="pq-shell" id="practice-questions" aria-labelledby="pq-title">
+  <div class="pq-header">
+    <div class="pq-header-left">
+      <span class="pq-kicker">
+        PRACTICE QUESTIONS · {{ totalQuestions }} PROBLEMS · {{ topics.length }} TOPICS
+      </span>
+      <h2 id="pq-title">DSA Practice Questions</h2>
+      <p class="pq-subtitle">
+        Expand any topic below to practice essential DSA questions with step-by-step explanations,
+        solutions in C++, Java, and Python, and time &amp; space complexity.
+      </p>
+    </div>
+
+    <div class="pq-progress-card" aria-label="Practice progress">
+      <div class="pq-progress-top">
+        <span>SOLVED</span>
+        <strong>{{ solvedCount() }}<small>/{{ totalQuestions }}</small></strong>
+      </div>
+      <div class="pq-progress-track">
+        <span [style.width.%]="solvedPercent()"></span>
+      </div>
+      <span class="pq-progress-hint">{{ solvedPercent() }}% complete</span>
+    </div>
+  </div>
+
+  <!-- Toolbar: Search, Difficulty, Default Language, Expand/Collapse -->
+  <div class="pq-toolbar">
+    <div class="pq-search">
+      <svg aria-hidden="true" viewBox="0 0 24 24">
+        <circle cx="11" cy="11" r="7"></circle>
+        <path d="m20 20-4-4"></path>
+      </svg>
+      <input
+        type="search"
+        [value]="searchQuery()"
+        (input)="updateSearch($event)"
+        placeholder="Search questions or topics (e.g. Kadane, binary search, palindrome)..."
+        aria-label="Search practice questions"
+      />
+    </div>
+
+    <div class="pq-toolbar-controls">
+      <div class="pq-seg-group" role="group" aria-label="Filter by difficulty">
+        @for (diff of difficulties; track diff) {
+          <button
+            type="button"
+            class="pq-seg-btn"
+            [class.active]="difficultyFilter() === diff"
+            (click)="setDifficulty(diff)"
+          >
+            {{ diff }}
+          </button>
+        }
+      </div>
+
+      <div class="pq-seg-group" role="group" aria-label="Default solution language">
+        @for (lang of languages; track lang.id) {
+          <button
+            type="button"
+            class="pq-seg-btn lang"
+            [class.active]="globalLang() === lang.id"
+            (click)="setGlobalLanguage(lang.id)"
+          >
+            {{ lang.short }}
+          </button>
+        }
+      </div>
+    </div>
+  </div>
+
+  <!-- Topic Filter Pills -->
+  <div class="pq-topic-pills" role="tablist" aria-label="Filter by topic">
+    <button
+      type="button"
+      role="tab"
+      class="pq-topic-pill"
+      [class.active]="selectedTopicId() === 'all'"
+      [attr.aria-selected]="selectedTopicId() === 'all'"
+      (click)="selectTopicPill('all')"
+    >
+      All Topics <span>{{ totalQuestions }}</span>
+    </button>
+    @for (topic of topics; track topic.id) {
+      <button
+        type="button"
+        role="tab"
+        class="pq-topic-pill"
+        [class.active]="selectedTopicId() === topic.id"
+        [attr.aria-selected]="selectedTopicId() === topic.id"
+        (click)="selectTopicPill(topic.id)"
+      >
+        {{ topic.title }} <span>{{ topic.questions.length }}</span>
+      </button>
+    }
+  </div>
+
+  <!-- Meta bar -->
+  <div class="pq-meta-bar">
+    <span class="pq-match-text">
+      Showing <strong>{{ matchingCount() }}</strong> question{{ matchingCount() === 1 ? '' : 's' }}
+      across <strong>{{ filteredTopics().length }}</strong> topic{{ filteredTopics().length === 1 ? '' : 's' }}
+    </span>
+    <div class="pq-bulk-actions">
+      <button type="button" class="pq-text-btn" (click)="expandAllTopics()">Expand all</button>
+      <span aria-hidden="true">·</span>
+      <button type="button" class="pq-text-btn" (click)="collapseAllTopics()">Collapse all</button>
+    </div>
+  </div>
+
+  <!-- Topic Accordions -->
+  <div class="pq-accordion-list">
+    @for (topic of filteredTopics(); track topic.id) {
+      @let topicOpen = isTopicOpen(topic.id);
+      @let doneInTopic = topicSolvedCount(topic);
+      <article class="pq-topic-card" [class.open]="topicOpen">
+        <button
+          type="button"
+          class="pq-topic-trigger"
+          [attr.aria-expanded]="topicOpen"
+          [attr.aria-controls]="'pq-topic-body-' + topic.id"
+          (click)="toggleTopic(topic.id)"
+        >
+          <span class="pq-topic-icon" aria-hidden="true">{{ topic.icon }}</span>
+          <span class="pq-topic-heading">
+            <strong>
+              <span class="pq-topic-num">{{ topic.order }}.</span> {{ topic.title }}
+            </strong>
+            <small>{{ topic.description }}</small>
+          </span>
+          <span class="pq-topic-right">
+            <span class="pq-topic-count" [class.complete]="doneInTopic === topic.questions.length">
+              {{ doneInTopic }}/{{ topic.questions.length }} solved
+            </span>
+            <span class="pq-chevron" [class.rotated]="topicOpen" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <path d="m6 9 6 6 6-6"></path>
+              </svg>
+            </span>
+          </span>
+        </button>
+
+        @if (topicOpen) {
+          <div class="pq-topic-body" [id]="'pq-topic-body-' + topic.id">
+            @for (q of topic.questions; track q.id; let qi = $index) {
+              @let solOpen = isSolutionOpen(q.id);
+              @let activeLang = activeLangFor(q.id);
+              @let solved = isSolved(q.id);
+              <div class="pq-question-item" [class.solved]="solved" [class.expanded]="solOpen">
+                <div class="pq-question-row">
+                  <button
+                    type="button"
+                    class="pq-check-btn"
+                    [class.checked]="solved"
+                    (click)="toggleSolved(q.id, $event)"
+                    [attr.aria-label]="solved ? 'Mark unsolved: ' + q.title : 'Mark solved: ' + q.title"
+                    [attr.aria-pressed]="solved"
+                  >
+                    @if (solved) {
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M20 6 9 17l-5-5"></path>
+                      </svg>
+                    }
+                  </button>
+
+                  <div class="pq-question-info" (click)="toggleSolution(q.id)">
+                    <span class="pq-q-index">{{ qi + 1 }}</span>
+                    <span class="pq-q-title">{{ q.title }}</span>
+                  </div>
+
+                  <div class="pq-question-actions">
+                    <span class="pq-badge diff" [class]="q.difficulty.toLowerCase()">
+                      {{ q.difficulty }}
+                    </span>
+                    <button
+                      type="button"
+                      class="pq-solution-toggle"
+                      [class.active]="solOpen"
+                      [attr.aria-expanded]="solOpen"
+                      [attr.aria-controls]="'pq-sol-' + q.id"
+                      (click)="toggleSolution(q.id)"
+                    >
+                      {{ solOpen ? 'Hide Solution' : 'View Solution' }}
+                      <svg viewBox="0 0 24 24" aria-hidden="true" [class.rotated]="solOpen">
+                        <path d="m6 9 6 6 6-6"></path>
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+
+                @if (solOpen) {
+                  <div class="pq-solution-panel" [id]="'pq-sol-' + q.id">
+                    <p class="pq-explanation">{{ q.explanation }}</p>
+
+                    <div class="pq-complexity-row">
+                      <span class="pq-complexity-pill time">
+                        <span class="pq-pill-label">Time</span>
+                        <code>{{ q.timeComplexity }}</code>
+                      </span>
+                      <span class="pq-complexity-pill space">
+                        <span class="pq-pill-label">Space</span>
+                        <code>{{ q.spaceComplexity }}</code>
+                      </span>
+                    </div>
+
+                    <div class="pq-code-box">
+                      <div class="pq-code-bar">
+                        <div class="pq-lang-tabs" role="tablist" [attr.aria-label]="'Solution language for ' + q.title">
+                          @for (lang of languages; track lang.id) {
+                            <button
+                              type="button"
+                              role="tab"
+                              class="pq-lang-tab"
+                              [class.active]="activeLang === lang.id"
+                              [attr.aria-selected]="activeLang === lang.id"
+                              (click)="setLangFor(q.id, lang.id)"
+                            >
+                              {{ lang.label }}
+                            </button>
+                          }
+                        </div>
+
+                        <button
+                          type="button"
+                          class="pq-copy-btn"
+                          (click)="copyCode(q)"
+                          [attr.aria-label]="'Copy ' + langLabel(activeLang) + ' code'"
+                        >
+                          {{ copiedId() === q.id ? '✓ Copied' : 'Copy' }}
+                        </button>
+                      </div>
+
+                      <pre class="pq-code-pre"><code>{{ codeFor(q) }}</code></pre>
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        }
+      </article>
+    } @empty {
+      <div class="pq-empty">
+        <p>No practice questions match your search or difficulty filter.</p>
+        <button type="button" class="pq-reset-btn" (click)="clearFilters()">Reset filters</button>
+      </div>
+    }
+  </div>
+</section>

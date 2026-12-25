@@ -1120,10 +1120,12 @@
 .formula-list {
   margin: 0;
   padding-left: 18px;
-  font-size: 12.8px;
+  font-size: 12.6px;
   line-height: 1.6;
   color: var(--text-primary);
   font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .formula-list li {
@@ -1374,16 +1376,140 @@
 
 @media (max-width: 640px) {
   .prep-hub {
-    width: calc(100% - 28px);
-    padding: 28px 0 48px;
+    width: calc(100% - 24px);
+    padding: 20px 0 42px;
+  }
+
+  .prep-hub-header h2 {
+    font-size: 1.55rem;
+  }
+
+  .prep-hub-subtitle {
+    font-size: 13.5px;
+  }
+
+  .company-slider-shell {
+    grid-template-columns: 30px minmax(0, 1fr) 30px;
+    gap: 6px;
+  }
+
+  .slider-arrow {
+    width: 30px;
+    height: 44px;
+    font-size: 18px;
+  }
+
+  .company-hero-card {
+    padding: 16px 14px;
+  }
+
+  .company-hero-card h3 {
+    font-size: 1.25rem;
+  }
+
+  .company-progress-box {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .company-rounds-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .chip-filter-row,
+  .quiz-mode-switch {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+  }
+
+  .chip-filter-row::-webkit-scrollbar,
+  .quiz-mode-switch::-webkit-scrollbar {
+    display: none;
+  }
+
+  .filter-chip {
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .aptitude-controls {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .aptitude-company-select {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .aptitude-company-select select {
+    flex: 1;
+    max-width: 68%;
+  }
+
+  .aptitude-formula-grid,
+  .compact-card-grid {
+    grid-template-columns: 1fr;
   }
 
   .prep-card-head {
     grid-template-columns: 1fr;
+    padding: 14px;
+    gap: 10px;
+  }
+
+  .prep-card-head .problem-index {
+    display: none;
   }
 
   .prep-card-actions {
     flex-wrap: wrap;
+    width: 100%;
+  }
+
+  .prep-card-actions .solution-button {
+    flex: 1;
+  }
+
+  .prep-card-body {
+    padding: 14px;
+  }
+
+  .prep-code-bar {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .prep-code-window pre {
+    padding: 12px;
+    font-size: 12px;
+  }
+
+  .quiz-card,
+  .flashcard-shell {
+    padding: 16px 14px;
+  }
+
+  .flashcard-face {
+    min-height: 160px;
+    padding: 20px 14px;
+  }
+
+  .flashcard-face h4 {
+    font-size: 1rem;
+  }
+
+  .flashcard-controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .flashcard-controls .solution-button {
+    grid-column: 1 / -1;
+    order: -1;
   }
 
   .prep-toolbar {
