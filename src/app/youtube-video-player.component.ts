@@ -1,20 +1,31 @@
 import {
   Component,
+  ElementRef,
+  HostListener,
   OnChanges,
   OnDestroy,
   SimpleChanges,
   computed,
   inject,
   input,
+  output,
   signal,
+  viewChild,
 } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+
+export type VideoPlaybackState = 'idle' | 'playing' | 'paused' | 'ended';
 
 @Component({
   selector: 'youtube-video-player',
   standalone: true,
   template: `
-    <div class="video-frame" [attr.aria-busy]="isActivated() && isLoading()">
+    <div
+      class="video-frame"
+      [class.is-playing]="playbackState() === 'playing'"
+      [class.is-paused]="playbackState() === 'paused'"
+      [attr.aria-busy]="isActivated() && isLoading()"
+    >
       @if (!isActivated()) {
         <button
           type="button"
@@ -37,10 +48,12 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
               <path d="M27 34V14l18 10-18 10Z" fill="#fff" />
             </svg>
           </span>
+          <span class="poster-title">{{ title() }}</span>
         </button>
       } @else {
-        @for (attempt of iframeAttempts(); track attempt) {
+        @if (showIframe()) {
           <iframe
+            #playerIframe
             [src]="embedUrl()"
             [title]="title()"
             width="560"
@@ -54,6 +67,29 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
           ></iframe>
         }
 
+        @if (playbackState() === 'paused' && !isLoading() && !hasError()) {
+          <div class="paused-title-bar" aria-live="polite">
+            <span class="paused-pill">PAUSED</span>
+            <span class="paused-title-text">{{ title() }}</span>
+          </div>
+        }
+
+        @if (playbackState() === 'ended' && !isLoading() && !hasError()) {
+          <div class="video-status video-ended" role="region" aria-label="Video completed">
+            <span class="ended-kicker">VIDEO COMPLETE</span>
+            <strong>{{ title() }}</strong>
+            <span>Continue learning right here in the course.</span>
+            <div class="video-error-actions">
+              <button type="button" (click)="replay()">↺ Replay video</button>
+              @if (hasNext()) {
+                <button type="button" class="primary-ended-btn" (click)="nextRequested.emit()">
+                  Next video →
+                </button>
+              }
+            </div>
+          </div>
+        }
+
         @if (isLoading()) {
           <div class="video-status video-loading" role="status" aria-live="polite">
             <span class="loading-spinner" aria-hidden="true"></span>
@@ -65,10 +101,9 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
         @if (hasError()) {
           <div class="video-status video-error" role="alert">
             <strong>This video is taking longer than expected.</strong>
-            <span>Check your connection, or open the video directly on YouTube.</span>
+            <span>Check your connection and try loading it again right here.</span>
             <div class="video-error-actions">
               <button type="button" (click)="retry()">Try again</button>
-              <a [href]="watchUrl()" target="_blank" rel="noopener noreferrer">Open on YouTube</a>
             </div>
           </div>
         }
@@ -123,7 +158,12 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
     .poster-scrim {
       position: absolute;
       inset: 0;
-      background: radial-gradient(circle at center, rgba(0, 0, 0, 0.14), rgba(0, 0, 0, 0.36));
+      background: linear-gradient(
+        to top,
+        rgba(8, 10, 16, 0.78) 0%,
+        rgba(0, 0, 0, 0.18) 45%,
+        rgba(0, 0, 0, 0.22) 100%
+      );
       pointer-events: none;
     }
 
@@ -142,6 +182,22 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
       filter: drop-shadow(0 8px 20px rgba(0, 0, 0, 0.45));
     }
 
+    .poster-title {
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      bottom: 14px;
+      color: #f8fafc;
+      font-size: 13px;
+      font-weight: 600;
+      text-align: left;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
     .video-poster:hover .poster-play-btn,
     .video-poster:focus-visible .poster-play-btn {
       transform: scale(1.08);
@@ -157,9 +213,45 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
       border: 0;
     }
 
+    .paused-title-bar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 4;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 16px;
+      background: linear-gradient(to bottom, rgba(8, 12, 20, 0.88), rgba(8, 12, 20, 0));
+      color: #f8fafc;
+      pointer-events: none;
+      animation: fade-slide-in 180ms ease;
+    }
+
+    .paused-pill {
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(59, 130, 246, 0.88);
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 750;
+      letter-spacing: 0.08em;
+      flex-shrink: 0;
+    }
+
+    .paused-title-text {
+      font-size: 13px;
+      font-weight: 600;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
     .video-status {
       position: absolute;
       inset: 0;
+      z-index: 5;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -169,6 +261,17 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
       background: #111318;
       color: #f5f5f5;
       text-align: center;
+    }
+
+    .video-ended {
+      background: radial-gradient(circle at top, rgba(37, 99, 235, 0.24), #0c1018 72%);
+    }
+
+    .ended-kicker {
+      font-size: 10px;
+      font-weight: 750;
+      letter-spacing: 0.14em;
+      color: #93c5fd;
     }
 
     .video-status span {
@@ -194,32 +297,52 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
       margin-top: 4px;
     }
 
-    .video-error-actions button,
-    .video-error-actions a {
+    .video-error-actions button {
       display: inline-flex;
       min-height: 38px;
       align-items: center;
       justify-content: center;
-      padding: 0 14px;
+      padding: 0 16px;
       border: 1px solid #ffffff42;
-      border-radius: 8px;
+      border-radius: 10px;
       background: transparent;
       color: #fff;
       font: inherit;
       font-size: 13px;
-      font-weight: 600;
-      text-decoration: none;
+      font-weight: 650;
       cursor: pointer;
+      transition: background 140ms ease, border-color 140ms ease;
     }
 
-    .video-error-actions button:hover,
-    .video-error-actions a:hover {
+    .video-error-actions button:hover {
       background: #ffffff14;
+    }
+
+    .video-error-actions .primary-ended-btn {
+      border-color: #2563eb;
+      background: #2563eb;
+      color: #fff;
+    }
+
+    .video-error-actions .primary-ended-btn:hover {
+      background: #1d4ed8;
+      border-color: #1d4ed8;
     }
 
     @keyframes spin {
       to {
         transform: rotate(360deg);
+      }
+    }
+
+    @keyframes fade-slide-in {
+      from {
+        opacity: 0;
+        transform: translateY(-6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
       }
     }
 
@@ -229,8 +352,10 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
       }
 
       .video-poster img,
-      .poster-play-btn {
+      .poster-play-btn,
+      .paused-title-bar {
         transition: none;
+        animation: none;
       }
     }
   `,
@@ -238,26 +363,34 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 export class YoutubeVideoPlayerComponent implements OnChanges, OnDestroy {
   readonly videoId = input.required<string>();
   readonly title = input.required<string>();
+  readonly hasNext = input<boolean>(false);
+
+  readonly playbackStateChange = output<VideoPlaybackState>();
+  readonly nextRequested = output<void>();
 
   protected readonly isActivated = signal(false);
   protected readonly isLoading = signal(false);
   protected readonly hasError = signal(false);
-  private readonly retryVersion = signal(0);
-  protected readonly iframeAttempts = computed(() => [this.retryVersion()]);
+  protected readonly showIframe = signal(true);
+  protected readonly playbackState = signal<VideoPlaybackState>('idle');
+
+  private readonly playerIframe = viewChild<ElementRef<HTMLIFrameElement>>('playerIframe');
   private readonly sanitizer = inject(DomSanitizer);
   private loadTimeout: ReturnType<typeof setTimeout> | null = null;
+  private subscribeRetryTimeout: ReturnType<typeof setTimeout> | null = null;
 
   protected readonly thumbnailUrl = computed(
     () => `https://i.ytimg.com/vi/${this.videoId()}/hqdefault.jpg`,
   );
-  protected readonly embedUrl = computed<SafeResourceUrl>(() =>
-    this.sanitizer.bypassSecurityTrustResourceUrl(
-      `https://www.youtube-nocookie.com/embed/${this.videoId()}?autoplay=1&playsinline=1&rel=0`,
-    ),
-  );
-  protected readonly watchUrl = computed(
-    () => `https://www.youtube.com/watch?v=${this.videoId()}`,
-  );
+  protected readonly embedUrl = computed<SafeResourceUrl>(() => {
+    const origin =
+      typeof window !== 'undefined' && window.location.origin
+        ? `&origin=${encodeURIComponent(window.location.origin)}`
+        : '';
+    return this.sanitizer.bypassSecurityTrustResourceUrl(
+      `https://www.youtube-nocookie.com/embed/${this.videoId()}?autoplay=1&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3&enablejsapi=1${origin}`,
+    );
+  });
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['videoId']) {
@@ -265,6 +398,8 @@ export class YoutubeVideoPlayerComponent implements OnChanges, OnDestroy {
       this.isActivated.set(false);
       this.isLoading.set(false);
       this.hasError.set(false);
+      this.showIframe.set(true);
+      this.setPlaybackState('idle');
     }
   }
 
@@ -272,8 +407,55 @@ export class YoutubeVideoPlayerComponent implements OnChanges, OnDestroy {
     this.clearLoadTimeout();
   }
 
+  @HostListener('window:message', ['$event'])
+  protected onWindowMessage(event: MessageEvent): void {
+    const iframe = this.playerIframe()?.nativeElement;
+    if (!iframe || event.source !== iframe.contentWindow) return;
+
+    if (
+      event.origin !== 'https://www.youtube-nocookie.com' &&
+      event.origin !== 'https://www.youtube.com'
+    ) {
+      return;
+    }
+
+    let payload: unknown = event.data;
+    if (typeof payload === 'string') {
+      try {
+        payload = JSON.parse(payload);
+      } catch {
+        return;
+      }
+    }
+
+    if (!payload || typeof payload !== 'object') return;
+    const msg = payload as { event?: string; info?: unknown };
+
+    let stateCode: number | undefined;
+    if (msg.event === 'onStateChange' && typeof msg.info === 'number') {
+      stateCode = msg.info;
+    } else if (
+      msg.event === 'infoDelivery' &&
+      msg.info &&
+      typeof msg.info === 'object' &&
+      'playerState' in msg.info &&
+      typeof (msg.info as { playerState?: unknown }).playerState === 'number'
+    ) {
+      stateCode = (msg.info as { playerState: number }).playerState;
+    }
+
+    if (stateCode === 1) {
+      this.setPlaybackState('playing');
+    } else if (stateCode === 2) {
+      this.setPlaybackState('paused');
+    } else if (stateCode === 0) {
+      this.setPlaybackState('ended');
+    }
+  }
+
   protected activatePlayer(): void {
     this.isActivated.set(true);
+    this.showIframe.set(true);
     this.startLoading();
   }
 
@@ -281,6 +463,7 @@ export class YoutubeVideoPlayerComponent implements OnChanges, OnDestroy {
     this.clearLoadTimeout();
     this.isLoading.set(false);
     this.hasError.set(false);
+    this.subscribeToPlayerEvents();
   }
 
   protected onIframeError(): void {
@@ -290,8 +473,46 @@ export class YoutubeVideoPlayerComponent implements OnChanges, OnDestroy {
   }
 
   protected retry(): void {
+    this.reloadIframe();
+  }
+
+  protected replay(): void {
+    this.setPlaybackState('playing');
+    this.reloadIframe();
+  }
+
+  private reloadIframe(): void {
     this.startLoading();
-    this.retryVersion.update((version) => version + 1);
+    this.showIframe.set(false);
+    queueMicrotask(() => this.showIframe.set(true));
+  }
+
+  private subscribeToPlayerEvents(): void {
+    this.sendListeningMessage();
+    if (this.subscribeRetryTimeout !== null) {
+      clearTimeout(this.subscribeRetryTimeout);
+    }
+    this.subscribeRetryTimeout = setTimeout(() => {
+      this.sendListeningMessage();
+      this.subscribeRetryTimeout = null;
+    }, 350);
+  }
+
+  private sendListeningMessage(): void {
+    const win = this.playerIframe()?.nativeElement?.contentWindow;
+    if (!win) return;
+    const message = JSON.stringify({ event: 'listening', id: 1, channel: 'widget' });
+    try {
+      win.postMessage(message, 'https://www.youtube-nocookie.com');
+    } catch {
+      // Ignore cross-origin postMessage errors
+    }
+  }
+
+  private setPlaybackState(state: VideoPlaybackState): void {
+    if (this.playbackState() === state) return;
+    this.playbackState.set(state);
+    this.playbackStateChange.emit(state);
   }
 
   private startLoading(): void {
@@ -309,6 +530,10 @@ export class YoutubeVideoPlayerComponent implements OnChanges, OnDestroy {
     if (this.loadTimeout !== null) {
       clearTimeout(this.loadTimeout);
       this.loadTimeout = null;
+    }
+    if (this.subscribeRetryTimeout !== null) {
+      clearTimeout(this.subscribeRetryTimeout);
+      this.subscribeRetryTimeout = null;
     }
   }
 }

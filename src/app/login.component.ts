@@ -1,111 +1,168 @@
+import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
-import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { AuthService, LoginRequest } from './auth.service';
+import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
+import { finalize, timeout, TimeoutError } from 'rxjs';
+import { AuthService, LoginRequest, RegisterRequest } from './auth.service';
 
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [CommonModule, FormsModule],
   templateUrl: './login.component.html',
   styleUrl: './login.component.css',
 })
 export class LoginComponent {
-  private readonly formBuilder = inject(FormBuilder).nonNullable;
   private readonly authService = inject(AuthService);
+  private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
-  protected readonly loginForm = this.formBuilder.group({
-    email: ['', [Validators.required, Validators.email]],
-    password: ['', [Validators.required, Validators.minLength(8)]],
-  });
-  protected readonly isPasswordVisible = signal(false);
-  protected readonly isSubmitting = signal(false);
-  protected readonly submitted = signal(false);
-  protected readonly successMessage = signal('');
-  protected readonly errorMessage = signal('');
+  readonly toggleForm = signal(false); // false = Login, true = Sign Up
+  readonly errorMessage = signal('');
+  readonly successMessage = signal('');
+  readonly isSubmitting = signal(false);
 
-  protected get emailControl() {
-    return this.loginForm.controls.email;
-  }
+  confirmPassword = '';
 
-  protected get passwordControl() {
-    return this.loginForm.controls.password;
-  }
+  loginObj: LoginRequest = {
+    emailId: '',
+    password: '',
+  };
 
-  protected showEmailError(): boolean {
-    return this.emailControl.invalid && (this.emailControl.touched || this.submitted());
-  }
+  registerObj: RegisterRequest = {
+    userId: 0,
+    emailId: '',
+    password: '',
+    createdDate: '',
+    fullName: '',
+    mobileNo: '',
+  };
 
-  protected showPasswordError(): boolean {
-    return this.passwordControl.invalid && (this.passwordControl.touched || this.submitted());
-  }
-
-  protected togglePasswordVisibility(): void {
-    this.isPasswordVisible.update((visible) => !visible);
-  }
-
-  protected showFutureFeature(event: MouseEvent, feature: 'Password reset' | 'Sign up'): void {
-    event.preventDefault();
-    this.successMessage.set('');
-    this.errorMessage.set(`${feature} will be available when the authentication API is connected.`);
-  }
-
-  protected submitLogin(): void {
-    this.submitted.set(true);
-    this.successMessage.set('');
+  onToggle(): void {
+    this.toggleForm.update((value) => !value);
     this.errorMessage.set('');
+    this.successMessage.set('');
+  }
 
-    if (this.loginForm.invalid) {
-      this.loginForm.markAllAsTouched();
+  onLogin(): void {
+    this.errorMessage.set('');
+    this.successMessage.set('');
+
+    const emailId = this.loginObj.emailId.trim();
+    const password = this.loginObj.password;
+
+    if (!emailId || !password) {
+      this.errorMessage.set('Please enter both email and password.');
       return;
     }
 
     if (this.isSubmitting()) return;
-
-    const credentials: LoginRequest = this.loginForm.getRawValue();
     this.isSubmitting.set(true);
 
     this.authService
-      .login(credentials)
-      .pipe(takeUntilDestroyed(this.destroyRef))
+      .login({ emailId, password })
+      .pipe(
+        timeout(10000),
+        finalize(() => this.isSubmitting.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe({
-        next: () => {
-          this.isSubmitting.set(false);
-          this.successMessage.set('Login successful.');
-          this.submitted.set(false);
-          this.loginForm.controls.password.reset('');
+        next: (res) => {
+          this.successMessage.set(res?.message || 'Login successful.');
+          this.loginObj.password = '';
+          if (res?.user) {
+            this.authService.setCurrentUser(res.user);
+          }
+          this.router.navigate(['/']);
         },
         error: (error: unknown) => {
-          this.isSubmitting.set(false);
-          this.errorMessage.set(this.getLoginErrorMessage(error));
+          this.errorMessage.set(this.getErrorMessage(error, 'Invalid email or password.'));
         },
       });
   }
 
-  private getLoginErrorMessage(error: unknown): string {
+  onRegister(): void {
+    this.errorMessage.set('');
+    this.successMessage.set('');
+
+    const fullName = this.registerObj.fullName.trim();
+    const emailId = this.registerObj.emailId.trim();
+    const password = this.registerObj.password;
+
+    if (!fullName || !emailId || !password || !this.confirmPassword) {
+      this.errorMessage.set('Please fill in all fields.');
+      return;
+    }
+
+    if (password !== this.confirmPassword) {
+      this.errorMessage.set('Passwords do not match.');
+      return;
+    }
+
+    if (this.isSubmitting()) return;
+    this.isSubmitting.set(true);
+
+    const payload: RegisterRequest = {
+      userId: 0,
+      fullName,
+      emailId,
+      password,
+      mobileNo: this.registerObj.mobileNo?.trim() ?? '',
+      createdDate: new Date().toISOString(),
+    };
+
+    this.authService
+      .register(payload)
+      .pipe(
+        timeout(10000),
+        finalize(() => this.isSubmitting.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: (res) => {
+          this.successMessage.set(res?.message || 'User registered successfully. Please log in.');
+          this.loginObj.emailId = emailId;
+          this.loginObj.password = '';
+          this.registerObj = {
+            userId: 0,
+            emailId: '',
+            password: '',
+            createdDate: '',
+            fullName: '',
+            mobileNo: '',
+          };
+          this.confirmPassword = '';
+          this.toggleForm.set(false);
+        },
+        error: (error: unknown) => {
+          this.errorMessage.set(this.getErrorMessage(error, 'Registration failed. Please try again.'));
+        },
+      });
+  }
+
+  private getErrorMessage(error: unknown, fallback: string): string {
+    if (error instanceof TimeoutError) {
+      return 'Request timed out. Make sure the ASP.NET Core API is running (and not paused at a debugger breakpoint) at http://localhost:5100.';
+    }
+
     if (!(error instanceof HttpErrorResponse)) {
-      return 'We could not complete sign-in. Please try again.';
+      return fallback;
     }
 
     if (error.status === 0) {
-      return 'Could not reach the authentication API. Check the API URL and try again.';
-    }
-
-    if (error.status === 401) {
-      const responseMessage = this.getResponseMessage(error.error);
-      if (responseMessage && responseMessage.toLowerCase() !== 'unauthorized') {
-        return responseMessage;
-      }
-      return 'Email or password is incorrect.';
+      return 'Could not reach the API at http://localhost:5100. Make sure the ASP.NET Core server is running.';
     }
 
     const responseMessage = this.getResponseMessage(error.error);
     if (responseMessage) return responseMessage;
 
-    return 'Sign-in failed. Please try again.';
+    if (error.status === 401) {
+      return 'Invalid email or password.';
+    }
+
+    return fallback;
   }
 
   private getResponseMessage(response: unknown): string | null {

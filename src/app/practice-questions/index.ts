@@ -23,7 +23,7 @@ export const PRACTICE_TOPICS: PracticeTopicGroup[] = [
   ...TOPICS_13_14,
   ...TOPICS_15_16,
   ...TOPICS_17_20,
-];
+].map((topic, index) => ({ ...topic, order: index + 1 }));
 
 export const TOTAL_PRACTICE_QUESTIONS = PRACTICE_TOPICS.reduce(
   (sum, topic) => sum + topic.questions.length,

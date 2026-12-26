@@ -648,8 +648,21 @@ html[data-theme='light'] .pv-badge.pattern {
   }
 }
 
+.pv-now-playing {
+  transition: opacity 220ms ease, visibility 220ms ease;
+}
+
+/* Keep the theater grid stable while playing so pausing never shifts the page. */
+.pv-now-playing.cinema-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .pv-card {
+  .pv-card,
+  .pv-now-playing {
     animation: none;
+    transition: none;
   }
 }

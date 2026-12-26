@@ -1,6 +1,6 @@
 import { Component, computed, signal } from '@angular/core';
 import { DSA_VIDEO_PATTERNS, DsaPatternVideo, DsaVideoPattern, PATTERN_VIDEOS } from './pattern-videos-data';
-import { YoutubeVideoPlayerComponent } from './youtube-video-player.component';
+import { YoutubeVideoPlayerComponent, VideoPlaybackState } from './youtube-video-player.component';
 
 @Component({
   selector: 'dsa-pattern-video-playlist',
@@ -18,6 +18,7 @@ export class PatternVideoPlaylistComponent {
   protected readonly searchQuery = signal('');
   protected readonly activeVideo = signal<DsaPatternVideo>(PATTERN_VIDEOS[0]);
   protected readonly watchedIds = signal<Set<string>>(this.loadWatched());
+  protected readonly isVideoPlaying = signal(false);
 
   protected readonly filteredVideos = computed<DsaPatternVideo[]>(() => {
     const pattern = this.selectedPattern();
@@ -72,7 +73,12 @@ export class PatternVideoPlaylistComponent {
   }
 
   protected playVideo(video: DsaPatternVideo): void {
+    this.isVideoPlaying.set(false);
     this.activeVideo.set(video);
+  }
+
+  protected onPlaybackStateChange(state: VideoPlaybackState): void {
+    this.isVideoPlaying.set(state === 'playing');
   }
 
   protected thumbnailUrl(youtubeId: string): string {
@@ -103,6 +109,7 @@ export class PatternVideoPlaylistComponent {
     if (!list.length) return;
     const idx = list.findIndex((v) => v.youtubeId === this.activeVideo().youtubeId);
     const next = list[(idx + 1) % list.length];
+    this.isVideoPlaying.set(false);
     this.activeVideo.set(next);
   }
 

@@ -1,137 +1,119 @@
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { provideRouter, Router } from '@angular/router';
+import { vi } from 'vitest';
+import { AuthService } from './auth.service';
 import { LoginComponent } from './login.component';
 
-const LOGIN_ENDPOINT = 'https://api.freeprojectapi.com/api/JWT/login';
-
 describe('LoginComponent', () => {
-  let httpTestingController: HttpTestingController;
+  let httpMock: HttpTestingController;
+  let router: Router;
+  let authService: AuthService;
+
+  let storage: Map<string, string>;
 
   beforeEach(async () => {
+    storage = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => storage.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        storage.set(key, value);
+      },
+      removeItem: (key: string) => {
+        storage.delete(key);
+      },
+    });
     await TestBed.configureTestingModule({
       imports: [LoginComponent],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     }).compileComponents();
-    httpTestingController = TestBed.inject(HttpTestingController);
+
+    httpMock = TestBed.inject(HttpTestingController);
+    router = TestBed.inject(Router);
+    authService = TestBed.inject(AuthService);
   });
 
   afterEach(() => {
-    httpTestingController.verify();
+    httpMock.verify();
+    vi.unstubAllGlobals();
   });
 
-  it('shows required, email-format, and minimum-password validation', () => {
+  it('logs in via the ASP.NET Core API, updates auth state, and navigates home', () => {
+    const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
     const fixture = TestBed.createComponent(LoginComponent);
-    fixture.detectChanges();
+    const component = fixture.componentInstance;
 
-    fixture.componentInstance['submitLogin']();
-    fixture.detectChanges();
+    expect(authService.isLoggedIn()).toBe(false);
 
-    const element = fixture.nativeElement as HTMLElement;
-    expect(element.querySelector('#login-email-error')?.textContent).toContain(
-      'Enter your email address',
-    );
-    expect(element.querySelector('#login-password-error')?.textContent).toContain(
-      'Enter your password',
-    );
-    httpTestingController.expectNone(LOGIN_ENDPOINT);
+    component.loginObj.emailId = 'user@example.com';
+    component.loginObj.password = 'secret123';
+    component.onLogin();
 
-    fixture.componentInstance.loginForm.setValue({
-      email: 'not-an-email',
-      password: 'short',
+    const req = httpMock.expectOne('http://localhost:5100/api/User/Login');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({
+      emailId: 'user@example.com',
+      password: 'secret123',
     });
-    fixture.componentInstance['submitLogin']();
-    fixture.detectChanges();
 
-    expect(element.querySelector('#login-email-error')?.textContent).toContain(
-      'Enter a valid email address',
-    );
-    expect(element.querySelector('#login-password-error')?.textContent).toContain(
-      'at least 8 characters',
-    );
-    httpTestingController.expectNone(LOGIN_ENDPOINT);
+    req.flush({
+      message: 'Login successful.',
+      user: { userId: 1, fullName: 'Test User', emailId: 'user@example.com' },
+    });
+
+    expect(component.successMessage()).toBe('Login successful.');
+    expect(component.errorMessage()).toBe('');
+    expect(component.isSubmitting()).toBe(false);
+    expect(authService.isLoggedIn()).toBe(true);
+    expect(authService.currentUser()?.emailId).toBe('user@example.com');
+    expect(navigateSpy).toHaveBeenCalledWith(['/']);
+
+    authService.logout();
+    expect(authService.isLoggedIn()).toBe(false);
+    expect(localStorage.getItem('currentUser')).toBeNull();
   });
 
-  it('toggles password visibility and displays the matching accessible label', () => {
+  it('shows error when passwords do not match on sign up', () => {
     const fixture = TestBed.createComponent(LoginComponent);
-    fixture.detectChanges();
+    const component = fixture.componentInstance;
 
-    const element = fixture.nativeElement as HTMLElement;
-    const toggle = element.querySelector<HTMLButtonElement>('.password-visibility-button')!;
-    expect(element.querySelector<HTMLInputElement>('#login-password')?.type).toBe('password');
-    expect(toggle.getAttribute('aria-label')).toBe('Show password');
+    component.toggleForm.set(true);
+    component.registerObj.fullName = 'Test User';
+    component.registerObj.emailId = 'user@example.com';
+    component.registerObj.password = 'secret123';
+    component.confirmPassword = 'different';
+    component.onRegister();
 
-    toggle.click();
-    fixture.detectChanges();
-
-    expect(element.querySelector<HTMLInputElement>('#login-password')?.type).toBe('text');
-    expect(toggle.getAttribute('aria-label')).toBe('Hide password');
+    expect(component.errorMessage()).toBe('Passwords do not match.');
   });
 
-  it('posts valid credentials to the configured API and reports success', () => {
+  it('registers a new user via the ASP.NET Core API and switches to login', () => {
     const fixture = TestBed.createComponent(LoginComponent);
-    fixture.detectChanges();
-    fixture.componentInstance.loginForm.setValue({
-      email: 'learner@example.com',
-      password: 'vashu1234',
+    const component = fixture.componentInstance;
+
+    component.toggleForm.set(true);
+    component.registerObj.fullName = 'Test User';
+    component.registerObj.emailId = 'user@example.com';
+    component.registerObj.password = 'secret123';
+    component.confirmPassword = 'secret123';
+    component.onRegister();
+
+    const req = httpMock.expectOne('http://localhost:5100/api/User/CreateNewUser');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body.fullName).toBe('Test User');
+    expect(req.request.body.emailId).toBe('user@example.com');
+    expect(req.request.body.password).toBe('secret123');
+    expect(req.request.body.createdDate).toBeTruthy();
+
+    req.flush({
+      message: 'User registered successfully.',
+      user: { userId: 1, fullName: 'Test User', emailId: 'user@example.com' },
     });
 
-    fixture.componentInstance['submitLogin']();
-    fixture.detectChanges();
-
-    const element = fixture.nativeElement as HTMLElement;
-    expect(element.querySelector('.button-spinner')).not.toBeNull();
-    const request = httpTestingController.expectOne(LOGIN_ENDPOINT);
-    expect(request.request.method).toBe('POST');
-    expect(request.request.body).toEqual({
-      email: 'learner@example.com',
-      password: 'vashu1234',
-    });
-
-    request.flush({ message: 'Authenticated' });
-    fixture.detectChanges();
-
-    expect(element.querySelector('.form-success')?.textContent).toContain('Login successful');
-    expect(fixture.componentInstance.loginForm.controls.password.value).toBe('');
-  });
-
-  it('shows API errors and leaves credentials available for correction', () => {
-    const fixture = TestBed.createComponent(LoginComponent);
-    fixture.detectChanges();
-    fixture.componentInstance.loginForm.setValue({
-      email: 'learner@example.com',
-      password: 'vashu1234',
-    });
-    fixture.componentInstance['submitLogin']();
-
-    httpTestingController
-      .expectOne(LOGIN_ENDPOINT)
-      .flush({ title: 'Invalid credentials' }, { status: 401, statusText: 'Unauthorized' });
-    fixture.detectChanges();
-
-    const element = fixture.nativeElement as HTMLElement;
-    expect(element.querySelector('.form-error')?.textContent).toContain('Invalid credentials');
-    expect(fixture.componentInstance.loginForm.controls.password.value).toBe('vashu1234');
-  });
-
-  it('shows a useful message when the API returns a generic unauthorized response', () => {
-    const fixture = TestBed.createComponent(LoginComponent);
-    fixture.detectChanges();
-    fixture.componentInstance.loginForm.setValue({
-      email: 'learner@example.com',
-      password: 'vashu1234',
-    });
-    fixture.componentInstance['submitLogin']();
-
-    httpTestingController
-      .expectOne(LOGIN_ENDPOINT)
-      .flush({ title: 'Unauthorized' }, { status: 401, statusText: 'Unauthorized' });
-    fixture.detectChanges();
-
-    const element = fixture.nativeElement as HTMLElement;
-    expect(element.querySelector('.form-error')?.textContent).toContain(
-      'Email or password is incorrect.',
-    );
+    expect(component.toggleForm()).toBe(false);
+    expect(component.isSubmitting()).toBe(false);
+    expect(component.loginObj.emailId).toBe('user@example.com');
+    expect(component.successMessage()).toBe('User registered successfully.');
   });
 });

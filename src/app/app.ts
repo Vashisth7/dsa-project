@@ -5,9 +5,11 @@ import {
   HostListener,
   OnDestroy,
   computed,
+  inject,
   signal,
   viewChild,
 } from '@angular/core';
+import { AuthService } from './auth.service';
 import { Problem, TOPICS, Topic, WorkedExample } from './dsa-data';
 import { addCodeLineExplanations } from './problem-solutions';
 import { getProblemLanguageSolutionById } from './problem-language-solutions';
@@ -19,7 +21,8 @@ import { MemoryWalkthroughComponent } from './memory-walkthrough.component';
 import { PatternVideoPlaylistComponent } from './pattern-video-playlist.component';
 import { PracticeQuestionsComponent } from './practice-questions.component';
 import { PrepHubComponent, PrepTab } from './prep-hub.component';
-import { YoutubeVideoPlayerComponent } from './youtube-video-player.component';
+import { YoutubeVideoPlayerComponent, VideoPlaybackState } from './youtube-video-player.component';
+import { IdeLayoutMode, OnlineCompilerComponent } from './online-compiler.component';
 import { APTITUDE_QUESTIONS, APTITUDE_TOPICS } from './aptitude-data';
 import { COMPANIES } from './company-prep-data';
 import { ENTRY_CODING_PROBLEMS } from './entry-coding-data';
@@ -49,6 +52,13 @@ interface CourseChapter {
   title: string;
   lessons: string[];
 }
+
+interface CourseProgressEntry {
+  lastLesson: number;
+  watchedLessons: number[];
+}
+
+type CourseProgressMap = Partial<Record<LearningCourseId, CourseProgressEntry>>;
 
 const CPP_COURSE_CHAPTERS: CourseChapter[] = [
   {
@@ -227,6 +237,7 @@ const LEARNING_COURSES: Record<LearningCourseId, LearningCourse> = {
     CodeExplanationComponent,
     LearningWalkthroughComponent,
     MemoryWalkthroughComponent,
+    OnlineCompilerComponent,
     PatternVideoPlaylistComponent,
     PracticeQuestionsComponent,
     PrepHubComponent,
@@ -237,6 +248,9 @@ const LEARNING_COURSES: Record<LearningCourseId, LearningCourse> = {
   templateUrl: './app.html',
 })
 export class App implements AfterViewInit, OnDestroy {
+  private readonly authService = inject(AuthService);
+  protected readonly currentUser = this.authService.currentUser;
+  protected readonly isLoggedIn = this.authService.isLoggedIn;
   protected readonly topics = TOPICS;
   protected readonly practiceTracks = [
     {
@@ -567,7 +581,11 @@ export class App implements AfterViewInit, OnDestroy {
     this.totalStudyItems ? Math.round((this.totalPrepCompleted() / this.totalStudyItems) * 100) : 0,
   );
   protected readonly currentCourseId = signal<LearningCourseId | null>(this.courseIdFromPath());
-  protected readonly currentLesson = signal(1);
+  protected readonly courseProgressMap = signal<CourseProgressMap>(this.loadCourseProgress());
+  protected readonly currentLesson = signal(this.initialLessonForCourse(this.courseIdFromPath()));
+  protected readonly isIdeVisible = signal(true);
+  protected readonly ideLayout = signal<IdeLayoutMode>(this.loadIdeLayout());
+  protected readonly isVideoPlaying = signal(false);
   protected readonly learningCourses = [
     { id: 'cpp', label: 'C++', provider: 'Apna College', detail: '144 videos · Complete DSA', level: 'Beginner → Pro', icon: 'C++' },
     { id: 'java', label: 'Java', provider: 'CodeHelp by Babbar', detail: `${JAVA_COURSE_VIDEO_IDS.length} videos · Core DSA`, level: 'Structured Series', icon: 'Java' },
@@ -589,6 +607,56 @@ export class App implements AfterViewInit, OnDestroy {
       }
     }
     return `Video ${current}`;
+  });
+  protected readonly activeCourseProgress = computed<CourseProgressEntry>(() => {
+    const id = this.currentCourseId();
+    if (!id) return { lastLesson: 1, watchedLessons: [] };
+    return this.courseProgressMap()[id] ?? { lastLesson: 1, watchedLessons: [] };
+  });
+  protected readonly watchedLessonsSet = computed(
+    () => new Set(this.activeCourseProgress().watchedLessons),
+  );
+  protected readonly watchedLessonsCount = computed(() => {
+    const course = this.activeCourse();
+    if (!course) return 0;
+    const watched = this.watchedLessonsSet();
+    let count = 0;
+    for (const num of watched) {
+      if (num >= 1 && num <= course.videoIds.length) count++;
+    }
+    return count;
+  });
+  protected readonly courseProgressPercent = computed(() => {
+    const course = this.activeCourse();
+    if (!course || course.videoIds.length === 0) return 0;
+    return Math.round((this.watchedLessonsCount() / course.videoIds.length) * 100);
+  });
+  protected readonly isCurrentLessonWatched = computed(() =>
+    this.watchedLessonsSet().has(this.currentLesson()),
+  );
+  protected readonly courseLessonOptions = computed(() => {
+    const course = this.activeCourse();
+    if (!course) return [];
+    const watched = this.watchedLessonsSet();
+    const titleByNumber = new Map<number, string>();
+    const chapters = this.activeCourseChapters();
+    let num = 1;
+    for (const chapter of chapters) {
+      for (const lesson of chapter.lessons) {
+        titleByNumber.set(num, lesson);
+        num++;
+      }
+    }
+    return course.videoIds.map((_, idx) => {
+      const lessonNumber = idx + 1;
+      const title = titleByNumber.get(lessonNumber);
+      const isWatched = watched.has(lessonNumber);
+      return {
+        number: lessonNumber,
+        label: title ? `${lessonNumber}. ${title}` : `Video ${lessonNumber}`,
+        watched: isWatched,
+      };
+    });
   });
   protected readonly activeCourse = computed(() => {
     const id = this.currentCourseId();
@@ -805,7 +873,7 @@ export class App implements AfterViewInit, OnDestroy {
   protected syncViewFromPath(): void {
     const courseId = this.courseIdFromPath();
     this.currentCourseId.set(courseId);
-    this.currentLesson.set(1);
+    this.currentLesson.set(this.initialLessonForCourse(courseId));
     this.currentView.set(courseId ? 'course' : 'overview');
   }
 
@@ -843,11 +911,16 @@ export class App implements AfterViewInit, OnDestroy {
     event.preventDefault();
     window.history.pushState({}, '', `/learn/${courseId}`);
     this.currentCourseId.set(courseId);
-    this.currentLesson.set(1);
+    this.currentLesson.set(this.initialLessonForCourse(courseId));
+    this.isVideoPlaying.set(false);
     this.currentView.set('course');
     this.practiceStarted.set(false);
     this.closeMobileMenu();
     window.scrollTo(0, 0);
+  }
+
+  protected onCoursePlaybackChange(state: VideoPlaybackState): void {
+    this.isVideoPlaying.set(state === 'playing');
   }
 
   protected getLessonNumber(chapterIndex: number, lessonIndex: number, lessonTitle: string): number {
@@ -880,23 +953,86 @@ export class App implements AfterViewInit, OnDestroy {
 
   protected selectLesson(chapterIndex: number, lessonIndex: number, lessonTitle: string): void {
     const lessonNum = this.getLessonNumber(chapterIndex, lessonIndex, lessonTitle);
+    this.goToLesson(lessonNum);
+  }
+
+  protected selectLessonFromDropdown(event: Event): void {
+    const select = event.currentTarget;
+    if (!(select instanceof HTMLSelectElement)) return;
+    const lessonNum = Number.parseInt(select.value, 10);
+    if (Number.isNaN(lessonNum)) return;
+    this.goToLesson(lessonNum);
+  }
+
+  protected goToLesson(lessonNum: number): void {
     const course = this.activeCourse();
-    if (!course) return;
-    if (lessonNum >= 1 && lessonNum <= course.videoIds.length) {
-      this.currentLesson.set(lessonNum);
+    const courseId = this.currentCourseId();
+    if (!course || !courseId) return;
+    const clamped = Math.max(1, Math.min(course.videoIds.length, lessonNum));
+    this.isVideoPlaying.set(false);
+    this.currentLesson.set(clamped);
+    this.updateCourseProgress(courseId, (entry) => ({
+      ...entry,
+      lastLesson: clamped,
+    }));
+  }
+
+  protected toggleCurrentLessonWatched(): void {
+    const courseId = this.currentCourseId();
+    const lesson = this.currentLesson();
+    if (!courseId) return;
+    this.updateCourseProgress(courseId, (entry) => {
+      const next = new Set(entry.watchedLessons);
+      if (next.has(lesson)) {
+        next.delete(lesson);
+      } else {
+        next.add(lesson);
+      }
+      return {
+        lastLesson: lesson,
+        watchedLessons: [...next].sort((a, b) => a - b),
+      };
+    });
+  }
+
+  protected resetCurrentCourseProgress(): void {
+    const courseId = this.currentCourseId();
+    if (!courseId) return;
+    this.isVideoPlaying.set(false);
+    this.currentLesson.set(1);
+    this.updateCourseProgress(courseId, () => ({
+      lastLesson: 1,
+      watchedLessons: [],
+    }));
+    this.copiedToast.set('Course progress reset.');
+    setTimeout(() => this.copiedToast.set(null), 2200);
+  }
+
+  protected toggleIdeVisibility(): void {
+    this.isIdeVisible.update((visible) => !visible);
+  }
+
+  protected toggleIdeLayout(): void {
+    const next: IdeLayoutMode =
+      this.ideLayout() === 'side-by-side' ? 'stacked' : 'side-by-side';
+    this.ideLayout.set(next);
+    try {
+      localStorage.setItem('dsa-ide-layout', next);
+    } catch {
+      // Ignore storage errors
     }
   }
 
   protected nextLesson(): void {
     const course = this.activeCourse();
     if (course?.playlistId && this.currentLesson() < course.videoIds.length) {
-      this.currentLesson.update((lesson) => lesson + 1);
+      this.goToLesson(this.currentLesson() + 1);
     }
   }
 
   protected previousLesson(): void {
     if (this.activeCourse()?.playlistId && this.currentLesson() > 1) {
-      this.currentLesson.update((lesson) => lesson - 1);
+      this.goToLesson(this.currentLesson() - 1);
     }
   }
 
@@ -906,6 +1042,7 @@ export class App implements AfterViewInit, OnDestroy {
       window.history.pushState({}, '', '/');
     }
     this.currentCourseId.set(null);
+    this.isVideoPlaying.set(false);
     this.currentView.set('overview');
     this.activeSection.set('learn');
     this.closeMobileMenu();
@@ -929,6 +1066,7 @@ export class App implements AfterViewInit, OnDestroy {
 
   protected openPrepHub(tab: PrepTab, event?: Event): void {
     event?.preventDefault();
+    this.isVideoPlaying.set(false);
     this.activePrepTab.set(tab);
     this.currentView.set('prep');
     this.activeSection.set(tab);
@@ -987,6 +1125,12 @@ export class App implements AfterViewInit, OnDestroy {
 
   protected closeMobileMenu(): void {
     this.isMobileMenuOpen.set(false);
+  }
+
+  protected logout(): void {
+    this.authService.logout();
+    this.copiedToast.set('Logged out successfully.');
+    setTimeout(() => this.copiedToast.set(null), 2200);
   }
 
   protected onRouteActivate(component: unknown): void {
@@ -1219,6 +1363,58 @@ export class App implements AfterViewInit, OnDestroy {
       );
     } catch {
       return new Set<string>();
+    }
+  }
+
+  private loadCourseProgress(): CourseProgressMap {
+    try {
+      const stored = localStorage.getItem('dsa-course-progress');
+      const parsed: unknown = stored ? JSON.parse(stored) : {};
+      if (!parsed || typeof parsed !== 'object') return {};
+      return parsed as CourseProgressMap;
+    } catch {
+      return {};
+    }
+  }
+
+  private saveCourseProgress(map: CourseProgressMap): void {
+    try {
+      localStorage.setItem('dsa-course-progress', JSON.stringify(map));
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  private initialLessonForCourse(courseId: LearningCourseId | null): number {
+    if (!courseId) return 1;
+    const saved = this.courseProgressMap()[courseId]?.lastLesson;
+    const max = LEARNING_COURSES[courseId].videoIds.length;
+    if (typeof saved === 'number' && Number.isFinite(saved)) {
+      return Math.max(1, Math.min(max, Math.floor(saved)));
+    }
+    return 1;
+  }
+
+  private updateCourseProgress(
+    courseId: LearningCourseId,
+    updater: (current: CourseProgressEntry) => CourseProgressEntry,
+  ): void {
+    this.courseProgressMap.update((current) => {
+      const existing = current[courseId] ?? { lastLesson: 1, watchedLessons: [] };
+      const next: CourseProgressMap = {
+        ...current,
+        [courseId]: updater(existing),
+      };
+      this.saveCourseProgress(next);
+      return next;
+    });
+  }
+
+  private loadIdeLayout(): IdeLayoutMode {
+    try {
+      return localStorage.getItem('dsa-ide-layout') === 'stacked' ? 'stacked' : 'side-by-side';
+    } catch {
+      return 'side-by-side';
     }
   }
 }

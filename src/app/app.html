@@ -123,7 +123,18 @@
           <span>{{ formattedTimer() }}</span>
         </button>
 
-        <a class="login-button" routerLink="/login">Sign in</a>
+        @if (isLoggedIn()) {
+          <button
+            class="login-button logout-button"
+            type="button"
+            (click)="logout()"
+            [title]="'Signed in as ' + (currentUser()?.fullName || currentUser()?.emailId || 'user')"
+          >
+            Log out
+          </button>
+        } @else {
+          <a class="login-button" routerLink="/login">Sign in</a>
+        }
 
         <button
           class="theme-toggle"
@@ -408,62 +419,173 @@
         }
 
         @if (currentView() === 'course' && activeCourse(); as course) {
-          <section class="cpp-course-page" aria-labelledby="cpp-course-title">
-            <a class="cpp-course-back" href="/" (click)="goHome($event)">← Back </a>
-            <p class="hero-eyebrow">{{ course.provider }} · DSA VIDEO COURSE</p>
-            <h1 id="cpp-course-title">{{ course.title }}</h1>
-            <p class="cpp-course-intro">{{ course.description }}</p>
-            <div class="cpp-course-details">
-              <span>
-                <strong>{{ course.videoIds.length }}</strong>
-                {{ course.videoIds.length === 1 ? 'video' : 'videos' }}
-              </span>
-              <span>{{ course.playlistId ? 'Continue through the playlist below' : 'Single video' }}</span>
-            </div>
-            <div class="cpp-playlist-player">
-              <youtube-video-player
-                [videoId]="course.videoIds[currentLesson() - 1]"
-                [title]="
-                  course.title +
-                  ' by ' +
-                  course.provider +
-                  ', video ' +
-                  currentLesson() +
-                  ' of ' +
-                  course.videoIds.length
-                "
-              />
-            </div>
-            @if (course.playlistId) {
-              <div class="cpp-course-active-lesson" aria-live="polite">
-                <span class="cpp-active-dot" aria-hidden="true"></span>
-                <span class="cpp-active-text"><strong>Now Playing:</strong> {{ currentLessonTitle() }}</span>
-              </div>
-              <nav class="cpp-course-player-controls" aria-label="Playlist video navigation">
-                <button
-                  type="button"
-                  (click)="previousLesson()"
-                  [disabled]="currentLesson() === 1"
-                >
-                  ← Previous
-                </button>
-                <span aria-live="polite">
-                  Video {{ currentLesson() }} of {{ course.videoIds.length }}
-                  @if (currentLesson() < course.videoIds.length) {
-                    <span> · Next: Video {{ currentLesson() + 1 }}</span>
-                  } @else {
-                    <span> · Final video</span>
-                  }
+          <section
+            class="cpp-course-page"
+            [class.ide-open]="isIdeVisible() && ideLayout() === 'side-by-side'"
+            [class.is-playing]="isVideoPlaying()"
+            aria-labelledby="cpp-course-title"
+          >
+            <div class="cpp-course-hero-block" [class.cinema-hidden]="isVideoPlaying()">
+              <a class="cpp-course-back" href="/" (click)="goHome($event)">← Back </a>
+              <p class="hero-eyebrow">{{ course.provider }} · DSA VIDEO COURSE</p>
+              <h1 id="cpp-course-title">{{ course.title }}</h1>
+              <p class="cpp-course-intro">{{ course.description }}</p>
+              <div class="cpp-course-details">
+                <span>
+                  <strong>{{ course.videoIds.length }}</strong>
+                  {{ course.videoIds.length === 1 ? 'video' : 'videos' }}
                 </span>
+                <span>{{ course.playlistId ? 'Progress auto-saves in your browser' : 'Single video' }}</span>
+                @if (course.playlistId) {
+                  <span class="cpp-watched-badge">
+                    <strong>{{ watchedLessonsCount() }}</strong> / {{ course.videoIds.length }} watched ({{ courseProgressPercent() }}%)
+                  </span>
+                }
+              </div>
+
+              @if (course.playlistId) {
+                <div class="cpp-course-progress-bar" aria-label="Course watch progress">
+                  <div class="cpp-progress-track">
+                    <span [style.width.%]="courseProgressPercent()"></span>
+                  </div>
+                </div>
+              }
+            </div>
+
+            @if (course.playlistId) {
+              <div class="cpp-course-toolbar">
+                <label class="cpp-lesson-picker" [class.cinema-hidden]="isVideoPlaying()">
+                  <span>Jump to video</span>
+                  <select
+                    class="cpp-lesson-select"
+                    [value]="currentLesson()"
+                    (change)="selectLessonFromDropdown($event)"
+                    aria-label="Select a video from the series"
+                  >
+                    @for (option of courseLessonOptions(); track option.number) {
+                      <option [value]="option.number" [selected]="option.number === currentLesson()">
+                        {{ option.watched ? '✓ ' : '' }}{{ option.label }}
+                      </option>
+                    }
+                  </select>
+                </label>
+
+                <div class="cpp-toolbar-actions">
+                  <button
+                    type="button"
+                    class="cpp-watch-toggle"
+                    [class.watched]="isCurrentLessonWatched()"
+                    [class.cinema-hidden]="isVideoPlaying()"
+                    (click)="toggleCurrentLessonWatched()"
+                  >
+                    {{ isCurrentLessonWatched() ? '✓ Watched' : 'Mark watched' }}
+                  </button>
+                  <button
+                    type="button"
+                    class="cpp-compiler-toggle-btn"
+                    [class.open]="isIdeVisible()"
+                    (click)="toggleIdeVisibility()"
+                  >
+                    {{ isIdeVisible() ? 'Close compiler' : 'Open compiler' }}
+                  </button>
+                  @if (watchedLessonsCount() > 0 || currentLesson() > 1) {
+                    <button
+                      type="button"
+                      class="cpp-reset-btn"
+                      [class.cinema-hidden]="isVideoPlaying()"
+                      (click)="resetCurrentCourseProgress()"
+                      title="Reset saved video progress for this course"
+                    >
+                      Reset
+                    </button>
+                  }
+                </div>
+              </div>
+            } @else {
+              <div class="cpp-toolbar-actions single-video-actions">
                 <button
                   type="button"
-                  (click)="nextLesson()"
-                  [disabled]="currentLesson() === course.videoIds.length"
+                  class="cpp-compiler-toggle-btn"
+                  [class.open]="isIdeVisible()"
+                  (click)="toggleIdeVisibility()"
                 >
-                  Next video →
+                  {{ isIdeVisible() ? 'Close compiler' : 'Open compiler' }}
                 </button>
-              </nav>
+              </div>
             }
+
+            <div
+              class="course-workspace"
+              [class.split]="isIdeVisible() && ideLayout() === 'side-by-side'"
+              [class.stacked]="isIdeVisible() && ideLayout() === 'stacked'"
+            >
+              <div class="course-video-pane">
+                <div class="cpp-playlist-player" [class.cinema-frame]="isVideoPlaying()">
+                  <youtube-video-player
+                    [videoId]="course.videoIds[currentLesson() - 1]"
+                    [title]="
+                      course.title +
+                      ' by ' +
+                      course.provider +
+                      ', video ' +
+                      currentLesson() +
+                      ' of ' +
+                      course.videoIds.length
+                    "
+                    [hasNext]="!!course.playlistId && currentLesson() < course.videoIds.length"
+                    (playbackStateChange)="onCoursePlaybackChange($event)"
+                    (nextRequested)="nextLesson()"
+                  />
+                </div>
+                @if (course.playlistId) {
+                  <div class="cpp-course-active-lesson" [class.cinema-hidden]="isVideoPlaying()" aria-live="polite">
+                    <span class="cpp-active-dot" aria-hidden="true"></span>
+                    <span class="cpp-active-text"><strong>Now Playing:</strong> {{ currentLessonTitle() }}</span>
+                  </div>
+                  <nav
+                    class="cpp-course-player-controls"
+                    [class.cinema-hidden]="isVideoPlaying()"
+                    aria-label="Playlist video navigation"
+                  >
+                    <button
+                      type="button"
+                      (click)="previousLesson()"
+                      [disabled]="currentLesson() === 1"
+                    >
+                      ← Previous
+                    </button>
+                    <span aria-live="polite">
+                      Video {{ currentLesson() }} of {{ course.videoIds.length }}
+                      @if (currentLesson() < course.videoIds.length) {
+                        <span> · Next: Video {{ currentLesson() + 1 }}</span>
+                      } @else {
+                        <span> · Final video</span>
+                      }
+                    </span>
+                    <button
+                      type="button"
+                      (click)="nextLesson()"
+                      [disabled]="currentLesson() === course.videoIds.length"
+                    >
+                      Next video →
+                    </button>
+                  </nav>
+                }
+              </div>
+
+              @if (isIdeVisible()) {
+                <div class="course-ide-pane">
+                  <dsa-online-compiler
+                    [defaultLanguage]="currentCourseId() ?? 'cpp'"
+                    [theme]="theme()"
+                    [layout]="ideLayout()"
+                    (layoutToggled)="toggleIdeLayout()"
+                    (closeRequested)="toggleIdeVisibility()"
+                  />
+                </div>
+              }
+            </div>
+
             @defer (on immediate) {
               <dsa-practice-questions [defaultLanguage]="currentCourseId() ?? 'cpp'" />
             } @placeholder {
