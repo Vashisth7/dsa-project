@@ -1,35 +1,10 @@
-# Pattern Prep — DSA Mastery Hub
-
-An interactive, pattern-centric Data Structures & Algorithms learning workstation built with **Angular 21** using standalone components and Angular Signals. Features 12 core DSA topics, 36 multi-tier worked examples (Easy, Medium, Hard) in C++17, TypeScript, and Python 3, 180 curated interview problems, an interactive Two Sum algorithm stepper, and a quick-reference DSA Pattern Cheat Sheet.
-
-## What's New & High-Impact
-
-1. **Interactive Algorithm Lab (Two Sum Real-Time Stepper)**:
-   - Live visual step-through of the Two Sum hash map pattern ($O(n)$ single pass vs $O(n^2)$ quadratic brute force).
-   - Real-time complement calculations (`target - nums[i] = complement`).
-   - Dynamic memory visualization of the array pointer and `unordered_map<int, int> seen` table.
-   - Quick presets (Default, Adjacent, Duplicates, Negatives) and custom array/target inputs.
-
-2. **Graduated Worked Examples by Difficulty (Easy · Medium · Hard)**:
-   - Every topic now includes 3 distinct worked examples categorized into **Easy**, **Medium**, and **Hard** tiers.
-   - Switch between **C++17**, **TypeScript (Angular)**, and **Python 3** implementations.
-   - Includes intuitive breakdowns, step-by-step explanations, and Big-O time/space complexity analysis.
-   - One-click **Copy Code** button with instant clipboard feedback.
-
-3. **Pristine C++ Code Generation & Clean Headers**:
-   - Replaced bloated static 18-header dumps with dynamic, problem-specific `#include` resolution (e.g. `<iostream>`, `<unordered_map>`, `<vector>`).
-   - Built a robust C++ code formatter that preserves `for (int i = 0; i < n; ++i)` header integrity, handles blocks and initializer lists, and formats 4-space indentation cleanly.
-
-4. **DSA Pattern Cheat Sheet Drawer**:
-   - Fast lookup for high-yield interview triggers: Hash Map, Two Pointers, Sliding Window, Monotonic Stack, Fast & Slow Pointers, Binary Search, BFS/DFS, and Dynamic Programming.
-
-5. **Difficulty Breakdown & Filter Chips**:
-   - Instant filtering by **All**, **Easy (60)**, **Medium (84)**, and **Hard (36)** problems.
-   - Tiered completion badges in the hero section.
-
-
-
-```bash
-npm run build
-npm test
-```
+PlacementPrep is an all-in-one placement preparation platform that combines DSA video courses, company-wise questions, aptitude, SQL, basic coding, CS core (OS, DBMS, CN, OOP), and quick quizzes in one place.
+It features a side-by-side video + live compiler workspace, letting learners watch C++, Java, or Python lessons and write, run, and test code immediately without leaving the page.
+Unlike YouTube-based learning, it offers a distraction-free mode that keeps users inside the platform, hides titles and clutter while a video plays, and shows them again on pause.
+It tracks full-series progress automatically in the browser (localStorage), with a dropdown selector to jump directly across 140+ videos, mark lessons watched, and resume where you left off.
+It includes multi-language practice solutions (C++, Java, and Python) with step-by-step explanations and visual memory walkthroughs so beginners actually understand how code works.
+Beyond DSA, it covers real campus placement needs — company-specific prep (TCS, Infosys, Wipro, EPAM, Zoho, Accenture, etc.), aptitude formulas, SQL interview queries, MCQs, and flashcards.
+Built-in study tools like readiness tracking, bookmarks, daily interview challenges, a Pomodoro focus timer, and dark/light themes help students stay consistent every day.
+User accounts run on a real full-stack architecture using Angular 21 for the frontend, ASP.NET Core 8 Web API for the backend, and SQL Server for persistent user storage.
+How it's different: most platforms force students to bounce between YouTube for lectures, LeetCode/GFG for questions, and separate websites for compiling code — this unifies all three into one seamless workspace.
+Why use it: it eliminates tab-switching and distractions, turns scattered prep material into one trackable roadmap, and helps students go from learning concepts to placement-ready faster.
