@@ -407,6 +407,93 @@ export const CS_CONCEPTS: CsConcept[] = [
     ],
     companies: ['tcs', 'wipro', 'hcl', 'techm', 'capgemini', 'mphasis'],
   },
+  {
+    id: 'os-bankers-algorithm',
+    subject: 'os',
+    title: 'Banker’s Algorithm & Resource Allocation Graph',
+    summary: 'Deadlock avoidance checks every resource request beforehand using Banker’s Algorithm to guarantee the system stays in a safe state.',
+    keyPoints: [
+      'Safe State: there exists at least one execution order (safe sequence) where every process can finish without deadlocking.',
+      'Key matrices: `Allocation` (currently held), `Max` (peak claim), `Available` (free instances), and `Need = Max − Allocation`.',
+      'Resource Allocation Graph (RAG): a cycle means deadlock ONLY for single-instance resources; for multi-instance resources, a cycle is necessary but not sufficient.',
+      'Four handling strategies: Prevention, Avoidance (Banker’s), Detection & Recovery, and Ignorance (Ostrich Algorithm — used by most desktop OSes).',
+    ],
+    table: {
+      title: 'Deadlock Handling Strategies',
+      headers: ['Strategy', 'Approach', 'Example / Trade-off'],
+      rows: [
+        ['Prevention', 'Break 1 of 4 Coffman conditions', 'Global lock ordering (low utilization)'],
+        ['Avoidance', 'Check safe state before granting', 'Banker’s Algorithm (needs Max upfront)'],
+        ['Detection & Recovery', 'Allow, detect cycle, abort/rollback', 'Periodic wait-for graph scan'],
+        ['Ignorance (Ostrich)', 'Pretend deadlocks rarely happen', 'Windows / Linux default for user apps'],
+      ],
+    },
+    interviewQA: [
+      {
+        q: 'What is the time complexity of Banker’s Algorithm safety check?',
+        a: 'O(m × n²), where n is the number of processes and m is the number of resource types.',
+      },
+    ],
+    companies: ['tcs', 'infosys', 'wipro', 'cognizant', 'epam', 'zoho', 'persistent'],
+  },
+  {
+    id: 'os-classic-sync-problems',
+    subject: 'os',
+    title: 'Classic Synchronization Problems & Monitors',
+    summary: 'Bounded Buffer, Readers-Writers, and Dining Philosophers model real-world concurrency bugs like race conditions, starvation, and deadlock.',
+    keyPoints: [
+      'Producer-Consumer (Bounded Buffer): uses 1 mutex + 2 counting semaphores (`empty = N`, `full = 0`) so producers wait when full and consumers wait when empty.',
+      'Readers-Writers: multiple readers can read concurrently, while writers need exclusive access — watch out for writer starvation.',
+      'Dining Philosophers: 5 philosophers sharing 5 forks; break circular wait (pick lower-numbered fork first, or limit 4 diners) to avoid deadlock.',
+      'Monitor: high-level language construct wrapping shared data, implicit lock, and condition variables (`wait` / `signal`).',
+      'Priority Inversion: a high-priority task gets blocked waiting on a lock held by a lower-priority task; solved via Priority Inheritance.',
+    ],
+    table: {
+      title: 'Synchronization Primitives',
+      headers: ['Primitive', 'Ownership?', 'Wait Behavior', 'Typical Use'],
+      rows: [
+        ['Mutex', 'Yes (locker unlocks)', 'Sleeps / yields CPU', 'Protecting shared state'],
+        ['Spinlock', 'Yes', 'Busy-waits in a loop', 'Very short kernel critical sections'],
+        ['Semaphore', 'No (any thread signals)', 'Sleeps on counter = 0', 'Pools & producer-consumer signaling'],
+        ['Monitor', 'Implicit compiler lock', 'Condition variable queues', 'Java `synchronized` / OOP safety'],
+      ],
+    },
+    interviewQA: [
+      {
+        q: 'In Producer-Consumer, why must `wait(empty)` come BEFORE `wait(mutex)`?',
+        a: 'If you lock the mutex first while the buffer is full, the producer sleeps holding the mutex and the consumer can never enter to free a slot — instant deadlock.',
+      },
+    ],
+    companies: ['epam', 'zoho', 'persistent', 'infosys', 'cognizant', 'ltimindtree', 'deloitte'],
+  },
+  {
+    id: 'os-cache-memory-hierarchy',
+    subject: 'os',
+    title: 'Memory Hierarchy, CPU Caching & Locality',
+    summary: 'OS and CPU hardware layer fast tiny caches above large slower RAM and disk to exploit Locality of Reference.',
+    keyPoints: [
+      'Speed order (fastest → slowest): CPU Registers → L1 → L2 → L3 Cache → RAM → SSD → HDD.',
+      'Temporal Locality: recently accessed data is likely to be accessed again soon (e.g., loop counters).',
+      'Spatial Locality: addresses near a recently accessed address will likely be accessed next (e.g., scanning an array row-by-row).',
+      'Write-Through updates cache and RAM together (safer, slower); Write-Back marks cache line dirty and writes to RAM on eviction (faster).',
+      'Working Set Model tracks the active pages a process needs right now to detect and prevent thrashing.',
+    ],
+    table: {
+      title: 'Cache Write Policies',
+      headers: ['Policy', 'When RAM Updates', 'Pros', 'Cons'],
+      rows: [
+        ['Write-Through', 'Immediately on every write', 'Simple & always consistent', 'Higher write latency'],
+        ['Write-Back', 'When cache line is evicted', 'Fast repeated writes', 'Needs dirty bit; complex recovery'],
+      ],
+    },
+    interviewQA: [
+      {
+        q: 'Why is summing a 2D array row-by-row faster than column-by-column in C/C++?',
+        a: 'C/C++ stores 2D arrays in row-major order, so row-by-row iteration hits contiguous memory and maximizes CPU cache spatial locality.',
+      },
+    ],
+    companies: ['epam', 'zoho', 'persistent', 'tcs', 'infosys', 'accenture', 'hcl'],
+  },
 
   // ================= DBMS (12) =================
   {
@@ -687,6 +774,81 @@ export const CS_CONCEPTS: CsConcept[] = [
       },
     ],
     companies: ['epam', 'deloitte', 'accenture', 'cognizant', 'persistent', 'zoho'],
+  },
+  {
+    id: 'dbms-functional-dependency',
+    subject: 'dbms',
+    title: 'Functional Dependencies, Closure & Keys',
+    summary: 'Functional dependencies (X → Y) mathematically capture column relationships and let you prove candidate keys and lossless decompositions.',
+    keyPoints: [
+      'X → Y means whenever two rows agree on X, they must agree on Y (trivial if Y ⊆ X).',
+      'Armstrong’s Axioms: Reflexivity (Y ⊆ X ⇒ X → Y), Augmentation (X → Y ⇒ XZ → YZ), Transitivity (X → Y, Y → Z ⇒ X → Z).',
+      'Attribute Closure (X+): compute all attributes functionally determined by X; if X+ contains every column, X is a Super Key.',
+      'Good decomposition goals: Lossless Join (no spurious tuples on JOIN) and Dependency Preservation (constraints checkable locally).',
+    ],
+    interviewQA: [
+      {
+        q: 'How do you find if a decomposition into R1 and R2 is lossless?',
+        a: 'The common attributes (R1 ∩ R2) must be a super key of either R1 or R2 (i.e., (R1 ∩ R2) → R1 or (R1 ∩ R2) → R2).',
+      },
+    ],
+    companies: ['tcs', 'infosys', 'wipro', 'cognizant', 'hcl', 'epam', 'zoho'],
+  },
+  {
+    id: 'dbms-recovery-wal',
+    subject: 'dbms',
+    title: 'Crash Recovery, WAL & Checkpoints',
+    summary: 'Databases survive sudden power cuts by logging changes sequentially before updating data pages and replaying logs on restart.',
+    keyPoints: [
+      'Write-Ahead Logging (WAL): log records MUST hit disk before the corresponding modified data pages are flushed.',
+      'UNDO rolls back uncommitted transactions (Atomicity); REDO reapplies committed transactions missing from disk (Durability).',
+      'Checkpoints periodically flush dirty pages and record active transactions so recovery does not scan from the beginning of time.',
+      'Shadow Paging keeps a separate shadow copy of page tables instead of mutating in place, avoiding traditional undo logs.',
+    ],
+    table: {
+      title: 'Recovery Actions on Crash',
+      headers: ['Transaction State at Crash', 'Recovery Action', 'Why'],
+      rows: [
+        ['Committed before crash', 'REDO', 'Guarantee Durability if pages weren’t flushed'],
+        ['Uncommitted at crash', 'UNDO', 'Guarantee Atomicity if dirty pages hit disk'],
+        ['Committed before checkpoint', 'Nothing', 'Already persisted safely to disk'],
+      ],
+    },
+    interviewQA: [
+      {
+        q: 'Why is WAL faster than updating B+ Tree data pages synchronously on every commit?',
+        a: 'WAL uses sequential append-only disk writes, whereas updating scattered B+ Tree pages causes slow random disk I/O.',
+      },
+    ],
+    companies: ['epam', 'zoho', 'persistent', 'deloitte', 'ltimindtree', 'infosys'],
+  },
+  {
+    id: 'dbms-sharding-replication',
+    subject: 'dbms',
+    title: 'Partitioning, Sharding & Replication',
+    summary: 'Scaling databases beyond one server relies on splitting data (partitioning/sharding) and copying it (replication) for throughput and fault tolerance.',
+    keyPoints: [
+      'Vertical Partitioning splits columns (e.g., move large profile blobs to a separate table); Horizontal Partitioning splits rows by key/range.',
+      'Sharding is horizontal partitioning across multiple database servers — pick a high-cardinality shard key to avoid hotspots.',
+      'Primary-Replica Replication: writes go to Primary, reads scale across Read Replicas (async replication can cause brief replication lag).',
+      'Connection Pooling reuses open DB connections instead of paying TCP + auth setup per request.',
+    ],
+    table: {
+      title: 'Scaling Techniques Compared',
+      headers: ['Technique', 'Main Goal', 'Trade-off'],
+      rows: [
+        ['Read Replicas', 'Scale heavy SELECT traffic', 'Eventual consistency / replication lag'],
+        ['Sharding', 'Scale writes & storage horizontally', 'Hard cross-shard JOINs & transactions'],
+        ['Vertical Partitioning', 'Keep hot rows compact in RAM', 'Needs extra JOIN for split columns'],
+      ],
+    },
+    interviewQA: [
+      {
+        q: 'What happens if a user updates their profile and immediately refreshes against a read replica?',
+        a: 'Due to async replication lag they might see stale data; read-your-own-writes routes recent writers briefly to the Primary.',
+      },
+    ],
+    companies: ['epam', 'deloitte', 'accenture', 'cognizant', 'persistent', 'zoho', 'ltimindtree'],
   },
 
   // ================= NETWORKS (12) =================
@@ -1047,6 +1209,84 @@ export const CS_CONCEPTS: CsConcept[] = [
     ],
     companies: ['epam', 'zoho', 'persistent', 'infosys', 'cognizant'],
   },
+  {
+    id: 'net-http-evolution',
+    subject: 'networks',
+    title: 'HTTP/1.1 vs HTTP/2 vs HTTP/3 (QUIC)',
+    summary: 'Each generation of HTTP cut latency by eliminating redundant handshakes, compressing headers, and fixing head-of-line blocking.',
+    keyPoints: [
+      'HTTP/1.1: text-based, persistent connections (keep-alive), but suffers from HTTP Head-of-Line (HOL) blocking — browsers open ~6 TCP connections.',
+      'HTTP/2: binary framing, HPACK header compression, and multiplexing many requests over 1 TCP connection (still suffers TCP-level HOL blocking on packet loss).',
+      'HTTP/3: runs over QUIC (UDP-based) with built-in TLS 1.3, independent streams (no TCP HOL blocking), and fast 0-RTT/1-RTT handshakes.',
+    ],
+    table: {
+      title: 'HTTP Versions at a Glance',
+      headers: ['Feature', 'HTTP/1.1', 'HTTP/2', 'HTTP/3'],
+      rows: [
+        ['Transport', 'TCP', 'TCP', 'QUIC (over UDP)'],
+        ['Format', 'Plain text', 'Binary frames', 'Binary frames'],
+        ['Multiplexing', 'No (pipelining brittle)', 'Yes (1 TCP conn)', 'Yes (independent streams)'],
+        ['HOL Blocking', 'Application + TCP', 'TCP only', 'Eliminated'],
+      ],
+    },
+    interviewQA: [
+      {
+        q: 'Why does HTTP/3 switch from TCP to UDP?',
+        a: 'TCP forces in-order delivery across all multiplexed streams, so one lost packet stalls everything; QUIC over UDP isolates streams cleanly.',
+      },
+    ],
+    companies: ['epam', 'zoho', 'deloitte', 'accenture', 'cognizant', 'persistent'],
+  },
+  {
+    id: 'net-websockets-polling',
+    subject: 'networks',
+    title: 'WebSockets, Polling, SSE & Webhooks',
+    summary: 'Standard HTTP is client-initiated request-response; real-time apps like chat, notifications, and live scores use specialized delivery patterns.',
+    keyPoints: [
+      'Short Polling: client asks server every N seconds (simple, wastes bandwidth on empty responses).',
+      'Long Polling: server holds the request open until new data arrives or it times out.',
+      'SSE (Server-Sent Events): one-way server → browser stream over standard HTTP (great for live feeds & AI token streaming).',
+      'WebSockets (`ws://` / `wss://`): full-duplex two-way persistent connection upgraded via HTTP `101 Switching Protocols`.',
+      'Webhooks: server-to-server HTTP POST callbacks triggered by events (e.g., Stripe payment confirmation).',
+    ],
+    table: {
+      title: 'Real-Time Web Patterns',
+      headers: ['Pattern', 'Direction', 'Best For'],
+      rows: [
+        ['Short / Long Polling', 'Client pulls', 'Simple low-frequency checks'],
+        ['SSE', 'Server → Client (1-way)', 'Dashboards, stock tickers, LLM streaming'],
+        ['WebSocket', 'Bidirectional (full-duplex)', 'Chat apps, multiplayer games, whiteboards'],
+        ['Webhook', 'Server → Server callback', 'Payment events, CI/CD triggers'],
+      ],
+    },
+    interviewQA: [
+      {
+        q: 'When would you choose SSE over WebSockets?',
+        a: 'When updates only flow server → client; SSE runs over plain HTTP with built-in browser reconnection and works easily through proxies.',
+      },
+    ],
+    companies: ['epam', 'zoho', 'persistent', 'deloitte', 'ltimindtree', 'infosys', 'accenture'],
+  },
+  {
+    id: 'net-error-routing-protocols',
+    subject: 'networks',
+    title: 'Error Detection (CRC) & Routing Protocols',
+    summary: 'Links catch bit flips with checksums/CRC, while routers share topology knowledge using RIP, OSPF, and BGP.',
+    keyPoints: [
+      'Error Detection: Parity bit (odd/even count), Internet Checksum (used in TCP/IP), and CRC (polynomial division, catches burst errors at Data Link layer).',
+      'Error Correction: Hamming Code detects and corrects single-bit errors using redundant parity bits.',
+      'Distance Vector (RIP): Bellman-Ford algorithm, shares routing table with neighbors using hop count metric (max 15 hops).',
+      'Link State (OSPF): Dijkstra’s algorithm, floods link costs so every router builds the full shortest-path map.',
+      'Path Vector (BGP): routes packets across Autonomous Systems (AS) powering the global Internet.',
+    ],
+    interviewQA: [
+      {
+        q: 'RIP vs OSPF algorithm and metric?',
+        a: 'RIP uses Bellman-Ford with hop count; OSPF uses Dijkstra’s shortest-path algorithm with link cost (bandwidth).',
+      },
+    ],
+    companies: ['tcs', 'wipro', 'hcl', 'techm', 'infosys', 'cognizant', 'epam'],
+  },
 
   // ================= OOP (4) =================
   {
@@ -1318,6 +1558,108 @@ class Circle extends Shape {              // Inheritance
       },
     ],
     companies: ['tcs', 'infosys', 'wipro', 'accenture', 'cognizant', 'capgemini', 'hcl', 'techm', 'epam', 'hexaware', 'mphasis'],
+  },
+  {
+    id: 'oop-static-dynamic-binding',
+    subject: 'oop',
+    title: 'Static vs Dynamic Binding, vtable & Object Slicing',
+    summary: 'Understanding how method calls resolve at compile time vs runtime explains virtual functions, virtual destructors, and object slicing.',
+    keyPoints: [
+      'Static (Early) Binding: resolved at compile time (overloading, private/static/final methods, non-virtual calls).',
+      'Dynamic (Late) Binding: resolved at runtime based on the actual object type (overriding / virtual dispatch).',
+      'C++ implements dynamic dispatch using a per-class `vtable` (array of virtual function pointers) and a hidden `vptr` inside each object.',
+      'Virtual Destructor: always declare base class destructors `virtual` in C++ so `delete basePtr` runs the derived destructor too.',
+      'Object Slicing: assigning a derived object by value to a base variable chops off derived fields and polymorphic behavior — pass by reference/pointer instead.',
+    ],
+    table: {
+      title: 'Static vs Dynamic Binding',
+      headers: ['Aspect', 'Static Binding', 'Dynamic Binding'],
+      rows: [
+        ['Resolved When', 'Compile time', 'Runtime'],
+        ['Speed', 'Slightly faster (inlinable)', 'Tiny vtable/dispatch overhead'],
+        ['Typical Examples', 'Overloading, static/private', 'Overriding, C++ virtual methods'],
+      ],
+    },
+    interviewQA: [
+      {
+        q: 'Can a constructor be virtual in C++?',
+        a: 'No — the `vptr` is only initialized while the constructor runs, so dynamic dispatch cannot pick a constructor before the object exists.',
+      },
+    ],
+    companies: ['epam', 'zoho', 'persistent', 'tcs', 'infosys', 'accenture', 'cognizant', 'hcl'],
+  },
+  {
+    id: 'oop-coupling-cohesion',
+    subject: 'oop',
+    title: 'Coupling vs Cohesion & Clean Design (DRY, KISS, YAGNI)',
+    summary: 'Great OOP architectures aim for High Cohesion (focused modules) and Low Coupling (minimal inter-module dependencies).',
+    keyPoints: [
+      'Cohesion: how closely related the responsibilities inside a single class/module are — aim for HIGH cohesion.',
+      'Coupling: how strongly one class depends on the internal details of another — aim for LOW coupling.',
+      'Dependency Injection (DI): pass dependencies (e.g., `EmailService`) via constructor instead of calling `new` inside — makes unit testing easy.',
+      'DRY (Don’t Repeat Yourself), KISS (Keep It Simple), YAGNI (You Aren’t Gonna Need It) prevent bloated abstractions.',
+    ],
+    table: {
+      title: 'Coupling vs Cohesion',
+      headers: ['Metric', 'Goal', 'Bad Sign'],
+      rows: [
+        ['Cohesion', 'High (one clear job)', 'God class doing DB + UI + email + auth'],
+        ['Coupling', 'Low (depend on interfaces)', 'Editing 1 class breaks 10 unrelated classes'],
+      ],
+    },
+    interviewQA: [
+      {
+        q: 'How does Dependency Injection reduce coupling?',
+        a: 'A class accepts an interface/abstraction from outside, so real implementations and test mocks can be swapped without modifying the class.',
+      },
+    ],
+    companies: ['epam', 'deloitte', 'accenture', 'ltimindtree', 'infosys', 'cognizant', 'zoho', 'persistent'],
+  },
+  {
+    id: 'oop-design-patterns',
+    subject: 'oop',
+    title: 'Core Design Patterns (Singleton, Factory, Strategy, Observer)',
+    summary: 'Design patterns are proven, reusable OOP blueprints grouped into Creational, Structural, and Behavioral categories.',
+    keyPoints: [
+      'Creational (how objects are built): Singleton (one instance), Factory (hide creation logic), Builder (step-by-step complex objects).',
+      'Structural (how objects connect): Adapter (bridge incompatible interfaces), Decorator (add behavior dynamically via wrapping).',
+      'Behavioral (how objects collaborate): Strategy (swap algorithms at runtime), Observer (notify subscribers on state change).',
+    ],
+    codeSnippet: {
+      label: 'Thread-Safe Singleton (Java)',
+      code: `public class AppConfig {
+    private static volatile AppConfig instance;
+    private AppConfig() {}                  // private constructor
+
+    public static AppConfig getInstance() {
+        if (instance == null) {
+            synchronized (AppConfig.class) {
+                if (instance == null) instance = new AppConfig();
+            }
+        }
+        return instance;
+    }
+}`,
+    },
+    table: {
+      title: 'Must-Know GoF Patterns',
+      headers: ['Pattern', 'Category', 'Real-World Example'],
+      rows: [
+        ['Singleton', 'Creational', 'Logger, DB connection pool, Config'],
+        ['Factory Method', 'Creational', 'Payment/Notification creator'],
+        ['Adapter', 'Structural', 'Legacy API wrapper / USB-C adapter'],
+        ['Decorator', 'Structural', 'Java BufferedInputStream / middleware'],
+        ['Observer', 'Behavioral', 'Event listeners, React state, Pub/Sub'],
+        ['Strategy', 'Behavioral', 'Switchable sort / payment methods'],
+      ],
+    },
+    interviewQA: [
+      {
+        q: 'Strategy vs Factory pattern?',
+        a: 'Factory decides WHICH object to create; Strategy swaps HOW an operation executes at runtime.',
+      },
+    ],
+    companies: ['epam', 'zoho', 'persistent', 'deloitte', 'accenture', 'ltimindtree', 'infosys', 'cognizant'],
   },
 ];
 
@@ -1800,5 +2142,269 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
     options: ['Yes always', 'Only in Python', 'No — static methods have no object instance', 'Only in constructors'],
     answerIndex: 2,
     explanation: '`this` points to the current object, which does not exist inside a class-level static method.',
+  },
+
+  // Extra SQL, OS, DBMS, Networks & OOP MCQs (56 → 80)
+  {
+    id: 'q-sql-10',
+    subject: 'sql',
+    question: 'Which SQL set operator combines results from two SELECT queries and removes duplicate rows?',
+    options: ['UNION ALL', 'UNION', 'INTERSECT ALL', 'CROSS JOIN'],
+    answerIndex: 1,
+    explanation: 'UNION merges result sets and removes duplicate rows, whereas UNION ALL retains all duplicates.',
+  },
+  {
+    id: 'q-sql-11',
+    subject: 'sql',
+    question: 'Which JOIN returns ALL rows from the left table and fills unmatched right-table columns with NULL?',
+    options: ['INNER JOIN', 'RIGHT JOIN', 'LEFT JOIN', 'CROSS JOIN'],
+    answerIndex: 2,
+    explanation: 'LEFT JOIN (LEFT OUTER JOIN) preserves every row from the left table even when no matching row exists in the right table.',
+  },
+  {
+    id: 'q-sql-12',
+    subject: 'sql',
+    question: 'What is a key advantage of a CTE (`WITH`) over a simple inline subquery?',
+    options: [
+      'A CTE can be referenced multiple times and supports recursion',
+      'A subquery is always faster than a CTE',
+      'CTEs cannot use JOINs or aggregations',
+      'Subqueries can modify table schemas directly',
+    ],
+    answerIndex: 0,
+    explanation: 'Common Table Expressions improve readability, allow reuse within the same query, and support recursive queries.',
+  },
+  {
+    id: 'q-sql-13',
+    subject: 'sql',
+    question: 'What does `LAG(salary, 1) OVER (ORDER BY month)` return inside a window query?',
+    options: [
+      'The next row’s salary',
+      'The previous row’s salary',
+      'The running average salary',
+      'The highest salary in the table',
+    ],
+    answerIndex: 1,
+    explanation: 'LAG() looks backward at a previous row in the ordered partition, whereas LEAD() looks forward.',
+  },
+  {
+    id: 'q-os-14',
+    subject: 'os',
+    question: 'In Banker’s Algorithm, how is the `Need` matrix computed for each process?',
+    options: ['Allocation − Max', 'Max − Allocation', 'Available + Allocation', 'Max + Available'],
+    answerIndex: 1,
+    explanation: 'Need[i][j] = Max[i][j] − Allocation[i][j] represents how many more instances process i may still request.',
+  },
+  {
+    id: 'q-os-15',
+    subject: 'os',
+    question: 'In the Producer-Consumer problem using semaphores, what stops a producer from writing into a full buffer?',
+    options: [
+      'The `full` semaphore initialized to N',
+      'The `empty` semaphore initialized to N (buffer size)',
+      'A binary mutex initialized to 0',
+      'Round Robin time quantum',
+    ],
+    answerIndex: 1,
+    explanation: 'The `empty` counting semaphore tracks free slots starting at N; producers call wait(empty) and block when it reaches 0.',
+  },
+  {
+    id: 'q-os-16',
+    subject: 'os',
+    question: 'What is the fundamental difference between a Mutex and a Binary Semaphore?',
+    options: [
+      'Only a mutex enforces ownership — only the locking thread may unlock it',
+      'A mutex works across separate computers over TCP',
+      'A binary semaphore allows 10 threads into the critical section',
+      'A mutex cannot block waiting threads',
+    ],
+    answerIndex: 0,
+    explanation: 'A mutex enforces lock ownership (unlock must come from the locking thread), whereas any thread can signal a semaphore.',
+  },
+  {
+    id: 'q-os-17',
+    subject: 'os',
+    question: 'Which locality principle states that after accessing a memory address, nearby addresses will likely be accessed soon?',
+    options: ['Temporal Locality', 'Spatial Locality', 'Mutual Exclusion', 'Virtual Fragmentation'],
+    answerIndex: 1,
+    explanation: 'Spatial locality deals with neighboring memory addresses (e.g., arrays); temporal locality deals with reusing the same address.',
+  },
+  {
+    id: 'q-os-18',
+    subject: 'os',
+    question: 'What occurs during Priority Inversion in an OS scheduler?',
+    options: [
+      'A low-priority process is permanently starved',
+      'A high-priority task is indirectly blocked waiting on a lock held by a lower-priority task',
+      'All processes receive equal Round Robin quantums',
+      'CPU clock speed drops automatically',
+    ],
+    answerIndex: 1,
+    explanation: 'Priority inversion occurs when a high-priority task waits for a resource held by a lower-priority task preempted by a medium-priority task.',
+  },
+  {
+    id: 'q-dbms-11',
+    subject: 'dbms',
+    question: 'What does Write-Ahead Logging (WAL) require before flushing modified data pages to disk?',
+    options: [
+      'Drop all secondary indexes',
+      'Write and flush the corresponding log record to stable storage first',
+      'Switch to READ UNCOMMITTED mode',
+      'Run a full table backup',
+    ],
+    answerIndex: 1,
+    explanation: 'WAL ensures log records reach disk before dirty data pages so crash recovery can reliably REDO or UNDO changes.',
+  },
+  {
+    id: 'q-dbms-12',
+    subject: 'dbms',
+    question: 'Which Armstrong’s axiom states that if `X → Y` and `Y → Z`, then `X → Z`?',
+    options: ['Reflexivity', 'Augmentation', 'Transitivity', 'Decomposition'],
+    answerIndex: 2,
+    explanation: 'Transitivity chains functional dependencies so X → Y and Y → Z implies X → Z.',
+  },
+  {
+    id: 'q-dbms-13',
+    subject: 'dbms',
+    question: 'How does horizontal partitioning (sharding) differ from vertical partitioning?',
+    options: [
+      'Sharding splits rows across nodes; vertical partitioning splits columns into separate tables',
+      'Sharding splits columns; vertical partitioning splits rows',
+      'Sharding only works in SQLite',
+      'Vertical partitioning requires NoSQL databases',
+    ],
+    answerIndex: 0,
+    explanation: 'Sharding distributes distinct rows across multiple servers, while vertical partitioning separates groups of columns.',
+  },
+  {
+    id: 'q-dbms-14',
+    subject: 'dbms',
+    question: 'What is the default transaction isolation level in PostgreSQL?',
+    options: ['READ UNCOMMITTED', 'READ COMMITTED', 'REPEATABLE READ', 'SERIALIZABLE'],
+    answerIndex: 1,
+    explanation: 'PostgreSQL defaults to READ COMMITTED, whereas MySQL InnoDB defaults to REPEATABLE READ.',
+  },
+  {
+    id: 'q-dbms-15',
+    subject: 'dbms',
+    question: 'In Two-Phase Locking (2PL), what is allowed during the Shrinking Phase?',
+    options: [
+      'The transaction may only release locks and cannot acquire new ones',
+      'The transaction acquires shared locks and upgrades them to exclusive',
+      'The transaction rolls back all uncommitted writes',
+      'The DBMS compacts table rows on disk',
+    ],
+    answerIndex: 0,
+    explanation: '2PL separates lock acquisition (Growing phase) from lock release (Shrinking phase) to guarantee serializability.',
+  },
+  {
+    id: 'q-net-15',
+    subject: 'networks',
+    question: 'Which transport protocol does HTTP/3 (QUIC) run on top of?',
+    options: ['TCP', 'UDP', 'ICMP', 'ARP'],
+    answerIndex: 1,
+    explanation: 'HTTP/3 uses QUIC built on UDP to remove TCP head-of-line blocking and speed up handshakes.',
+  },
+  {
+    id: 'q-net-16',
+    subject: 'networks',
+    question: 'Which HTTP status code does a server return when upgrading a connection to WebSocket?',
+    options: ['101 Switching Protocols', '200 OK', '301 Moved Permanently', '426 Bad Gateway'],
+    answerIndex: 0,
+    explanation: 'A WebSocket connection begins with an HTTP handshake and upgrades using 101 Switching Protocols.',
+  },
+  {
+    id: 'q-net-17',
+    subject: 'networks',
+    question: 'Why does HTTPS use asymmetric encryption in the TLS handshake and symmetric encryption afterward?',
+    options: [
+      'Symmetric encryption is much faster for bulk data, while asymmetric solves secure key exchange',
+      'Asymmetric encryption cannot encrypt text',
+      'AES only works on port 80',
+      'TLS forbids certificates with AES',
+    ],
+    answerIndex: 0,
+    explanation: 'Asymmetric crypto verifies the server and exchanges a session key, then fast symmetric AES encrypts the bulk traffic.',
+  },
+  {
+    id: 'q-net-18',
+    subject: 'networks',
+    question: 'Which routing algorithm does OSPF use to compute shortest paths?',
+    options: ['Bellman-Ford (Distance Vector)', 'Dijkstra’s Algorithm (Link State)', 'Round Robin', 'Binary Search'],
+    answerIndex: 1,
+    explanation: 'OSPF is a Link-State protocol that builds a topology graph and runs Dijkstra’s shortest-path algorithm; RIP uses Bellman-Ford.',
+  },
+  {
+    id: 'q-net-19',
+    subject: 'networks',
+    question: 'What is the 4-step message sequence used by DHCP to lease an IP address dynamically?',
+    options: [
+      'SYN → SYN-ACK → ACK → FIN',
+      'Discover → Offer → Request → Acknowledge (DORA)',
+      'GET → POST → PUT → DELETE',
+      'Root → TLD → Authoritative → Cache',
+    ],
+    answerIndex: 1,
+    explanation: 'DHCP assigns IP settings automatically using the DORA sequence: Discover, Offer, Request, Acknowledge.',
+  },
+  {
+    id: 'q-oop-11',
+    subject: 'oop',
+    question: 'In C++, how is dynamic dispatch for `virtual` functions typically implemented under the hood?',
+    options: [
+      'Using a vtable (virtual function table) and a hidden vptr per object',
+      'By recompiling the class on every method call',
+      'By storing methods on the CPU stack frame',
+      'Using copy constructors automatically',
+    ],
+    answerIndex: 0,
+    explanation: 'Each polymorphic class has a vtable of function pointers, and each instance carries a vptr pointing to its class’s vtable.',
+  },
+  {
+    id: 'q-oop-12',
+    subject: 'oop',
+    question: 'Why should a C++ base class declare a `virtual` destructor when deleted via a base pointer?',
+    options: [
+      'To allow multiple inheritance',
+      'To ensure the derived class destructor runs and prevents resource/memory leaks',
+      'To make the class immutable',
+      'To bypass access modifiers',
+    ],
+    answerIndex: 1,
+    explanation: 'Without a virtual destructor, `delete basePtr` invokes only the base destructor, leaking derived resources.',
+  },
+  {
+    id: 'q-oop-13',
+    subject: 'oop',
+    question: 'Which design balance is best for maintainable OOP systems?',
+    options: [
+      'High coupling and low cohesion',
+      'Low coupling and high cohesion',
+      'High coupling and high cohesion',
+      'Low coupling and low cohesion',
+    ],
+    answerIndex: 1,
+    explanation: 'High cohesion keeps each module focused on one clear job, while low coupling minimizes dependencies across modules.',
+  },
+  {
+    id: 'q-oop-14',
+    subject: 'oop',
+    question: 'Which design pattern notifies all dependent subscribers automatically whenever a subject’s state changes?',
+    options: ['Factory Method', 'Singleton', 'Observer', 'Adapter'],
+    answerIndex: 2,
+    explanation: 'The Observer pattern models a one-to-many pub/sub relationship so dependents react automatically to state updates.',
+  },
+  {
+    id: 'q-oop-15',
+    subject: 'oop',
+    question: 'What is "object slicing" in C++?',
+    options: [
+      'Splitting a large class across two header files',
+      'Assigning a derived object to a base object by value, losing derived members and overridden behavior',
+      'Deleting half of an array on the Heap',
+      'Converting a public field to private',
+    ],
+    answerIndex: 1,
+    explanation: 'Copying a derived object into a base-type value chops off derived attributes and vptr; use pointers or references instead.',
   },
 ];

@@ -191,6 +191,17 @@
                   <div class="pq-solution-panel" [id]="'pq-sol-' + q.id">
                     <p class="pq-explanation">{{ q.explanation }}</p>
 
+                    <div class="pq-io-box" aria-label="Sample input and output">
+                      <div class="pq-io-row">
+                        <span class="pq-io-label input">Input:</span>
+                        <code class="pq-io-value">{{ q.sampleInput }}</code>
+                      </div>
+                      <div class="pq-io-row">
+                        <span class="pq-io-label output">Output:</span>
+                        <code class="pq-io-value">{{ q.sampleOutput }}</code>
+                      </div>
+                    </div>
+
                     <div class="pq-complexity-row">
                       <span class="pq-complexity-pill time">
                         <span class="pq-pill-label">Time</span>

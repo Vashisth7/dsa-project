@@ -432,18 +432,18 @@
               <p class="cpp-course-intro">{{ course.description }}</p>
               <div class="cpp-course-details">
                 <span>
-                  <strong>{{ course.videoIds.length }}</strong>
-                  {{ course.videoIds.length === 1 ? 'video' : 'videos' }}
+                  <strong>{{ activeVideoCount() }}</strong>
+                  {{ activeVideoCount() === 1 ? 'video' : 'videos' }}
                 </span>
-                <span>{{ course.playlistId ? 'Progress auto-saves in your browser' : 'Single video' }}</span>
-                @if (course.playlistId) {
+                <span>{{ hasPlaylistNavigation() ? 'Progress auto-saves in your browser' : 'Single video' }}</span>
+                @if (hasPlaylistNavigation()) {
                   <span class="cpp-watched-badge">
-                    <strong>{{ watchedLessonsCount() }}</strong> / {{ course.videoIds.length }} watched ({{ courseProgressPercent() }}%)
+                    <strong>{{ watchedLessonsCount() }}</strong> / {{ activeVideoCount() }} watched ({{ courseProgressPercent() }}%)
                   </span>
                 }
               </div>
 
-              @if (course.playlistId) {
+              @if (hasPlaylistNavigation()) {
                 <div class="cpp-course-progress-bar" aria-label="Course watch progress">
                   <div class="cpp-progress-track">
                     <span [style.width.%]="courseProgressPercent()"></span>
@@ -452,7 +452,71 @@
               }
             </div>
 
-            @if (course.playlistId) {
+            <!-- Series & One-Shot Selector -->
+            @if (activeCourseSeries().length > 1) {
+              <section
+                class="course-series-selector"
+                [class.cinema-hidden]="isVideoPlaying()"
+                aria-label="Choose a DSA playlist or one-shot series"
+              >
+                <div class="course-series-head">
+                  <div>
+                    <span class="course-series-kicker">SWITCH INSTRUCTOR · {{ activeCourseSeries().length }} OPTIONS</span>
+                    <h2>Choose a Playlist or One-Shot Video</h2>
+                  </div>
+                  <div class="course-series-filters" role="group" aria-label="Filter series type">
+                    <button
+                      type="button"
+                      [class.active]="seriesTypeFilter() === 'all'"
+                      (click)="setSeriesTypeFilter('all')"
+                    >
+                      All ({{ activeCourseSeries().length }})
+                    </button>
+                    <button
+                      type="button"
+                      [class.active]="seriesTypeFilter() === 'playlist'"
+                      (click)="setSeriesTypeFilter('playlist')"
+                    >
+                      Playlists
+                    </button>
+                    <button
+                      type="button"
+                      [class.active]="seriesTypeFilter() === 'oneshot'"
+                      (click)="setSeriesTypeFilter('oneshot')"
+                    >
+                      One-Shot
+                    </button>
+                  </div>
+                </div>
+
+                <div class="course-series-grid" role="tablist" aria-label="Available DSA series">
+                  @for (series of filteredCourseSeries(); track series.id) {
+                    <button
+                      type="button"
+                      role="tab"
+                      class="course-series-card"
+                      [class.active]="activeSeries()?.id === series.id"
+                      [attr.aria-selected]="activeSeries()?.id === series.id"
+                      (click)="selectSeries(series.id)"
+                    >
+                      <span class="series-card-top">
+                        <span class="series-type-badge" [class.oneshot]="series.type === 'oneshot'">
+                          {{ series.type === 'oneshot' ? 'ONE-SHOT' : 'PLAYLIST' }}
+                        </span>
+                        @if (activeSeries()?.id === series.id) {
+                          <span class="series-active-pill">Playing</span>
+                        }
+                      </span>
+                      <strong class="series-card-title">{{ series.title }}</strong>
+                      <span class="series-card-instructor">{{ series.instructor }}</span>
+                      <span class="series-card-meta">{{ series.meta }}</span>
+                    </button>
+                  }
+                </div>
+              </section>
+            }
+
+            @if (hasPlaylistNavigation()) {
               <div class="cpp-course-toolbar">
                 <label class="cpp-lesson-picker" [class.cinema-hidden]="isVideoPlaying()">
                   <span>Jump to video</span>
@@ -503,6 +567,16 @@
               </div>
             } @else {
               <div class="cpp-toolbar-actions single-video-actions">
+                @if (activeSeries(); as series) {
+                  <a
+                    class="cpp-watch-toggle"
+                    [href]="series.youtubeUrl"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Open on YouTube ↗
+                  </a>
+                }
                 <button
                   type="button"
                   class="cpp-compiler-toggle-btn"
@@ -522,22 +596,22 @@
               <div class="course-video-pane">
                 <div class="cpp-playlist-player" [class.cinema-frame]="isVideoPlaying()">
                   <youtube-video-player
-                    [videoId]="course.videoIds[currentLesson() - 1]"
+                    [videoId]="activeVideoId()"
+                    [playlistId]="activeVideoId() ? '' : (activeSeries()?.playlistId ?? '')"
                     [title]="
-                      course.title +
-                      ' by ' +
-                      course.provider +
-                      ', video ' +
-                      currentLesson() +
-                      ' of ' +
-                      course.videoIds.length
+                      (activeSeries()?.title ?? course.title) +
+                      ' — ' +
+                      currentLessonTitle() +
+                      (hasPlaylistNavigation()
+                        ? ' (video ' + currentLesson() + ' of ' + activeVideoCount() + ')'
+                        : '')
                     "
-                    [hasNext]="!!course.playlistId && currentLesson() < course.videoIds.length"
+                    [hasNext]="hasPlaylistNavigation() && currentLesson() < activeVideoCount()"
                     (playbackStateChange)="onCoursePlaybackChange($event)"
                     (nextRequested)="nextLesson()"
                   />
                 </div>
-                @if (course.playlistId) {
+                @if (hasPlaylistNavigation()) {
                   <div class="cpp-course-active-lesson" [class.cinema-hidden]="isVideoPlaying()" aria-live="polite">
                     <span class="cpp-active-dot" aria-hidden="true"></span>
                     <span class="cpp-active-text"><strong>Now Playing:</strong> {{ currentLessonTitle() }}</span>
@@ -555,8 +629,8 @@
                       ← Previous
                     </button>
                     <span aria-live="polite">
-                      Video {{ currentLesson() }} of {{ course.videoIds.length }}
-                      @if (currentLesson() < course.videoIds.length) {
+                      Video {{ currentLesson() }} of {{ activeVideoCount() }}
+                      @if (currentLesson() < activeVideoCount()) {
                         <span> · Next: Video {{ currentLesson() + 1 }}</span>
                       } @else {
                         <span> · Final video</span>
@@ -565,11 +639,18 @@
                     <button
                       type="button"
                       (click)="nextLesson()"
-                      [disabled]="currentLesson() === course.videoIds.length"
+                      [disabled]="currentLesson() === activeVideoCount()"
                     >
                       Next video →
                     </button>
                   </nav>
+                } @else if (activeSeries(); as series) {
+                  <div class="cpp-course-active-lesson" [class.cinema-hidden]="isVideoPlaying()" aria-live="polite">
+                    <span class="cpp-active-dot" aria-hidden="true"></span>
+                    <span class="cpp-active-text">
+                      <strong>Now Playing:</strong> {{ series.title }} · {{ series.instructor }}
+                    </span>
+                  </div>
                 }
               </div>
 

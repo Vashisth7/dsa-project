@@ -945,4 +945,707 @@ ORDER BY sale_month;`,
     ],
     companies: ['epam', 'deloitte', 'accenture', 'infosys', 'cognizant', 'ltimindtree'],
   },
+  {
+    id: 'sql-lead-lag-mom-growth',
+    title: 'LEAD() & LAG() (Month-over-Month Growth)',
+    category: 'Queries & Ranking',
+    difficulty: 'Medium',
+    question: 'Compare each month’s revenue with the previous month’s revenue and calculate the month-over-month (MoM) growth percentage.',
+    shortAnswer: 'LAG() reads a value from a previous row and LEAD() reads from a following row within the same ordered window — no self-join needed.',
+    sql: `-- Compare current month revenue against the previous month using LAG()
+WITH MonthlyRevenue AS (
+    SELECT sale_month,
+           SUM(amount) AS revenue
+    FROM Orders
+    GROUP BY sale_month
+)
+SELECT sale_month,
+       revenue,
+       LAG(revenue, 1) OVER (ORDER BY sale_month) AS prev_month_revenue,
+       LEAD(revenue, 1) OVER (ORDER BY sale_month) AS next_month_revenue,
+       ROUND(
+           (revenue - LAG(revenue, 1) OVER (ORDER BY sale_month)) * 100.0
+           / NULLIF(LAG(revenue, 1) OVER (ORDER BY sale_month), 0),
+           2
+       ) AS mom_growth_pct
+FROM MonthlyRevenue
+ORDER BY sale_month;`,
+    tables: [
+      {
+        title: 'Sample Output',
+        headers: ['sale_month', 'revenue', 'prev_month_revenue', 'mom_growth_pct'],
+        rows: [
+          ['2026-01', '100000', 'NULL', 'NULL'],
+          ['2026-02', '120000', '100000', '20.00'],
+          ['2026-03', '108000', '120000', '-10.00'],
+        ],
+      },
+    ],
+    gotchas: [
+      'LAG() returns NULL on the first row and LEAD() returns NULL on the last row unless you pass a 3rd default argument like LAG(revenue, 1, 0).',
+      'Always wrap the denominator in NULLIF(..., 0) to prevent divide-by-zero errors when previous revenue is 0.',
+    ],
+    companies: ['epam', 'deloitte', 'accenture', 'infosys', 'cognizant', 'ltimindtree', 'zoho'],
+  },
+  {
+    id: 'sql-moving-average',
+    title: 'Moving Average (Sliding Window Frame)',
+    category: 'Queries & Ranking',
+    difficulty: 'Medium',
+    question: 'Calculate a 3-day moving average of daily sales (current day plus the 2 preceding days).',
+    shortAnswer: 'Use AVG() OVER (ORDER BY ... ROWS BETWEEN 2 PRECEDING AND CURRENT ROW) to compute a sliding window average.',
+    sql: `-- 3-day rolling average including current day and 2 prior rows
+SELECT sale_date,
+       daily_sales,
+       ROUND(
+           AVG(daily_sales) OVER (
+               ORDER BY sale_date
+               ROWS BETWEEN 2 PRECEDING AND CURRENT ROW
+           ),
+           2
+       ) AS moving_avg_3d
+FROM DailySales
+ORDER BY sale_date;`,
+    altSqlLabel: 'Calendar-Day Window (PostgreSQL RANGE INTERVAL)',
+    altSql: `-- True 3-calendar-day window even if some dates are missing
+SELECT sale_date,
+       daily_sales,
+       ROUND(
+           AVG(daily_sales) OVER (
+               ORDER BY sale_date
+               RANGE BETWEEN INTERVAL '2 days' PRECEDING AND CURRENT ROW
+           ),
+           2
+       ) AS calendar_3d_avg
+FROM DailySales
+ORDER BY sale_date;`,
+    gotchas: [
+      'ROWS counts physical rows, while RANGE counts logical values/dates — if a date is missing from the table, ROWS 2 PRECEDING can span more than 3 calendar days.',
+      'The first 2 rows still compute cleanly using only the available 1 and 2 rows.',
+    ],
+    companies: ['epam', 'deloitte', 'accenture', 'ltimindtree', 'infosys', 'cognizant'],
+  },
+  {
+    id: 'sql-recursive-cte-hierarchy',
+    title: 'Recursive CTE (Org Chart / Employee Hierarchy)',
+    category: 'Queries & Ranking',
+    difficulty: 'Hard',
+    question: 'Given Employees(emp_id, emp_name, manager_id), return each employee’s hierarchy level and full reporting chain starting from the CEO.',
+    shortAnswer: 'A WITH RECURSIVE CTE pairs a base (anchor) query for the root row with a UNION ALL recursive step that joins children to parents.',
+    sql: `-- Build top-down org chart starting from CEO (manager_id IS NULL)
+WITH RECURSIVE OrgChart AS (
+    -- Anchor member: top-level root node
+    SELECT emp_id,
+           emp_name,
+           manager_id,
+           0 AS depth,
+           CAST(emp_name AS VARCHAR(500)) AS path
+    FROM Employees
+    WHERE manager_id IS NULL
+
+    UNION ALL
+
+    -- Recursive member: find direct reports of previous level
+    SELECT e.emp_id,
+           e.emp_name,
+           e.manager_id,
+           oc.depth + 1 AS depth,
+           CONCAT(oc.path, ' -> ', e.emp_name) AS path
+    FROM Employees e
+    INNER JOIN OrgChart oc ON e.manager_id = oc.emp_id
+)
+SELECT emp_id, emp_name, depth, path
+FROM OrgChart
+ORDER BY depth, emp_id;`,
+    gotchas: [
+      'Always use UNION ALL (not UNION) between the anchor and recursive members for performance and SQL standard compliance.',
+      'Guard against cyclic manager references in dirty data using a max-depth filter (e.g., WHERE oc.depth < 20) to prevent infinite recursion.',
+      'In SQL Server, omit the RECURSIVE keyword — just write WITH OrgChart AS (...).',
+    ],
+    companies: ['epam', 'zoho', 'deloitte', 'accenture', 'infosys', 'ltimindtree'],
+  },
+  {
+    id: 'sql-correlated-subquery',
+    title: 'Correlated Subquery (Above Dept Average)',
+    category: 'Queries & Ranking',
+    difficulty: 'Medium',
+    question: 'Find all employees who earn more than the average salary of their own department.',
+    shortAnswer: 'A correlated subquery references a column from the outer query (e.dept_id) so it evaluates per row; for large tables, a window function or CTE join is faster.',
+    sql: `-- Correlated subquery: inner query depends on outer row's dept_id
+SELECT e.emp_name, e.dept_id, e.salary
+FROM Employees e
+WHERE e.salary > (
+    SELECT AVG(e2.salary)
+    FROM Employees e2
+    WHERE e2.dept_id = e.dept_id
+)
+ORDER BY e.dept_id, e.salary DESC;`,
+    altSqlLabel: 'Faster Window Function Alternative',
+    altSql: `-- Single pass over the table using AVG() OVER (PARTITION BY ...)
+WITH EmpWithDeptAvg AS (
+    SELECT emp_name,
+           dept_id,
+           salary,
+           AVG(salary) OVER (PARTITION BY dept_id) AS dept_avg
+    FROM Employees
+)
+SELECT emp_name, dept_id, salary, ROUND(dept_avg, 2) AS dept_avg
+FROM EmpWithDeptAvg
+WHERE salary > dept_avg;`,
+    gotchas: [
+      'Unlike an uncorrelated subquery that runs once, a naive correlated subquery can run once per outer row unless the optimizer decorrelates it.',
+      'You cannot run a correlated subquery standalone because it references the outer table alias.',
+    ],
+    companies: ['tcs', 'infosys', 'accenture', 'cognizant', 'epam', 'deloitte', 'ltimindtree'],
+  },
+  {
+    id: 'sql-top-n-per-group',
+    title: 'Top N Rows per Group (Top 3 per Department)',
+    category: 'Queries & Ranking',
+    difficulty: 'Medium',
+    question: 'Return the top 3 highest-paid employees inside each department.',
+    shortAnswer: 'Use PARTITION BY dept_id with DENSE_RANK() (for ties) or ROW_NUMBER() (for strictly 3 rows) ordered by salary DESC, then filter <= 3.',
+    sql: `-- Top 3 distinct salary ranks per department
+WITH RankedByDept AS (
+    SELECT d.dept_name,
+           e.emp_name,
+           e.salary,
+           DENSE_RANK() OVER (
+               PARTITION BY e.dept_id
+               ORDER BY e.salary DESC
+           ) AS rnk
+    FROM Employees e
+    INNER JOIN Departments d ON e.dept_id = d.dept_id
+)
+SELECT dept_name, emp_name, salary, rnk
+FROM RankedByDept
+WHERE rnk <= 3
+ORDER BY dept_name, rnk, emp_name;`,
+    gotchas: [
+      'LIMIT 3 only caps the entire result set — it cannot return 3 rows per group without a window function or LATERAL join.',
+      'Use ROW_NUMBER() if the interviewer explicitly asks for at most 3 rows per department even when salaries tie; use DENSE_RANK() to include ties.',
+    ],
+    companies: ['tcs', 'infosys', 'accenture', 'cognizant', 'epam', 'deloitte', 'ltimindtree', 'zoho'],
+  },
+  {
+    id: 'sql-second-highest-per-dept',
+    title: 'Second Highest Salary per Department',
+    category: 'Queries & Ranking',
+    difficulty: 'Medium',
+    question: 'Find the second highest distinct salary in every department (returning NULL if a department has fewer than 2 distinct salaries).',
+    shortAnswer: 'Rank salaries per department with DENSE_RANK(), then LEFT JOIN back to Departments (or use MAX with a correlated subquery) so single-salary departments still appear.',
+    sql: `-- Shows every department, returning NULL when no 2nd distinct salary exists
+WITH DeptSalaryRanks AS (
+    SELECT dept_id,
+           salary,
+           DENSE_RANK() OVER (
+               PARTITION BY dept_id
+               ORDER BY salary DESC
+           ) AS rnk
+    FROM Employees
+)
+SELECT d.dept_name,
+       MAX(r.salary) AS second_highest_salary
+FROM Departments d
+LEFT JOIN DeptSalaryRanks r
+    ON d.dept_id = r.dept_id
+   AND r.rnk = 2
+GROUP BY d.dept_id, d.dept_name
+ORDER BY d.dept_name;`,
+    altSqlLabel: 'Alternative: Correlated MAX Subquery',
+    altSql: `SELECT e.dept_id,
+       MAX(e.salary) AS second_highest_salary
+FROM Employees e
+WHERE e.salary < (
+    SELECT MAX(e2.salary)
+    FROM Employees e2
+    WHERE e2.dept_id = e.dept_id
+)
+GROUP BY e.dept_id;`,
+    gotchas: [
+      'A plain WHERE rnk = 2 drops departments that only have one salary level; LEFT JOIN + AND r.rnk = 2 keeps them with NULL.',
+      'Using MAX(r.salary) collapses tied 2nd-highest employees into a single value per department.',
+    ],
+    companies: ['tcs', 'infosys', 'accenture', 'cognizant', 'capgemini', 'deloitte', 'ltimindtree', 'epam'],
+  },
+  {
+    id: 'sql-consecutive-days-streaks',
+    title: 'Consecutive Days / Active User Streaks (Gaps & Islands)',
+    category: 'Queries & Ranking',
+    difficulty: 'Hard',
+    question: 'Find users who logged in on at least 3 consecutive calendar days.',
+    shortAnswer: 'Deduplicate to one row per (user_id, login_date), subtract ROW_NUMBER() days from login_date to form a constant island key, then GROUP BY that key and filter HAVING COUNT(*) >= 3.',
+    sql: `-- Gaps-and-Islands pattern: consecutive dates minus row number share the same anchor date
+WITH UniqueLogins AS (
+    SELECT DISTINCT user_id, login_date
+    FROM UserLogins
+),
+Numbered AS (
+    SELECT user_id,
+           login_date,
+           DATE_SUB(
+               login_date,
+               INTERVAL ROW_NUMBER() OVER (
+                   PARTITION BY user_id
+                   ORDER BY login_date
+               ) DAY
+           ) AS grp_key
+    FROM UniqueLogins
+)
+SELECT user_id,
+       MIN(login_date) AS streak_start,
+       MAX(login_date) AS streak_end,
+       COUNT(*) AS streak_days
+FROM Numbered
+GROUP BY user_id, grp_key
+HAVING COUNT(*) >= 3
+ORDER BY user_id, streak_start;`,
+    gotchas: [
+      'Always deduplicate (user_id, login_date) first — multiple logins on the same day break the ROW_NUMBER offset math.',
+      'In PostgreSQL, replace DATE_SUB(..., INTERVAL rn DAY) with login_date - (rn * INTERVAL \'1 day\') or login_date - CAST(rn AS INT).',
+    ],
+    companies: ['epam', 'zoho', 'deloitte', 'accenture', 'ltimindtree', 'persistent'],
+  },
+  {
+    id: 'sql-pivot-conditional-agg',
+    title: 'Pivot Rows to Columns (Conditional Aggregation)',
+    category: 'Queries & Ranking',
+    difficulty: 'Medium',
+    question: 'Transform row-wise quarterly sales into one row per department with Q1, Q2, Q3, and Q4 as separate columns.',
+    shortAnswer: 'Combine SUM(CASE WHEN ...) with GROUP BY to pivot rows into columns cleanly across every SQL database.',
+    sql: `-- Standard ANSI SQL pivot (works in MySQL, PostgreSQL, SQL Server, Oracle)
+SELECT dept_id,
+       SUM(CASE WHEN quarter = 'Q1' THEN revenue ELSE 0 END) AS q1_revenue,
+       SUM(CASE WHEN quarter = 'Q2' THEN revenue ELSE 0 END) AS q2_revenue,
+       SUM(CASE WHEN quarter = 'Q3' THEN revenue ELSE 0 END) AS q3_revenue,
+       SUM(CASE WHEN quarter = 'Q4' THEN revenue ELSE 0 END) AS q4_revenue,
+       SUM(revenue) AS total_revenue
+FROM QuarterlySales
+GROUP BY dept_id
+ORDER BY dept_id;`,
+    tables: [
+      {
+        title: 'Pivoted Output Example',
+        headers: ['dept_id', 'q1_revenue', 'q2_revenue', 'q3_revenue', 'q4_revenue', 'total_revenue'],
+        rows: [
+          ['10', '45000', '52000', '48000', '61000', '206000'],
+          ['20', '30000', '0', '35000', '40000', '105000'],
+        ],
+      },
+    ],
+    gotchas: [
+      'Use ELSE 0 for sums so missing quarters show 0 instead of NULL; for COUNT-like behavior use COUNT(CASE WHEN cond THEN 1 END) without ELSE 0.',
+      'PostgreSQL also offers the shorthand SUM(revenue) FILTER (WHERE quarter = \'Q1\').',
+    ],
+    companies: ['tcs', 'infosys', 'accenture', 'cognizant', 'deloitte', 'epam', 'ltimindtree'],
+  },
+  {
+    id: 'sql-customers-never-ordered',
+    title: 'Find Customers Who Never Ordered (Anti-Join)',
+    category: 'JOINs',
+    difficulty: 'Easy',
+    question: 'Return all customers who have zero matching records in the Orders table.',
+    shortAnswer: 'Use a LEFT JOIN and filter WHERE o.order_id IS NULL, or use NOT EXISTS — both safely handle NULLs.',
+    sql: `-- Method 1: LEFT JOIN anti-join (very readable and fast)
+SELECT c.customer_id, c.customer_name
+FROM Customers c
+LEFT JOIN Orders o ON c.customer_id = o.customer_id
+WHERE o.order_id IS NULL;
+
+-- Method 2: NOT EXISTS (guaranteed safe even if Orders.customer_id has NULLs)
+SELECT c.customer_id, c.customer_name
+FROM Customers c
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM Orders o
+    WHERE o.customer_id = c.customer_id
+);`,
+    gotchas: [
+      'Avoid WHERE customer_id NOT IN (SELECT customer_id FROM Orders) — if even one order has a NULL customer_id, the query returns 0 rows.',
+      'In the LEFT JOIN anti-join, check the primary key (o.order_id IS NULL) rather than a nullable column like o.notes IS NULL.',
+    ],
+    companies: ['tcs', 'infosys', 'wipro', 'accenture', 'cognizant', 'capgemini', 'hcl', 'deloitte', 'ltimindtree'],
+  },
+  {
+    id: 'sql-left-join-where-vs-on',
+    title: 'LEFT JOIN: Filtering in ON vs WHERE Clause',
+    category: 'JOINs',
+    difficulty: 'Medium',
+    question: 'List every customer along with their 2026 orders only (keeping customers who placed no orders in 2026). Why does WHERE YEAR(o.order_date) = 2026 break this?',
+    shortAnswer: 'Conditions on the right table inside ON filter which rows match while keeping all left rows; conditions inside WHERE run after the join and discard unmatched NULL rows.',
+    sql: `-- CORRECT: filter right-table condition inside ON to preserve all customers
+SELECT c.customer_name,
+       o.order_id,
+       o.order_date
+FROM Customers c
+LEFT JOIN Orders o
+    ON c.customer_id = o.customer_id
+   AND o.order_date >= '2026-01-01'
+   AND o.order_date <  '2027-01-01';
+
+-- WRONG (behaves like INNER JOIN — drops customers with 0 orders in 2026!):
+-- SELECT c.customer_name, o.order_id
+-- FROM Customers c
+-- LEFT JOIN Orders o ON c.customer_id = o.customer_id
+-- WHERE o.order_date >= '2026-01-01' AND o.order_date < '2027-01-01';`,
+    gotchas: [
+      'Any non-NULL predicate on the right table in WHERE turns a LEFT JOIN into an INNER JOIN silently.',
+      'Conversely, put filters on the LEFT table (e.g., WHERE c.status = \'ACTIVE\') inside WHERE so inactive customers are excluded.',
+    ],
+    companies: ['epam', 'deloitte', 'accenture', 'infosys', 'cognizant', 'ltimindtree', 'zoho'],
+  },
+  {
+    id: 'sql-multi-table-join',
+    title: 'Joining 3+ Tables (Customers, Orders & Products)',
+    category: 'JOINs',
+    difficulty: 'Easy',
+    question: 'Write a query across Customers, Orders, OrderItems, and Products to calculate total spend per customer on Electronics.',
+    shortAnswer: 'Chain JOINs along foreign key links one table at a time, filter rows, then aggregate with GROUP BY.',
+    sql: `SELECT c.customer_name,
+       COUNT(DISTINCT o.order_id) AS order_count,
+       SUM(oi.quantity * oi.unit_price) AS total_electronics_spend
+FROM Customers c
+INNER JOIN Orders o
+    ON c.customer_id = o.customer_id
+INNER JOIN OrderItems oi
+    ON o.order_id = oi.order_id
+INNER JOIN Products p
+    ON oi.product_id = p.product_id
+WHERE p.category = 'Electronics'
+GROUP BY c.customer_id, c.customer_name
+ORDER BY total_electronics_spend DESC;`,
+    gotchas: [
+      'Always use COUNT(DISTINCT o.order_id) when joining Orders to OrderItems — otherwise an order with 3 items is counted 3 times.',
+      'Group by c.customer_id as well as c.customer_name so two different customers with the same name are not merged.',
+    ],
+    companies: ['tcs', 'infosys', 'wipro', 'accenture', 'cognizant', 'capgemini', 'deloitte', 'hexaware', 'mphasis'],
+  },
+  {
+    id: 'sql-self-join-pairs',
+    title: 'Self Join for Same-City / Unique Peer Pairs',
+    category: 'JOINs',
+    difficulty: 'Medium',
+    question: 'Find all unique pairs of employees who work in the same city without pairing anyone with themselves or duplicating (A, B) and (B, A).',
+    shortAnswer: 'Self-join Employees e1 and e2 on equal city AND e1.emp_id < e2.emp_id to remove self-pairs and reversed duplicates in one condition.',
+    sql: `-- e1.emp_id < e2.emp_id prevents both (A, A) and mirror pair (B, A)
+SELECT e1.emp_name AS emp_1,
+       e2.emp_name AS emp_2,
+       e1.city
+FROM Employees e1
+INNER JOIN Employees e2
+    ON e1.city = e2.city
+   AND e1.emp_id < e2.emp_id
+ORDER BY e1.city, e1.emp_name, e2.emp_name;`,
+    gotchas: [
+      'Using != instead of < removes self-pairs (A, A) but still leaves both (A, B) and (B, A) in the output.',
+      'Self joins are also used for comparing consecutive rows when window functions are unavailable.',
+    ],
+    companies: ['tcs', 'infosys', 'accenture', 'cognizant', 'zoho', 'deloitte', 'epam'],
+  },
+  {
+    id: 'sql-full-outer-reconcile',
+    title: 'Reconciling Two Tables (FULL OUTER JOIN & MySQL Emulation)',
+    category: 'JOINs',
+    difficulty: 'Medium',
+    question: 'Compare SourceAccounts and TargetAccounts to report rows missing on either side or having mismatched balances.',
+    shortAnswer: 'Use FULL OUTER JOIN (or LEFT JOIN UNION RIGHT JOIN in MySQL) and classify each row with CASE WHEN.',
+    sql: `-- ANSI SQL / PostgreSQL / SQL Server
+SELECT COALESCE(s.account_id, t.account_id) AS account_id,
+       s.balance AS source_balance,
+       t.balance AS target_balance,
+       CASE
+           WHEN s.account_id IS NULL THEN 'Missing in Source'
+           WHEN t.account_id IS NULL THEN 'Missing in Target'
+           WHEN s.balance <> t.balance THEN 'Amount Mismatch'
+           ELSE 'Matched'
+       END AS recon_status
+FROM SourceAccounts s
+FULL OUTER JOIN TargetAccounts t
+    ON s.account_id = t.account_id
+WHERE s.account_id IS NULL
+   OR t.account_id IS NULL
+   OR COALESCE(s.balance, -1) <> COALESCE(t.balance, -1);`,
+    altSqlLabel: 'MySQL Emulation (LEFT JOIN UNION RIGHT JOIN)',
+    altSql: `SELECT s.account_id, s.balance AS source_balance, t.balance AS target_balance
+FROM SourceAccounts s
+LEFT JOIN TargetAccounts t ON s.account_id = t.account_id
+WHERE t.account_id IS NULL OR s.balance <> t.balance
+
+UNION
+
+SELECT t.account_id, s.balance AS source_balance, t.balance AS target_balance
+FROM SourceAccounts s
+RIGHT JOIN TargetAccounts t ON s.account_id = t.account_id
+WHERE s.account_id IS NULL;`,
+    gotchas: [
+      'Use UNION (not UNION ALL) when emulating FULL OUTER JOIN so matched rows are not duplicated — or filter the second branch with WHERE s.account_id IS NULL and use UNION ALL for speed.',
+      'Direct comparison s.balance <> t.balance evaluates to UNKNOWN if one balance is NULL; use IS DISTINCT FROM (PostgreSQL) or COALESCE.',
+    ],
+    companies: ['deloitte', 'accenture', 'infosys', 'cognizant', 'epam', 'ltimindtree', 'capgemini'],
+  },
+  {
+    id: 'sql-not-in-null-trap',
+    title: 'The NOT IN with NULL Trap vs NOT EXISTS',
+    category: 'NULL Handling',
+    difficulty: 'Medium',
+    question: 'Why does `WHERE emp_id NOT IN (SELECT manager_id FROM Employees)` often return zero rows, and how do you fix it?',
+    shortAnswer: 'x NOT IN (1, 2, NULL) expands to x != 1 AND x != 2 AND x != NULL, which becomes UNKNOWN and filters out every row. Use NOT EXISTS or filter out NULLs.',
+    sql: `-- BROKEN when any row has manager_id IS NULL (returns 0 rows!)
+-- SELECT emp_name FROM Employees
+-- WHERE emp_id NOT IN (SELECT manager_id FROM Employees);
+
+-- FIX 1 (Best): NOT EXISTS handles NULLs safely
+SELECT e.emp_name
+FROM Employees e
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM Employees sub
+    WHERE sub.manager_id = e.emp_id
+);
+
+-- FIX 2: Explicitly exclude NULL inside the subquery
+SELECT emp_name
+FROM Employees
+WHERE emp_id NOT IN (
+    SELECT manager_id
+    FROM Employees
+    WHERE manager_id IS NOT NULL
+);`,
+    gotchas: [
+      'IN (1, 2, NULL) still returns matches for 1 and 2 because OR with UNKNOWN keeps TRUE — only NOT IN breaks completely.',
+      'In interviews, always mention three-valued logic (TRUE, FALSE, UNKNOWN) when explaining this trap.',
+    ],
+    companies: ['epam', 'deloitte', 'infosys', 'accenture', 'cognizant', 'ltimindtree', 'zoho', 'tcs'],
+  },
+  {
+    id: 'sql-null-sorting-grouping',
+    title: 'NULL Behavior in ORDER BY, GROUP BY & JOIN',
+    category: 'NULL Handling',
+    difficulty: 'Medium',
+    question: 'How do ORDER BY, GROUP BY, DISTINCT, and JOIN treat NULL values, and how do you control whether NULLs appear first or last?',
+    shortAnswer: 'GROUP BY and DISTINCT treat all NULLs as one group, JOINs never match NULL = NULL, and ORDER BY placement varies by database (use NULLS FIRST / NULLS LAST).',
+    sql: `-- 1. Control NULL placement explicitly (PostgreSQL / Oracle)
+SELECT emp_name, bonus
+FROM Employees
+ORDER BY bonus DESC NULLS LAST;
+
+-- 2. Portable NULLS LAST trick (works in MySQL & SQL Server too)
+SELECT emp_name, bonus
+FROM Employees
+ORDER BY CASE WHEN bonus IS NULL THEN 1 ELSE 0 END ASC,
+         bonus DESC;
+
+-- 3. GROUP BY merges all NULL dept_id rows into a single group
+SELECT dept_id, COUNT(*) AS emp_count
+FROM Employees
+GROUP BY dept_id;`,
+    tables: [
+      {
+        title: 'How Clauses Treat NULLs',
+        headers: ['Clause', 'NULL Behavior'],
+        rows: [
+          ['WHERE / ON (=)', 'NULL = NULL is UNKNOWN (never matches)'],
+          ['GROUP BY / DISTINCT', 'All NULLs are grouped as equal (1 bucket)'],
+          ['ORDER BY (MySQL / SQL Server)', 'NULLs sort lowest (first on ASC, last on DESC)'],
+          ['ORDER BY (PostgreSQL / Oracle)', 'NULLs sort highest (last on ASC, first on DESC)'],
+        ],
+      },
+    ],
+    gotchas: [
+      'Because MySQL and PostgreSQL disagree on default NULL sort order, always specify NULLS LAST or the CASE WHEN pattern for deterministic pagination.',
+      'JOINing two tables on nullable columns skips rows where both sides are NULL unless you use a NULL-safe operator (`<=>` in MySQL, `IS NOT DISTINCT FROM` in PostgreSQL).',
+    ],
+    companies: ['epam', 'deloitte', 'infosys', 'accenture', 'cognizant', 'ltimindtree'],
+  },
+  {
+    id: 'sql-user-defined-functions',
+    title: 'User-Defined Functions (Scalar & Deterministic)',
+    category: 'Procedures & Triggers',
+    difficulty: 'Medium',
+    question: 'Write a scalar User-Defined Function (UDF) that calculates annual bonus by salary band and call it inside a SELECT query.',
+    shortAnswer: 'A UDF returns a single value (or table), can be called inside SELECT/WHERE expressions, and should be marked DETERMINISTIC when identical inputs always produce the same output.',
+    sql: `-- MySQL Scalar Function: compute annual bonus based on salary
+DELIMITER //
+CREATE FUNCTION CalcAnnualBonus(p_salary DECIMAL(10, 2))
+RETURNS DECIMAL(10, 2)
+DETERMINISTIC
+BEGIN
+    IF p_salary >= 100000 THEN
+        RETURN p_salary * 0.15;
+    ELSEIF p_salary >= 60000 THEN
+        RETURN p_salary * 0.10;
+    ELSE
+        RETURN p_salary * 0.05;
+    END IF;
+END //
+DELIMITER ;
+
+-- Reusable directly inside SELECT / ORDER BY
+SELECT emp_name,
+       salary,
+       CalcAnnualBonus(salary) AS annual_bonus
+FROM Employees
+ORDER BY annual_bonus DESC;`,
+    gotchas: [
+      'Unlike stored procedures, functions cannot run COMMIT/ROLLBACK and are invoked inside SQL expressions rather than via CALL.',
+      'Calling a heavy UDF inside a WHERE clause on millions of rows runs it row-by-row and can prevent index usage — inline simple logic with CASE WHEN when performance matters.',
+    ],
+    companies: ['tcs', 'infosys', 'wipro', 'accenture', 'cognizant', 'capgemini', 'hcl', 'deloitte'],
+  },
+  {
+    id: 'sql-cursors-vs-set-based',
+    title: 'SQL Cursors vs Set-Based Queries',
+    category: 'Procedures & Triggers',
+    difficulty: 'Hard',
+    question: 'What is a cursor in SQL? Show the 4-step cursor lifecycle and explain why set-based queries are usually preferred.',
+    shortAnswer: 'A cursor iterates through a query result set one row at a time (DECLARE → OPEN → FETCH → CLOSE). Use it only when row-by-row procedural logic cannot be expressed as a set-based SQL statement.',
+    sql: `-- MySQL Cursor example inside a stored procedure
+DELIMITER //
+CREATE PROCEDURE NotifyLowStock()
+BEGIN
+    DECLARE done INT DEFAULT 0;
+    DECLARE v_prod_id INT;
+    DECLARE cur_low CURSOR FOR
+        SELECT product_id FROM Products WHERE stock_qty < 10;
+    DECLARE CONTINUE HANDLER FOR NOT FOUND SET done = 1;
+
+    OPEN cur_low;
+    read_loop: LOOP
+        FETCH cur_low INTO v_prod_id;
+        IF done = 1 THEN
+            LEAVE read_loop;
+        END IF;
+        INSERT INTO RestockAlerts (product_id, alert_msg)
+        VALUES (v_prod_id, 'Low stock warning');
+    END LOOP;
+    CLOSE cur_low;
+END //
+DELIMITER ;`,
+    altSqlLabel: 'Preferred Set-Based Replacement (Much Faster)',
+    altSql: `-- Single bulk operation — zero cursor overhead!
+INSERT INTO RestockAlerts (product_id, alert_msg)
+SELECT product_id, 'Low stock warning'
+FROM Products
+WHERE stock_qty < 10;`,
+    gotchas: [
+      'Cursors process rows sequentially and hold locks longer, making them dramatically slower than set-based INSERT INTO ... SELECT or UPDATE statements.',
+      'Always CLOSE (and in SQL Server, DEALLOCATE) cursors to avoid memory leaks inside database sessions.',
+    ],
+    companies: ['tcs', 'infosys', 'wipro', 'accenture', 'cognizant', 'capgemini', 'hcl', 'techm'],
+  },
+  {
+    id: 'sql-transactions-acid',
+    title: 'Transactions (COMMIT, ROLLBACK, SAVEPOINT) & ACID',
+    category: 'Core SQL',
+    difficulty: 'Medium',
+    question: 'Write a bank transfer using a SQL transaction with SAVEPOINT and explain the four ACID properties.',
+    shortAnswer: 'A transaction groups multiple statements into one all-or-nothing unit: COMMIT saves all changes permanently, ROLLBACK undoes them, and SAVEPOINT rolls back only part of the transaction.',
+    sql: `-- Atomic money transfer between two accounts
+START TRANSACTION;  -- (Use BEGIN; in PostgreSQL, BEGIN TRANSACTION; in SQL Server)
+
+UPDATE Accounts SET balance = balance - 5000 WHERE account_id = 101;
+UPDATE Accounts SET balance = balance + 5000 WHERE account_id = 202;
+
+-- Optional checkpoint for partial rollback
+SAVEPOINT after_transfer;
+
+INSERT INTO TransferLog (from_id, to_id, amount)
+VALUES (101, 202, 5000);
+
+-- Undo only the log insert if needed, keeping the transfer
+-- ROLLBACK TO SAVEPOINT after_transfer;
+
+-- Persist everything safely
+COMMIT;
+
+-- Or cancel the entire transaction on error:
+-- ROLLBACK;`,
+    tables: [
+      {
+        title: 'ACID Properties Summary',
+        headers: ['Property', 'Meaning', 'Real-World Example'],
+        rows: [
+          ['Atomicity', 'All or nothing', 'Debit and credit both succeed or both revert'],
+          ['Consistency', 'Constraints stay valid', 'Balance never violates CHECK (balance >= 0)'],
+          ['Isolation', 'Concurrent txns stay safe', 'Two ATMs cannot double-spend the same ₹5,000'],
+          ['Durability', 'Survives crashes', 'Committed transfer stays after power loss'],
+        ],
+      },
+    ],
+    gotchas: [
+      'In MySQL, DDL statements (CREATE, ALTER, DROP, TRUNCATE) trigger an implicit COMMIT before running — you cannot roll them back.',
+      'Keep transactions short to avoid lock contention and deadlocks.',
+    ],
+    companies: ['tcs', 'infosys', 'wipro', 'accenture', 'cognizant', 'capgemini', 'hcl', 'deloitte', 'epam', 'zoho', 'ltimindtree'],
+  },
+  {
+    id: 'sql-materialized-views',
+    title: 'Regular View vs Materialized View',
+    category: 'Core SQL',
+    difficulty: 'Medium',
+    question: 'What is the difference between a standard View and a Materialized View? When should you refresh a Materialized View?',
+    shortAnswer: 'A regular View stores only the query definition and re-runs it on every read; a Materialized View physically caches the query results on disk for fast analytics reads.',
+    sql: `-- PostgreSQL Materialized View: caches heavy monthly report
+CREATE MATERIALIZED VIEW mv_monthly_sales AS
+SELECT DATE_TRUNC('month', order_date) AS sale_month,
+       dept_id,
+       SUM(amount) AS total_sales,
+       COUNT(*) AS order_count
+FROM Orders
+GROUP BY 1, 2;
+
+-- Add an index directly on the materialized view for instant lookups
+CREATE UNIQUE INDEX idx_mv_monthly_sales
+    ON mv_monthly_sales (sale_month, dept_id);
+
+-- Refresh cached data on a schedule (CONCURRENTLY allows reads during refresh)
+REFRESH MATERIALIZED VIEW CONCURRENTLY mv_monthly_sales;`,
+    tables: [
+      {
+        title: 'View vs Materialized View',
+        headers: ['Feature', 'Regular View', 'Materialized View'],
+        rows: [
+          ['Stores Data?', 'No (virtual query only)', 'Yes (physically stored on disk)'],
+          ['Data Freshness', 'Always real-time', 'Stale until refreshed'],
+          ['Read Performance', 'Re-executes underlying query', 'Very fast (precomputed)'],
+          ['Can Be Indexed?', 'Usually No', 'Yes'],
+          ['Best For', 'Security & query abstraction', 'BI dashboards & heavy aggregations'],
+        ],
+      },
+    ],
+    gotchas: [
+      'REFRESH MATERIALIZED VIEW CONCURRENTLY in PostgreSQL requires a UNIQUE index on the materialized view.',
+      'MySQL does not have native CREATE MATERIALIZED VIEW — developers emulate it with a summary table updated by scheduled jobs or triggers.',
+    ],
+    companies: ['epam', 'deloitte', 'accenture', 'infosys', 'cognizant', 'ltimindtree', 'persistent'],
+  },
+  {
+    id: 'sql-date-diff-formatting',
+    title: 'Date Difference, Extraction & Formatting',
+    category: 'Core SQL',
+    difficulty: 'Easy',
+    question: 'Calculate employee tenure in days/years, extract year and month from a date, and format dates as readable strings.',
+    shortAnswer: 'Use DATEDIFF / TIMESTAMPDIFF to measure intervals, EXTRACT() to pull date parts, and DATE_FORMAT / TO_CHAR to format output strings.',
+    sql: `-- MySQL: compute tenure, extract parts, and format dates
+SELECT emp_name,
+       join_date,
+       DATEDIFF(CURDATE(), join_date) AS days_with_company,
+       TIMESTAMPDIFF(YEAR, join_date, CURDATE()) AS completed_years,
+       EXTRACT(YEAR FROM join_date) AS join_year,
+       EXTRACT(MONTH FROM join_date) AS join_month,
+       DATE_FORMAT(join_date, '%d %b %Y') AS formatted_date
+FROM Employees;`,
+    altSqlLabel: 'PostgreSQL Equivalents',
+    altSql: `SELECT emp_name,
+       join_date,
+       (CURRENT_DATE - join_date) AS days_with_company,
+       EXTRACT(YEAR FROM AGE(CURRENT_DATE, join_date)) AS completed_years,
+       TO_CHAR(join_date, 'DD Mon YYYY') AS formatted_date
+FROM Employees;`,
+    gotchas: [
+      'MySQL DATEDIFF(a, b) returns a - b in days (newest first), whereas SQL Server DATEDIFF(day, start, end) puts oldest first.',
+      'Subtracting YEAR(CURDATE()) - YEAR(join_date) overcounts tenure before the work anniversary — use TIMESTAMPDIFF(YEAR, ...) or AGE() instead.',
+    ],
+    companies: ['tcs', 'infosys', 'wipro', 'accenture', 'cognizant', 'capgemini', 'hcl', 'techm', 'deloitte'],
+  },
 ];

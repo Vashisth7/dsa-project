@@ -15,6 +15,8 @@ export const TOPICS_15_16: PracticeTopicGroup[] = [
         kind: 'code',
         explanation:
           'Use a dynamic array/list where push appends to the end and pop removes from the end. Both ends give LIFO behavior in amortized O(1) time.',
+        sampleInput: 'push(10), push(20), push(30), top(), pop(), top(), empty()',
+        sampleOutput: 'Top: 30, Pop: 30, Top after pop: 20, Empty: false',
         timeComplexity: 'O(1) amortized push/pop/peek',
         spaceComplexity: 'O(n)',
         solutions: {
@@ -122,6 +124,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Treat the head of a singly linked list as the top of the stack. Inserting and deleting at the head run in strict O(1) time without resizing.',
+        sampleInput: 'push(10), push(20), push(30), top(), pop(), top(), empty()',
+        sampleOutput: 'Top: 30, Pop: 30, Top after pop: 20, Empty: false',
         timeComplexity: 'O(1) push/pop/peek',
         spaceComplexity: 'O(n)',
         solutions: {
@@ -257,6 +261,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Maintain a backing array with front and rear indices so enqueue writes at rear and dequeue reads from front in O(1) without shifting elements.',
+        sampleInput: 'cap = 3; enqueue(1, 2, 3), front(), dequeue(), enqueue(4), dequeue all',
+        sampleOutput: 'Front: 1, Dequeue: 1, Remaining: [2, 3, 4]',
         timeComplexity: 'O(1) enqueue/dequeue',
         spaceComplexity: 'O(n)',
         solutions: {
@@ -403,6 +409,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Push new elements onto an input stack. On dequeue/peek, if the output stack is empty, pour all items from input into output to reverse their order into FIFO.',
+        sampleInput: 'push(1), push(2), push(3), peek(), pop(), push(4), pop(), empty()',
+        sampleOutput: 'Peek: 1, Pop: 1, Pop: 2, Empty: false',
         timeComplexity: 'O(1) amortized',
         spaceComplexity: 'O(n)',
         solutions: {
@@ -540,6 +548,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Push opening brackets onto a stack. For each closing bracket, verify the stack is non-empty and its top matches the corresponding opening bracket; at the end the stack must be empty.',
+        sampleInput: 's1 = "{[()]}", s2 = "([)]"',
+        sampleOutput: '{[()]} -> true, ([)] -> false',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(n)',
         solutions: {
@@ -619,6 +629,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Scan tokens left to right: push numbers onto a stack, and when an operator appears, pop the right operand then the left operand, apply the operator, and push the result.',
+        sampleInput: '["2", "1", "+", "3", "*"] and ["4", "13", "5", "/", "+"]',
+        sampleOutput: '9 and 6',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(n)',
         solutions: {
@@ -719,6 +731,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Use the shunting-yard algorithm: output operands immediately, push "(" to the operator stack, pop until "(" on ")", and for operators pop higher-or-equal precedence (strictly higher for right-associative "^") before pushing.',
+        sampleInput: '"a+b*(c^d-e)^(f+g*h)-i"',
+        sampleOutput: 'abcd^e-fgh*+^*+i-',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(n)',
         solutions: {
@@ -837,6 +851,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Store each pushed value alongside the running minimum up to that element (or use a second stack tracking minimums). Every operation—push, pop, top, and getMin—runs in O(1).',
+        sampleInput: 'push(-2), push(0), push(-3), getMin(), pop(), top(), getMin()',
+        sampleOutput: 'Min: -3, Top: 0, Min: -2',
         timeComplexity: 'O(1) all operations',
         spaceComplexity: 'O(n)',
         solutions: {
@@ -934,6 +950,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Wrap head and tail pointers modulo capacity inside a fixed-size array, tracking count to distinguish empty from full cleanly.',
+        sampleInput: 'cap = 3; enQueue(1, 2, 3, 4), Rear(), isFull(), deQueue(), enQueue(4), Front(), Rear()',
+        sampleOutput: 'true, true, true, false, Rear: 3, Full: true, true, true, Front: 2, Rear: 4',
         timeComplexity: 'O(1) all operations',
         spaceComplexity: 'O(k)',
         solutions: {
@@ -1072,6 +1090,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Maintain a monotonic decreasing stack of indices whose next greater element has not been seen yet. When the current value exceeds the element at the stack top, pop and record the current value as its answer.',
+        sampleInput: '[2, 1, 2, 4, 3]',
+        sampleOutput: '[4, 2, 4, -1, -1]',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(n)',
         solutions: {
@@ -1153,6 +1173,8 @@ if __name__ == "__main__":
         kind: 'concept',
         explanation:
           'A tree is a connected acyclic hierarchical graph. The root has no parent, leaves have no children, depth is the edge count from root to a node, and height is the longest edge path from a node down to a leaf.',
+        sampleInput: 'tree = [1, 2, 3] (root=1, left=2, right=3)',
+        sampleOutput: 'Root (1) is leaf: false, Left (2) is leaf: true, Right (3) is leaf: true',
         timeComplexity: 'O(n) traversal',
         spaceComplexity: 'O(h)',
         solutions: {
@@ -1232,6 +1254,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Each node holds a value plus left and right child references. Level-order insertion using a queue builds a complete binary tree cleanly.',
+        sampleInput: 'insert(1, 2, 3, 4, 5)',
+        sampleOutput: 'Level order: [1, 2, 3, 4, 5]',
         timeComplexity: 'O(n) insert',
         spaceComplexity: 'O(n)',
         solutions: {
@@ -1398,6 +1422,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'All three DFS traversals differ only in when the current node is visited: Preorder (root, left, right), Inorder (left, root, right), and Postorder (left, right, root).',
+        sampleInput: 'root = [1, 2, 3, 4, 5]',
+        sampleOutput: 'Preorder: [1, 2, 4, 5, 3], Inorder: [4, 2, 5, 1, 3], Postorder: [4, 5, 2, 3, 1]',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(h)',
         solutions: {
@@ -1552,6 +1578,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Use a queue starting with the root. At each step, process the current queue size as one level, enqueuing each node’s non-null children for the next level.',
+        sampleInput: 'root = [1, 2, 3, 4, 5, null, 6]',
+        sampleOutput: '[[1], [2, 3], [4, 5, 6]]',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(w)',
         solutions: {
@@ -1681,6 +1709,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Recursively compute the height of both subtrees and return 1 + max(left, right), using 0 as the base case for a null node (node-count height convention).',
+        sampleInput: 'root = [1, 2, 3, 4]',
+        sampleOutput: 'Height (nodes): 3',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(h)',
         solutions: {
@@ -1756,6 +1786,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'A null node contributes 0; any non-null node contributes 1 plus the counts of its left and right subtrees.',
+        sampleInput: 'root = [1, 2, 3, 4, 5]',
+        sampleOutput: 'Node count: 5',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(h)',
         solutions: {
@@ -1830,6 +1862,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Return subtree height bottom-up, using -1 as a sentinel as soon as any node’s left and right heights differ by more than 1 to avoid redundant height recomputation.',
+        sampleInput: 'balanced = [1, 2, 3, 4], unbalanced = [1, 2, null, 3]',
+        sampleOutput: 'Balanced tree: true, Unbalanced tree: false',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(h)',
         solutions: {
@@ -1942,6 +1976,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Since a general binary tree has no ordering invariant, visit every node recursively and combine the current value with the left and right extrema.',
+        sampleInput: 'root = [9, -4, 15, 7, 2]',
+        sampleOutput: 'Max: 15, Min: -4',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(h)',
         solutions: {
@@ -2037,6 +2073,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Two trees are identical if both are null, or both are non-null with equal values and recursively identical left and right subtrees.',
+        sampleInput: 'a = [1, 2, 3], b = [1, 2, 3], c = [1, 2]',
+        sampleOutput: 'a == b: true, a == c: false',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(h)',
         solutions: {
@@ -2121,6 +2159,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'The longest path through a node (in edges) is leftHeight + rightHeight. Compute subtree heights bottom-up while tracking the global maximum sum.',
+        sampleInput: 'root = [1, 2, 3, 4, 5]',
+        sampleOutput: 'Diameter (edges): 3',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(h)',
         solutions: {

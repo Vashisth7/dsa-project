@@ -15,6 +15,8 @@ export const TOPICS_04: PracticeTopicGroup[] = [
         kind: 'concept',
         explanation:
           'Recursion is a technique where a function calls itself to solve smaller instances of the same problem. The base case stops recursion to prevent infinite calls, while the recursive case shrinks the problem toward the base case.',
+        sampleInput: 'n = 5',
+        sampleOutput: 'Recursive steps for n=5: 5',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(n) call stack',
         solutions: {
@@ -60,6 +62,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'By definition, n! = n × (n - 1)! with the base case 0! = 1! = 1. Each recursive call reduces n by 1 until reaching the base case.',
+        sampleInput: 'n = 5',
+        sampleOutput: '120',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(n) call stack',
         solutions: {
@@ -105,6 +109,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Each Fibonacci number is the sum of the previous two: F(n) = F(n - 1) + F(n - 2), with base cases F(0) = 0 and F(1) = 1. Naive recursion recomputes subproblems in exponential time.',
+        sampleInput: 'n = 7',
+        sampleOutput: '13',
         timeComplexity: 'O(2^n)',
         spaceComplexity: 'O(n) call stack',
         solutions: {
@@ -150,6 +156,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Peel off the last digit with n % 10 and add it to the recursive sum of the remaining digits n / 10. Stop when n becomes 0.',
+        sampleInput: 'n = -12345',
+        sampleOutput: '15',
         timeComplexity: 'O(log₁₀ n)',
         spaceComplexity: 'O(log₁₀ n) call stack',
         solutions: {
@@ -199,6 +207,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Pass an accumulator holding the reversed value built so far. On each call, shift the accumulator left by one decimal digit (acc * 10 + n % 10) and recurse on n / 10 until n is 0.',
+        sampleInput: 'n = -12345',
+        sampleOutput: '-54321',
         timeComplexity: 'O(log₁₀ n)',
         spaceComplexity: 'O(log₁₀ n) call stack',
         solutions: {
@@ -258,6 +268,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Compare characters at indices l and r. If l >= r, return true; if the characters mismatch, return false; otherwise recurse inward on (l + 1, r - 1).',
+        sampleInput: 's = "racecar", s2 = "hello"',
+        sampleOutput: 'racecar -> true, hello -> false',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(n) call stack',
         solutions: {
@@ -312,6 +324,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Use binary exponentiation: compute half = x^(n/2) once and square it, multiplying by an extra x when n is odd. Handle negative exponents by inverting x and negating n using a wider integer type.',
+        sampleInput: 'x = 2.0, n = 10; x = 2.0, n = -2',
+        sampleOutput: '2^10 = 1024, 2^-2 = 0.25',
         timeComplexity: 'O(log n)',
         spaceComplexity: 'O(log n) call stack',
         solutions: {
@@ -364,6 +378,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'At every index, make two recursive choices: exclude the current element or include it in the running subset. When index reaches n, output the formed subset, generating all 2^n subsets.',
+        sampleInput: 'a[] = [1, 2, 3]',
+        sampleOutput: '[], [3], [2], [2, 3], [1], [1, 3], [1, 2], [1, 2, 3]',
         timeComplexity: 'O(n · 2^n)',
         spaceComplexity: 'O(n) call stack',
         solutions: {
@@ -451,6 +467,9 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'To move n disks from source to target using aux: move the top n - 1 disks from source to aux, move disk n directly to target, then move the n - 1 disks from aux to target. Total moves equal 2^n - 1.',
+        sampleInput: "n = 3, src = 'A', aux = 'B', dst = 'C'",
+        sampleOutput:
+          'Move disk 1: A -> C\nMove disk 2: A -> B\nMove disk 1: C -> B\nMove disk 3: A -> C\nMove disk 1: B -> A\nMove disk 2: B -> C\nMove disk 1: A -> C',
         timeComplexity: 'O(2^n)',
         spaceComplexity: 'O(n) call stack',
         solutions: {
@@ -502,6 +521,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Track the counts of open and close parentheses placed so far. Add "(" while open < n, and add ")" while close < open so every prefix stays valid; emit the string when its length hits 2n.',
+        sampleInput: 'n = 3',
+        sampleOutput: '((())), (()()), (())(), ()(()), ()()()',
         timeComplexity: 'O(C_n · n) (Catalan)',
         spaceComplexity: 'O(n) call stack',
         solutions: {
@@ -599,6 +620,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Euclidean algorithm relies on gcd(a, b) = gcd(b, a % b) with the base case gcd(a, 0) = |a|. Each step drastically shrinks the remainder in logarithmic steps.',
+        sampleInput: 'a = 48, b = 18',
+        sampleOutput: '6',
         timeComplexity: 'O(log min(a, b))',
         spaceComplexity: 'O(log min(a, b))',
         solutions: {
@@ -646,6 +669,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'To reach step n you must come from step n - 1 or n - 2, giving ways(n) = ways(n - 1) + ways(n - 2) with base cases ways(0) = 1 and ways(1) = 1. Adding memoization reduces runtime from exponential to linear.',
+        sampleInput: 'n = 5',
+        sampleOutput: '8',
         timeComplexity: 'O(n) memoized (O(2^n) naive)',
         spaceComplexity: 'O(n)',
         solutions: {
@@ -703,6 +728,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Recurse down to n - 1 first and print n while unwinding the call stack. That prints numbers in ascending order from 1 to n without any loop.',
+        sampleInput: 'n = 5',
+        sampleOutput: '1 2 3 4 5',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(n) call stack',
         solutions: {
@@ -754,6 +781,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Define sum(n) = n + sum(n - 1) with base case sum(0) = 0. Each call accumulates one integer until reaching zero.',
+        sampleInput: 'n = 10',
+        sampleOutput: '55',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(n) call stack',
         solutions: {
@@ -799,6 +828,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Base case: reaching the last index (or empty array) means sorted. Otherwise verify a[i] <= a[i + 1] and recurse on i + 1.',
+        sampleInput: 'a[] = [1, 2, 3, 4, 5], b[] = [1, 3, 2, 4, 5]',
+        sampleOutput: 'a sorted? true, b sorted? false',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(n) call stack',
         solutions: {
@@ -855,6 +886,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Compare the middle element to the target; return mid if equal, otherwise recurse into either the left half [l, mid - 1] or the right half [mid + 1, r]. Stop and return -1 when l > r.',
+        sampleInput: 'a[] = [1, 3, 5, 7, 9, 11], target = 7',
+        sampleOutput: '3',
         timeComplexity: 'O(log n)',
         spaceComplexity: 'O(log n) call stack',
         solutions: {
@@ -918,6 +951,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Divide the array into two halves, recursively sort each half, and merge the two sorted halves in linear time. Merge sort is stable and guarantees O(n log n) performance in all cases.',
+        sampleInput: 'a[] = [38, 27, 43, 3, 9, 82, 10]',
+        sampleOutput: '[3, 9, 10, 27, 38, 43, 82]',
         timeComplexity: 'O(n log n)',
         spaceComplexity: 'O(n)',
         solutions: {
@@ -1009,6 +1044,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Partition the range around a pivot so elements <= pivot sit to its left and larger elements to its right, then recursively sort both sides in-place. Average runtime is O(n log n); worst case is O(n²) with unbalanced pivots.',
+        sampleInput: 'a[] = [10, 7, 8, 9, 1, 5]',
+        sampleOutput: '[1, 5, 7, 8, 9, 10]',
         timeComplexity: 'O(n log n) avg / O(n²) worst',
         spaceComplexity: 'O(log n) avg stack',
         solutions: {
@@ -1094,6 +1131,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'When at the last index, return that element as the base case. Otherwise return the maximum of the current element and the recursive maximum of the remaining suffix.',
+        sampleInput: 'a[] = [3, 17, 9, 25, 4]',
+        sampleOutput: '25',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(n) call stack',
         solutions: {
@@ -1141,6 +1180,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Choose each remaining character in turn by swapping it into position idx, recurse for idx + 1, and backtrack by swapping back. Print each completed arrangement when idx reaches the end.',
+        sampleInput: 's = "ABC"',
+        sampleOutput: 'ABC, ACB, BAC, BCA, CBA, CAB',
         timeComplexity: 'O(n · n!)',
         spaceComplexity: 'O(n) call stack',
         solutions: {

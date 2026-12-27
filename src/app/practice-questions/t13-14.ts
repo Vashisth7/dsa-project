@@ -15,6 +15,8 @@ export const TOPICS_13_14: PracticeTopicGroup[] = [
         kind: 'code',
         explanation:
           'When each row and each column is sorted in ascending order, start at the top-right corner: step down if the current value is smaller than target, or step left if it is larger.',
+        sampleInput: 'mat = [[1, 4, 7, 11], [2, 5, 8, 12], [3, 6, 9, 16], [10, 13, 14, 17]]; targets = 5, 20',
+        sampleOutput: 'Found 5: true\nFound 20: false',
         timeComplexity: 'O(m + n)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -107,6 +109,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Maintain four boundaries (top, bottom, left, right). Peel one layer at a time—top row, right column, bottom row (if top <= bottom), and left column (if left <= right)—shrinking the boundaries inward.',
+        sampleInput: 'mat = [[1, 2, 3], [4, 5, 6], [7, 8, 9]]',
+        sampleOutput: 'Spiral order: [1, 2, 3, 6, 9, 8, 7, 4, 5]',
         timeComplexity: 'O(m * n)',
         spaceComplexity: 'O(1) extra',
         solutions: {
@@ -225,6 +229,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'To rotate an n x n matrix 90 degrees clockwise in place, first transpose across the main diagonal, then reverse every row.',
+        sampleInput: 'mat = [[1, 2, 3], [4, 5, 6], [7, 8, 9]]',
+        sampleOutput: 'Rotated matrix:\n[7, 4, 1]\n[8, 5, 2]\n[9, 6, 3]',
         timeComplexity: 'O(n^2)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -320,6 +326,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Flip the matrix over its main diagonal by placing each element mat[r][c] at result[c][r]. This works for both square and rectangular m x n matrices.',
+        sampleInput: 'mat = [[1, 2, 3], [4, 5, 6]]',
+        sampleOutput: 'Transposed matrix:\n[1, 4]\n[2, 5]\n[3, 6]',
         timeComplexity: 'O(m * n)',
         spaceComplexity: 'O(m * n)',
         solutions: {
@@ -400,6 +408,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Handle single-row and single-column matrices directly to avoid duplicates. Otherwise walk the top row, right column, bottom row (right to left), and left column (bottom to top).',
+        sampleInput: 'mat = [[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12]]',
+        sampleOutput: 'Boundary traversal: [1, 2, 3, 4, 8, 12, 11, 10, 9, 5]',
         timeComplexity: 'O(m + n)',
         spaceComplexity: 'O(1) extra',
         solutions: {
@@ -500,6 +510,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Reuse the first row and first column as O(1)-space marker arrays after recording whether they originally contained any zero. Zero out marked interior cells first, then update the first row and column.',
+        sampleInput: 'mat = [[1, 1, 1], [1, 0, 1], [1, 1, 1]]',
+        sampleOutput: 'Result matrix:\n[1, 0, 1]\n[0, 0, 0]\n[1, 0, 1]',
         timeComplexity: 'O(m * n)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -625,6 +637,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           "Fix every pair of top and bottom rows, collapse the column sums between them into a 1D array, and run Kadane's algorithm on that array to find the best left/right span.",
+        sampleInput: 'mat = [[1, 2, -1, -4, -20], [-8, -3, 4, 2, 1], [3, 8, 10, 1, 3], [-4, -1, 1, 7, -6]]',
+        sampleOutput: 'Max submatrix sum: 29',
         timeComplexity: 'O(m^2 * n)',
         spaceComplexity: 'O(n)',
         solutions: {
@@ -731,6 +745,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'For A (m x p) and B (p x n), each entry C[i][j] equals the dot product of row i of A and column j of B. Loop order i-k-j also improves cache locality by skipping zero entries A[i][k].',
+        sampleInput: 'a = [[1, 2, 3], [4, 5, 6]]\nb = [[7, 8], [9, 10], [11, 12]]',
+        sampleOutput: 'Product matrix:\n[58, 64]\n[139, 154]',
         timeComplexity: 'O(m * p * n)',
         spaceComplexity: 'O(m * n)',
         solutions: {
@@ -846,6 +862,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'A matrix is symmetric if it is square and mat[i][j] == mat[j][i] for every pair above the main diagonal (j > i).',
+        sampleInput: 'sym = [[1, 2, 3], [2, 4, 5], [3, 5, 6]]\nnonSym = [[1, 2, 3], [4, 5, 6], [7, 8, 9]]',
+        sampleOutput: 'sym is symmetric: true\nnonSym is symmetric: false',
         timeComplexity: 'O(n^2)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -940,6 +958,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Sum both primary (i, i) and secondary (i, n - 1 - i) diagonal entries in one pass. When n is odd, subtract the center element once so it is not double-counted.',
+        sampleInput: 'mat = [[1, 2, 3], [4, 5, 6], [7, 8, 9]]',
+        sampleOutput: 'Diagonal sum: 25',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -1008,6 +1028,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Every element on the same anti-diagonal shares the same index sum r + c. Walk all starting points along the top row and then down the rightmost column, moving down-left (r + 1, c - 1).',
+        sampleInput: 'mat = [[1, 2, 3], [4, 5, 6], [7, 8, 9]]',
+        sampleOutput: 'Anti-diagonals: [[1], [2, 4], [3, 5, 7], [6, 8], [9]]',
         timeComplexity: 'O(m * n)',
         spaceComplexity: 'O(m * n)',
         solutions: {
@@ -1107,6 +1129,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Verify the matrix is square and compute the target sum from the first row. Check that every row, every column, and both main diagonals match that target sum.',
+        sampleInput: 'mat = [[2, 7, 6], [9, 5, 1], [4, 3, 8]]',
+        sampleOutput: 'Is magic square: true',
         timeComplexity: 'O(n^2)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -1210,6 +1234,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Binary search the answer value between the top-left minimum and bottom-right maximum. For each candidate mid, count elements <= mid in O(n) by walking from the bottom-left corner upward.',
+        sampleInput: 'mat = [[1, 5, 9], [10, 11, 13], [12, 13, 15]], k = 8',
+        sampleOutput: '8th smallest element: 13',
         timeComplexity: 'O(n log(max - min))',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -1318,6 +1344,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Scan every cell; whenever an unvisited land cell (1) is found, increment the island count and run BFS (or DFS) in 4 directions to sink/mark the entire connected component as visited.',
+        sampleInput: 'grid = [[1, 1, 0, 0], [1, 0, 0, 1], [0, 0, 1, 1], [0, 0, 0, 0]]',
+        sampleOutput: 'Number of islands: 2',
         timeComplexity: 'O(m * n)',
         spaceComplexity: 'O(m * n) worst-case queue',
         solutions: {
@@ -1451,6 +1479,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'In an unweighted binary grid (1 = passable, 0 = blocked), BFS explores cells in increasing distance order. The first time the destination cell is dequeued gives the shortest 4-directional path length.',
+        sampleInput: 'maze = [[1, 1, 1, 0], [0, 0, 1, 0], [1, 1, 1, 1], [1, 0, 0, 1]], src = (0, 0), dst = (3, 3)',
+        sampleOutput: 'Shortest path length: 6',
         timeComplexity: 'O(m * n)',
         spaceComplexity: 'O(m * n)',
         solutions: {
@@ -1598,6 +1628,8 @@ if __name__ == "__main__":
         kind: 'concept',
         explanation:
           'A linked list is a linear data structure of nodes connected by pointers/references rather than contiguous memory. Common types are singly (next pointer), doubly (prev and next pointers), and circular (last node points back to head).',
+        sampleInput: 'Singly: 1 -> 2 -> 3\nDoubly: 10 <-> 20\nCircular: 1 -> 2 -> 3 -> (back to 1)',
+        sampleOutput: 'Singly: 1 2 3\nDoubly forward: 10 20\nDoubly backward: 20 10\nCircular (4 steps): 1 2 3 1',
         timeComplexity: 'O(1) insert at head, O(n) search',
         spaceComplexity: 'O(n)',
         solutions: {
@@ -1759,6 +1791,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Maintain a head pointer; insert at head in O(1) or tail in O(n). To delete a value, track the previous node so you can bypass the target node cleanly.',
+        sampleInput: 'insertHead(2), insertHead(1), insertTail(3), insertTail(4), delete(3)',
+        sampleOutput: 'List: [1, 2, 4]',
         timeComplexity: 'O(1) head insert, O(n) tail/delete/traverse',
         spaceComplexity: 'O(n)',
         solutions: {
@@ -1927,6 +1961,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Iteratively flip each node’s next pointer to point to the previous node while saving the original next node first. When curr becomes null, prev is the new head.',
+        sampleInput: 'head = [1, 2, 3, 4, 5]',
+        sampleOutput: 'Reversed: [5, 4, 3, 2, 1]',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -2067,6 +2103,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Use slow and fast pointers: slow moves 1 step and fast moves 2 steps per iteration. When fast reaches the end, slow points to the middle node (the second middle for even lengths).',
+        sampleInput: 'odd = [1, 2, 3, 4, 5]\neven = [1, 2, 3, 4, 5, 6]',
+        sampleOutput: 'Middle of odd list: 3\nMiddle of even list: 4',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -2185,6 +2223,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Floyd’s tortoise-and-hare algorithm advances slow by 1 step and fast by 2 steps. If a cycle exists, fast eventually laps slow and they meet; otherwise fast hits null.',
+        sampleInput: 'nodes = 1 -> 2 -> 3 -> 4 (first acyclic, then 4.next = 2)',
+        sampleOutput: 'Has cycle (acyclic): false\nHas cycle (cyclic): true',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -2293,6 +2333,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Advance a fast pointer n steps ahead of slow, then move both together until fast reaches null. The gap of n ensures slow lands directly on the nth node from the end in one pass.',
+        sampleInput: 'head = [10, 20, 30, 40, 50], n = 2',
+        sampleOutput: '2nd node from end: 40',
         timeComplexity: 'O(L)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -2423,6 +2465,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Use a dummy head and repeatedly attach the smaller current node from the two lists. Once one list is exhausted, link the remainder of the other list directly.',
+        sampleInput: 'l1 = [1, 3, 5], l2 = [2, 4, 6]',
+        sampleOutput: 'Merged: [1, 2, 3, 4, 5, 6]',
         timeComplexity: 'O(n + m)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -2579,6 +2623,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Because the list is sorted, duplicates are adjacent. Walk through the list and whenever curr.val equals curr.next.val, skip curr.next; otherwise advance curr.',
+        sampleInput: 'head = [1, 1, 2, 3, 3, 4]',
+        sampleOutput: 'Deduplicated: [1, 2, 3, 4]',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -2721,6 +2767,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Find the middle using slow/fast pointers, reverse the second half in place, and compare both halves node by node.',
+        sampleInput: 'a = [1, 2, 3, 2, 1]\nb = [1, 2, 3, 4]',
+        sampleOutput: '[1,2,3,2,1] is palindrome: true\n[1,2,3,4] is palindrome: false',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -2905,6 +2953,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Advance pointer a along list A then switch to headB, and pointer b along list B then switch to headA. Both travel lenA + lenB steps, so they align at the intersection node or both reach null together.',
+        sampleInput: 'A = 3 -> 7 -> 8 -> 10, B = 99 -> 1 -> 8 -> 10 (shared tail: 8 -> 10)',
+        sampleOutput: 'Intersection node value: 8',
         timeComplexity: 'O(n + m)',
         spaceComplexity: 'O(1)',
         solutions: {

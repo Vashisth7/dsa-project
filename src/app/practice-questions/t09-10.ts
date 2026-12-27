@@ -15,6 +15,8 @@ export const TOPICS_09_10: PracticeTopicGroup[] = [
         kind: 'code',
         explanation:
           'Maintain a fixed-size window sum over the first k elements. As the window slides right by one step, add the incoming element and subtract the outgoing element, updating the maximum.',
+        sampleInput: 'arr = [2, 1, 5, 1, 3, 2], k = 3',
+        sampleOutput: '9',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -91,6 +93,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'For arrays of non-negative numbers, expand the right pointer until the window sum exceeds x, then shrink from the left as much as possible while keeping the sum strictly greater than x.',
+        sampleInput: 'arr = [1, 4, 45, 6, 0, 19], x = 51',
+        sampleOutput: '3',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -168,6 +172,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Track the last seen index of each character in a hash map. When the right character repeats inside the current window, jump the left boundary just past its previous occurrence.',
+        sampleInput: 's = "abcabcbb"',
+        sampleOutput: '3',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(min(n, m))',
         solutions: {
@@ -244,6 +250,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Maintain character frequencies inside the sliding window. Expand right each step, and while the number of distinct characters exceeds k, decrement the left character count and remove it when it hits zero.',
+        sampleInput: 's = "eceba", k = 2',
+        sampleOutput: '3',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(k)',
         solutions: {
@@ -335,6 +343,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Count required characters from t and track how many distinct requirements are satisfied by the current window. Expand right until all requirements are met, then contract left to minimize the window length.',
+        sampleInput: 's = "ADOBECODEBANC", t = "ABC"',
+        sampleOutput: 'BANC',
         timeComplexity: 'O(n + m)',
         spaceComplexity: 'O(n + m)',
         solutions: {
@@ -458,6 +468,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Use a monotonic decreasing deque of indices. Drop out-of-window indices from the front and smaller-or-equal elements from the back so the front always holds the current window maximum.',
+        sampleInput: 'nums = [1, 3, -1, -3, 5, 3, 6, 7], k = 3',
+        sampleOutput: '[3, 3, 5, 5, 6, 7]',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(k)',
         solutions: {
@@ -542,6 +554,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Slide a fixed window of length len(pat) across txt while maintaining a 26-letter frequency array. Whenever the window frequency array matches the pattern frequency array, increment the count.',
+        sampleInput: 'txt = "forxxorfxdofr", pat = "for"',
+        sampleOutput: '3',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -636,6 +650,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'A pure sliding window only works for non-negative values; using a running prefix sum with a hash map storing the earliest index of each prefix sum handles negative, zero, and positive values alike.',
+        sampleInput: 'arr = [10, 5, 2, 7, 1, -10], k = 15',
+        sampleOutput: '6',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(n)',
         solutions: {
@@ -719,6 +735,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Since k is fixed and positive, maximizing the average is equivalent to maximizing the sum of a size-k window. Slide the window in one pass and divide the maximum sum by k at the end.',
+        sampleInput: 'nums = [1, 12, -5, -6, 50, 3], k = 4',
+        sampleOutput: '12.75',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -786,6 +804,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Slide a window of length len(s1) over s2 and compare 26-letter frequency arrays (or track how many of the 26 characters currently match) to detect any anagram substring in linear time.',
+        sampleInput: 's1 = "ab", s2 = "eidbaooo"',
+        sampleOutput: 'true',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -890,6 +910,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Each entry prefix[i] stores the cumulative sum of arr[0..i], computed as prefix[i - 1] + arr[i] in a single left-to-right pass.',
+        sampleInput: 'arr = [1, 2, 3, 4, 5]',
+        sampleOutput: '[1, 3, 6, 10, 15]',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(n)',
         solutions: {
@@ -953,6 +975,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'If prefix[i] - prefix[j] = k, then subarray (j + 1..i) sums to k. Store each prefix sum and its index in a hash map (seeded with 0 -> -1) to return the bounds as soon as a match appears.',
+        sampleInput: 'arr = [10, 2, -2, -20, 10], k = -10',
+        sampleOutput: '[0, 3]',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(n)',
         solutions: {
@@ -1034,6 +1058,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Compute the total sum first, then scan with a running leftSum. An index i is an equilibrium index when leftSum equals totalSum - leftSum - arr[i].',
+        sampleInput: 'arr = [-7, 1, 5, 2, -4, 3, 0]',
+        sampleOutput: '3',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -1100,6 +1126,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Precompute a 1-indexed prefix sum array of length n + 1 where prefix[i + 1] = prefix[i] + arr[i]. Any inclusive range sum [l, r] is answered in O(1) as prefix[r + 1] - prefix[l].',
+        sampleInput: 'nums = [-2, 0, 3, -5, 2, -1]; sumRange(0, 2), sumRange(2, 5), sumRange(0, 5)',
+        sampleOutput: '1, -1, -3',
         timeComplexity: 'O(n) build, O(1) query',
         spaceComplexity: 'O(n)',
         solutions: {
@@ -1178,6 +1206,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Any subarray sum ending at i equals currentPrefix - earlierPrefix. Track the minimum prefix sum seen so far (starting at 0) and maximize currentPrefix - minPrefix at each step.',
+        sampleInput: 'arr = [-2, 1, -3, 4, -1, 2, 1, -5, 4]',
+        sampleOutput: '6',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -1246,6 +1276,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Two prefix sums with the same remainder modulo k define a subarray divisible by k. Normalize negative remainders into [0, k - 1] and accumulate the frequency of each remainder seen so far.',
+        sampleInput: 'nums = [4, 5, 0, -2, -3, 1], k = 5',
+        sampleOutput: '7',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(min(n, k))',
         solutions: {
@@ -1325,6 +1357,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Treat every 0 as -1 and every 1 as +1. Equal counts of 0s and 1s correspond to a zero-sum subarray, found by storing the earliest index of each running balance in a hash map.',
+        sampleInput: 'nums = [0, 1, 0, 0, 1, 1, 0]',
+        sampleOutput: '6',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(n)',
         solutions: {
@@ -1405,6 +1439,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Store prefix products in the output array during a left-to-right pass, then multiply in suffix products during a right-to-left pass. This avoids division and works even when zeros are present.',
+        sampleInput: 'nums = [1, 2, 3, 4]',
+        sampleOutput: '[24, 12, 8, 6]',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(1) extra',
         solutions: {
@@ -1491,6 +1527,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'The pivot index is the leftmost index whose strictly left sum equals its strictly right sum. Check 2 * leftSum + nums[i] == totalSum while scanning left to right.',
+        sampleInput: 'nums = [1, 7, 3, 6, 5, 6]',
+        sampleOutput: '3',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -1555,6 +1593,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Build a 1-indexed prefix sum array once in O(n). Then answer every query [l, r] in O(1) using prefix[r + 1] - prefix[l], reducing total query time from O(n * q) to O(n + q).',
+        sampleInput: 'arr = [1, 2, 3, 4, 5], queries = [(0, 2), (1, 3), (2, 4)]',
+        sampleOutput: '[6, 9, 12]',
         timeComplexity: 'O(n + q)',
         spaceComplexity: 'O(n)',
         solutions: {

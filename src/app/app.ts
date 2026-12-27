@@ -14,6 +14,7 @@ import { Problem, TOPICS, Topic, WorkedExample } from './dsa-data';
 import { addCodeLineExplanations } from './problem-solutions';
 import { getProblemLanguageSolutionById } from './problem-language-solutions';
 import { CPP_COURSE_VIDEO_IDS, JAVA_COURSE_VIDEO_IDS } from './learning-course-videos';
+import { SERIES_PLAYLIST_VIDEOS } from './playlist-series-videos';
 import { LoginComponent } from './login.component';
 import { CodeExplanationComponent } from './code-explanation.component';
 import { LearningWalkthroughComponent } from './learning-walkthrough.component';
@@ -48,6 +49,156 @@ interface LearningCourse {
   playlistId?: string;
 }
 
+interface LearningSeries {
+  id: string;
+  title: string;
+  instructor: string;
+  type: 'playlist' | 'oneshot';
+  meta: string;
+  isPrimary?: boolean;
+  videoId?: string;
+  playlistId?: string;
+  youtubeUrl: string;
+}
+
+const LEARNING_SERIES: Record<LearningCourseId, LearningSeries[]> = {
+  cpp: [
+    {
+      id: 'cpp-apna-college',
+      title: 'Complete C++ & DSA Series',
+      instructor: 'Apna College',
+      type: 'playlist',
+      meta: '144 videos · Tracked',
+      isPrimary: true,
+      playlistId: 'PLfqMhTWNBTe137I_EPQd34TsgV6IO55pt',
+      youtubeUrl: 'https://www.youtube.com/playlist?list=PLfqMhTWNBTe137I_EPQd34TsgV6IO55pt',
+    },
+    {
+      id: 'cpp-striver-a2z',
+      title: 'A2Z DSA Course',
+      instructor: 'Striver (take U forward)',
+      type: 'playlist',
+      meta: `${SERIES_PLAYLIST_VIDEOS['cpp-striver-a2z'].length} videos · Tracked`,
+      playlistId: 'PLgUwDviBIf0oF6QL8m22w1hIDC1vJ_BHz',
+      youtubeUrl: 'https://www.youtube.com/playlist?list=PLgUwDviBIf0oF6QL8m22w1hIDC1vJ_BHz',
+    },
+    {
+      id: 'cpp-love-babbar',
+      title: 'Complete C++ Placement DSA',
+      instructor: 'CodeHelp - by Babbar',
+      type: 'playlist',
+      meta: `${SERIES_PLAYLIST_VIDEOS['cpp-love-babbar'].length} videos · Tracked`,
+      playlistId: 'PLDzeHZWIZsTryvtXdMr6rPh4IDexB5NIA',
+      youtubeUrl: 'https://www.youtube.com/playlist?list=PLDzeHZWIZsTryvtXdMr6rPh4IDexB5NIA',
+    },
+    {
+      id: 'cpp-striver-basics-oneshot',
+      title: 'C++ Basics in One Shot',
+      instructor: 'Striver (take U forward)',
+      type: 'oneshot',
+      meta: 'One-Shot · L1 Foundation',
+      videoId: 'EAR7De6Goz4',
+      youtubeUrl: 'https://www.youtube.com/watch?v=EAR7De6Goz4',
+    },
+    {
+      id: 'cpp-striver-stl-oneshot',
+      title: 'Complete C++ STL in 1 Video',
+      instructor: 'Striver (take U forward)',
+      type: 'oneshot',
+      meta: 'One-Shot · STL & Complexity',
+      videoId: 'RRVYpIET_RU',
+      youtubeUrl: 'https://www.youtube.com/watch?v=RRVYpIET_RU',
+    },
+  ],
+  java: [
+    {
+      id: 'java-codehelp',
+      title: 'Core Java & DSA Series',
+      instructor: 'CodeHelp by Babbar',
+      type: 'playlist',
+      meta: `${JAVA_COURSE_VIDEO_IDS.length} videos · Tracked`,
+      isPrimary: true,
+      playlistId: 'PLDzeHZWIZsTqNW1gvXXAicBgku9uPZeOC',
+      youtubeUrl: 'https://www.youtube.com/playlist?list=PLDzeHZWIZsTqNW1gvXXAicBgku9uPZeOC',
+    },
+    {
+      id: 'java-kunal',
+      title: 'Java + DSA + Interview Prep',
+      instructor: 'Kunal Kushwaha',
+      type: 'playlist',
+      meta: `${SERIES_PLAYLIST_VIDEOS['java-kunal'].length} videos · Tracked`,
+      playlistId: 'PL9gnSGHSqcnr_DxHsP7AW9ftq0AtAyYqJ',
+      youtubeUrl: 'https://www.youtube.com/playlist?list=PL9gnSGHSqcnr_DxHsP7AW9ftq0AtAyYqJ',
+    },
+    {
+      id: 'java-apna-college',
+      title: 'Java & DSA Placement Course',
+      instructor: 'Apna College',
+      type: 'playlist',
+      meta: `${SERIES_PLAYLIST_VIDEOS['java-apna-college'].length} videos · Tracked`,
+      playlistId: 'PLfqMhTWNBTe3LtFWcvwpqTkUSlB32kJop',
+      youtubeUrl: 'https://www.youtube.com/playlist?list=PLfqMhTWNBTe3LtFWcvwpqTkUSlB32kJop',
+    },
+    {
+      id: 'java-bro-code-oneshot',
+      title: 'DSA Full Course (Java)',
+      instructor: 'Bro Code',
+      type: 'oneshot',
+      meta: 'One-Shot · ~4 hrs',
+      videoId: 'CBYHwZcbD-s',
+      youtubeUrl: 'https://www.youtube.com/watch?v=CBYHwZcbD-s',
+    },
+    {
+      id: 'java-freecodecamp-oneshot',
+      title: 'Data Structures Easy to Advanced',
+      instructor: 'freeCodeCamp (William Fiset)',
+      type: 'oneshot',
+      meta: 'One-Shot · ~8 hrs',
+      videoId: 'RBSGKlAvoiM',
+      youtubeUrl: 'https://www.youtube.com/watch?v=RBSGKlAvoiM',
+    },
+  ],
+  python: [
+    {
+      id: 'py-freecodecamp-oneshot',
+      title: 'DSA in Python Full Course',
+      instructor: 'freeCodeCamp.org',
+      type: 'oneshot',
+      meta: 'One-Shot · Complete Basics',
+      isPrimary: true,
+      videoId: 'pkYVOmU3MgA',
+      youtubeUrl: 'https://www.youtube.com/watch?v=pkYVOmU3MgA',
+    },
+    {
+      id: 'py-greg-hogg',
+      title: 'Complete DSA Pathway (Python)',
+      instructor: 'Greg Hogg',
+      type: 'playlist',
+      meta: `${SERIES_PLAYLIST_VIDEOS['py-greg-hogg'].length} videos · Tracked`,
+      playlistId: 'PLKYEe2WisBTFEr6laH5bR2J19j7sl5O8R',
+      youtubeUrl: 'https://www.youtube.com/playlist?list=PLKYEe2WisBTFEr6laH5bR2J19j7sl5O8R',
+    },
+    {
+      id: 'py-codebasics',
+      title: 'Data Structures & Algorithms in Python',
+      instructor: 'Codebasics',
+      type: 'playlist',
+      meta: `${SERIES_PLAYLIST_VIDEOS['py-codebasics'].length} videos · Tracked`,
+      playlistId: 'PLeo1K3hjS3uu_n_a__MI_KktGTLYopZ12',
+      youtubeUrl: 'https://www.youtube.com/playlist?list=PLeo1K3hjS3uu_n_a__MI_KktGTLYopZ12',
+    },
+    {
+      id: 'py-quick-lesson',
+      title: 'DSA in Python Lesson',
+      instructor: 'YouTube Lesson',
+      type: 'oneshot',
+      meta: 'One-Shot · Quick Crash',
+      videoId: 'mj4kU-XDI3I',
+      youtubeUrl: 'https://www.youtube.com/watch?v=mj4kU-XDI3I',
+    },
+  ],
+};
+
 interface CourseChapter {
   title: string;
   lessons: string[];
@@ -58,7 +209,7 @@ interface CourseProgressEntry {
   watchedLessons: number[];
 }
 
-type CourseProgressMap = Partial<Record<LearningCourseId, CourseProgressEntry>>;
+type CourseProgressMap = Record<string, CourseProgressEntry>;
 
 const CPP_COURSE_CHAPTERS: CourseChapter[] = [
   {
@@ -224,9 +375,9 @@ const LEARNING_COURSES: Record<LearningCourseId, LearningCourse> = {
   },
   python: {
     title: 'DSA in Python',
-    provider: 'YouTube video',
-    description: 'Watch this DSA in Python lesson right here in the embedded video player.',
-    videoIds: ['mj4kU-XDI3I'],
+    provider: 'freeCodeCamp · Greg Hogg · Codebasics',
+    description: 'Watch full DSA in Python playlists or one-shot crash courses right here in the embedded player.',
+    videoIds: ['pkYVOmU3MgA'],
   },
 };
 
@@ -581,80 +732,129 @@ export class App implements AfterViewInit, OnDestroy {
     this.totalStudyItems ? Math.round((this.totalPrepCompleted() / this.totalStudyItems) * 100) : 0,
   );
   protected readonly currentCourseId = signal<LearningCourseId | null>(this.courseIdFromPath());
+  protected readonly selectedSeriesId = signal<string>('');
+  protected readonly seriesTypeFilter = signal<'all' | 'playlist' | 'oneshot'>('all');
+  protected readonly activeCourseSeries = computed<LearningSeries[]>(() => {
+    const id = this.currentCourseId();
+    return id ? LEARNING_SERIES[id] : [];
+  });
+  protected readonly filteredCourseSeries = computed<LearningSeries[]>(() => {
+    const filter = this.seriesTypeFilter();
+    const list = this.activeCourseSeries();
+    return filter === 'all' ? list : list.filter((s) => s.type === filter);
+  });
+  protected readonly activeSeries = computed<LearningSeries | null>(() => {
+    const list = this.activeCourseSeries();
+    if (!list.length) return null;
+    const chosen = this.selectedSeriesId();
+    return list.find((s) => s.id === chosen) ?? list[0];
+  });
+  protected readonly isPrimarySeries = computed<boolean>(() => {
+    const series = this.activeSeries();
+    return !series || !!series.isPrimary;
+  });
+  protected readonly activeProgressKey = computed<string>(() => {
+    const id = this.currentCourseId();
+    const series = this.activeSeries();
+    if (!id) return '';
+    return series && !series.isPrimary ? series.id : id;
+  });
+  protected readonly activePlaylistVideos = computed<Array<{ id: string; title: string }>>(() => {
+    const id = this.currentCourseId();
+    const series = this.activeSeries();
+    if (!id) return [];
+    if (series && !series.isPrimary) {
+      const list = SERIES_PLAYLIST_VIDEOS[series.id];
+      if (list && list.length > 0) return [...list];
+      if (series.videoId) return [{ id: series.videoId, title: series.title }];
+      return [];
+    }
+    const course = LEARNING_COURSES[id];
+    const titles: string[] = [];
+    if (id === 'cpp') {
+      for (const ch of CPP_COURSE_CHAPTERS) {
+        titles.push(...ch.lessons);
+      }
+    }
+    return course.videoIds.map((vid, idx) => ({
+      id: vid,
+      title: titles[idx] ?? (course.videoIds.length === 1 ? (series?.title ?? course.title) : `Video ${idx + 1}`),
+    }));
+  });
+  protected readonly hasPlaylistNavigation = computed<boolean>(
+    () => this.activePlaylistVideos().length > 1,
+  );
+  protected readonly activeVideoId = computed<string>(() => {
+    const list = this.activePlaylistVideos();
+    if (!list.length) return '';
+    const idx = Math.max(0, Math.min(list.length - 1, this.currentLesson() - 1));
+    return list[idx].id;
+  });
+  protected readonly activeVideoCount = computed<number>(
+    () => this.activePlaylistVideos().length,
+  );
   protected readonly courseProgressMap = signal<CourseProgressMap>(this.loadCourseProgress());
   protected readonly currentLesson = signal(this.initialLessonForCourse(this.courseIdFromPath()));
   protected readonly isIdeVisible = signal(true);
   protected readonly ideLayout = signal<IdeLayoutMode>(this.loadIdeLayout());
   protected readonly isVideoPlaying = signal(false);
   protected readonly learningCourses = [
-    { id: 'cpp', label: 'C++', provider: 'Apna College', detail: '144 videos · Complete DSA', level: 'Beginner → Pro', icon: 'C++' },
-    { id: 'java', label: 'Java', provider: 'CodeHelp by Babbar', detail: `${JAVA_COURSE_VIDEO_IDS.length} videos · Core DSA`, level: 'Structured Series', icon: 'Java' },
-    { id: 'python', label: 'Python', provider: 'YouTube Lesson', detail: 'Fast DSA Crash Course', level: 'Quick Start', icon: 'Py' },
+    { id: 'cpp', label: 'C++', provider: 'Apna College, Striver & Babbar', detail: '5 series & one-shots · Complete DSA', level: 'Beginner → Pro', icon: 'C++' },
+    { id: 'java', label: 'Java', provider: 'CodeHelp, Kunal & Apna College', detail: '5 series & one-shots · Core DSA', level: 'Structured Series', icon: 'Java' },
+    { id: 'python', label: 'Python', provider: 'freeCodeCamp, Greg Hogg & Codebasics', detail: '4 series & one-shots · Full DSA', level: 'Quick Start', icon: 'Py' },
   ] as const;
   protected readonly cppCourseChapters = CPP_COURSE_CHAPTERS;
   protected readonly activeCourseChapters = computed<CourseChapter[]>(() => {
     return this.currentCourseId() === 'cpp' ? this.cppCourseChapters : [];
   });
   protected readonly currentLessonTitle = computed<string>(() => {
-    const chapters = this.activeCourseChapters();
+    const list = this.activePlaylistVideos();
     const current = this.currentLesson();
-    for (let c = 0; c < chapters.length; c++) {
-      for (let l = 0; l < chapters[c].lessons.length; l++) {
-        const title = chapters[c].lessons[l];
-        if (this.getLessonNumber(c, l, title) === current) {
-          return title;
-        }
-      }
+    if (list.length > 0) {
+      const idx = Math.max(0, Math.min(list.length - 1, current - 1));
+      return list[idx].title;
     }
     return `Video ${current}`;
   });
   protected readonly activeCourseProgress = computed<CourseProgressEntry>(() => {
-    const id = this.currentCourseId();
-    if (!id) return { lastLesson: 1, watchedLessons: [] };
-    return this.courseProgressMap()[id] ?? { lastLesson: 1, watchedLessons: [] };
+    const key = this.activeProgressKey();
+    if (!key) return { lastLesson: 1, watchedLessons: [] };
+    return this.courseProgressMap()[key] ?? { lastLesson: 1, watchedLessons: [] };
   });
   protected readonly watchedLessonsSet = computed(
     () => new Set(this.activeCourseProgress().watchedLessons),
   );
   protected readonly watchedLessonsCount = computed(() => {
-    const course = this.activeCourse();
-    if (!course) return 0;
+    const total = this.activeVideoCount();
+    if (!total) return 0;
     const watched = this.watchedLessonsSet();
     let count = 0;
     for (const num of watched) {
-      if (num >= 1 && num <= course.videoIds.length) count++;
+      if (num >= 1 && num <= total) count++;
     }
     return count;
   });
   protected readonly courseProgressPercent = computed(() => {
-    const course = this.activeCourse();
-    if (!course || course.videoIds.length === 0) return 0;
-    return Math.round((this.watchedLessonsCount() / course.videoIds.length) * 100);
+    const total = this.activeVideoCount();
+    if (!total) return 0;
+    return Math.round((this.watchedLessonsCount() / total) * 100);
   });
   protected readonly isCurrentLessonWatched = computed(() =>
     this.watchedLessonsSet().has(this.currentLesson()),
   );
   protected readonly courseLessonOptions = computed(() => {
-    const course = this.activeCourse();
-    if (!course) return [];
+    const list = this.activePlaylistVideos();
     const watched = this.watchedLessonsSet();
-    const titleByNumber = new Map<number, string>();
-    const chapters = this.activeCourseChapters();
-    let num = 1;
-    for (const chapter of chapters) {
-      for (const lesson of chapter.lessons) {
-        titleByNumber.set(num, lesson);
-        num++;
-      }
-    }
-    return course.videoIds.map((_, idx) => {
+    return list.map((video, idx) => {
       const lessonNumber = idx + 1;
-      const title = titleByNumber.get(lessonNumber);
-      const isWatched = watched.has(lessonNumber);
+      const label =
+        video.title && video.title !== `Video ${lessonNumber}`
+          ? `${lessonNumber}. ${video.title}`
+          : `Video ${lessonNumber}`;
       return {
         number: lessonNumber,
-        label: title ? `${lessonNumber}. ${title}` : `Video ${lessonNumber}`,
-        watched: isWatched,
+        label,
+        watched: watched.has(lessonNumber),
       };
     });
   });
@@ -911,12 +1111,31 @@ export class App implements AfterViewInit, OnDestroy {
     event.preventDefault();
     window.history.pushState({}, '', `/learn/${courseId}`);
     this.currentCourseId.set(courseId);
+    this.selectedSeriesId.set(LEARNING_SERIES[courseId][0]?.id ?? '');
+    this.seriesTypeFilter.set('all');
     this.currentLesson.set(this.initialLessonForCourse(courseId));
     this.isVideoPlaying.set(false);
     this.currentView.set('course');
     this.practiceStarted.set(false);
     this.closeMobileMenu();
     window.scrollTo(0, 0);
+  }
+
+  protected selectSeries(seriesId: string): void {
+    this.selectedSeriesId.set(seriesId);
+    this.isVideoPlaying.set(false);
+    const key = this.activeProgressKey();
+    const total = this.activeVideoCount();
+    const saved = key ? this.courseProgressMap()[key]?.lastLesson : undefined;
+    const nextLesson =
+      typeof saved === 'number' && Number.isFinite(saved) && total > 0
+        ? Math.max(1, Math.min(total, Math.floor(saved)))
+        : 1;
+    this.currentLesson.set(nextLesson);
+  }
+
+  protected setSeriesTypeFilter(type: 'all' | 'playlist' | 'oneshot'): void {
+    this.seriesTypeFilter.set(type);
   }
 
   protected onCoursePlaybackChange(state: VideoPlaybackState): void {
@@ -965,23 +1184,23 @@ export class App implements AfterViewInit, OnDestroy {
   }
 
   protected goToLesson(lessonNum: number): void {
-    const course = this.activeCourse();
-    const courseId = this.currentCourseId();
-    if (!course || !courseId) return;
-    const clamped = Math.max(1, Math.min(course.videoIds.length, lessonNum));
+    const total = this.activeVideoCount();
+    const key = this.activeProgressKey();
+    if (!total || !key) return;
+    const clamped = Math.max(1, Math.min(total, lessonNum));
     this.isVideoPlaying.set(false);
     this.currentLesson.set(clamped);
-    this.updateCourseProgress(courseId, (entry) => ({
+    this.updateCourseProgress(key, (entry) => ({
       ...entry,
       lastLesson: clamped,
     }));
   }
 
   protected toggleCurrentLessonWatched(): void {
-    const courseId = this.currentCourseId();
+    const key = this.activeProgressKey();
     const lesson = this.currentLesson();
-    if (!courseId) return;
-    this.updateCourseProgress(courseId, (entry) => {
+    if (!key) return;
+    this.updateCourseProgress(key, (entry) => {
       const next = new Set(entry.watchedLessons);
       if (next.has(lesson)) {
         next.delete(lesson);
@@ -996,11 +1215,11 @@ export class App implements AfterViewInit, OnDestroy {
   }
 
   protected resetCurrentCourseProgress(): void {
-    const courseId = this.currentCourseId();
-    if (!courseId) return;
+    const key = this.activeProgressKey();
+    if (!key) return;
     this.isVideoPlaying.set(false);
     this.currentLesson.set(1);
-    this.updateCourseProgress(courseId, () => ({
+    this.updateCourseProgress(key, () => ({
       lastLesson: 1,
       watchedLessons: [],
     }));
@@ -1024,14 +1243,14 @@ export class App implements AfterViewInit, OnDestroy {
   }
 
   protected nextLesson(): void {
-    const course = this.activeCourse();
-    if (course?.playlistId && this.currentLesson() < course.videoIds.length) {
+    const total = this.activeVideoCount();
+    if (this.hasPlaylistNavigation() && this.currentLesson() < total) {
       this.goToLesson(this.currentLesson() + 1);
     }
   }
 
   protected previousLesson(): void {
-    if (this.activeCourse()?.playlistId && this.currentLesson() > 1) {
+    if (this.hasPlaylistNavigation() && this.currentLesson() > 1) {
       this.goToLesson(this.currentLesson() - 1);
     }
   }
@@ -1396,14 +1615,14 @@ export class App implements AfterViewInit, OnDestroy {
   }
 
   private updateCourseProgress(
-    courseId: LearningCourseId,
+    progressKey: string,
     updater: (current: CourseProgressEntry) => CourseProgressEntry,
   ): void {
     this.courseProgressMap.update((current) => {
-      const existing = current[courseId] ?? { lastLesson: 1, watchedLessons: [] };
+      const existing = current[progressKey] ?? { lastLesson: 1, watchedLessons: [] };
       const next: CourseProgressMap = {
         ...current,
-        [courseId]: updater(existing),
+        [progressKey]: updater(existing),
       };
       this.saveCourseProgress(next);
       return next;

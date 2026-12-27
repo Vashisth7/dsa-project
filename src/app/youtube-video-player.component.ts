@@ -33,11 +33,15 @@ export type VideoPlaybackState = 'idle' | 'playing' | 'paused' | 'ended';
           (click)="activatePlayer()"
           [attr.aria-label]="'Play video: ' + title()"
         >
-          <img
-            [src]="thumbnailUrl()"
-            [alt]="title()"
-            loading="eager"
-          />
+          @if (thumbnailUrl()) {
+            <img
+              [src]="thumbnailUrl()"
+              [alt]="title()"
+              loading="eager"
+            />
+          } @else {
+            <span class="poster-playlist-bg" aria-hidden="true"></span>
+          }
           <span class="poster-scrim" aria-hidden="true"></span>
           <span class="poster-play-btn" aria-hidden="true">
             <svg viewBox="0 0 68 48" width="68" height="48">
@@ -148,6 +152,16 @@ export type VideoPlaybackState = 'idle' | 'playing' | 'paused' | 'ended';
       object-fit: cover;
       object-position: center;
       transition: transform 0.28s ease;
+    }
+
+    .poster-playlist-bg {
+      position: absolute;
+      inset: 0;
+      display: block;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(99, 102, 241, 0.35), transparent 55%),
+        radial-gradient(circle at 80% 75%, rgba(34, 211, 238, 0.25), transparent 55%),
+        linear-gradient(135deg, #0b1020 0%, #111827 50%, #090d16 100%);
     }
 
     .video-poster:hover img,
@@ -361,7 +375,8 @@ export type VideoPlaybackState = 'idle' | 'playing' | 'paused' | 'ended';
   `,
 })
 export class YoutubeVideoPlayerComponent implements OnChanges, OnDestroy {
-  readonly videoId = input.required<string>();
+  readonly videoId = input<string>('');
+  readonly playlistId = input<string>('');
   readonly title = input.required<string>();
   readonly hasNext = input<boolean>(false);
 
@@ -379,21 +394,27 @@ export class YoutubeVideoPlayerComponent implements OnChanges, OnDestroy {
   private loadTimeout: ReturnType<typeof setTimeout> | null = null;
   private subscribeRetryTimeout: ReturnType<typeof setTimeout> | null = null;
 
-  protected readonly thumbnailUrl = computed(
-    () => `https://i.ytimg.com/vi/${this.videoId()}/hqdefault.jpg`,
+  protected readonly thumbnailUrl = computed(() =>
+    this.videoId() ? `https://i.ytimg.com/vi/${this.videoId()}/hqdefault.jpg` : '',
   );
   protected readonly embedUrl = computed<SafeResourceUrl>(() => {
     const origin =
       typeof window !== 'undefined' && window.location.origin
         ? `&origin=${encodeURIComponent(window.location.origin)}`
         : '';
+    const listId = this.playlistId().trim();
+    const vid = this.videoId().trim();
+    const base =
+      !vid && listId
+        ? `https://www.youtube-nocookie.com/embed/videoseries?list=${encodeURIComponent(listId)}&`
+        : `https://www.youtube-nocookie.com/embed/${encodeURIComponent(vid)}?`;
     return this.sanitizer.bypassSecurityTrustResourceUrl(
-      `https://www.youtube-nocookie.com/embed/${this.videoId()}?autoplay=1&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3&enablejsapi=1${origin}`,
+      `${base}autoplay=1&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3&enablejsapi=1${origin}`,
     );
   });
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['videoId']) {
+    if (changes['videoId'] || changes['playlistId']) {
       this.clearLoadTimeout();
       this.isActivated.set(false);
       this.isLoading.set(false);

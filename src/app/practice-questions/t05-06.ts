@@ -15,6 +15,8 @@ export const TOPICS_05_06: PracticeTopicGroup[] = [
         kind: 'code',
         explanation:
           'Linear search scans each element sequentially from index 0 until the target is found or the array ends. It works on both sorted and unsorted data and returns the index of the match or -1 if absent.',
+        sampleInput: 'arr[] = [4, 2, 7, 1, 9, 3], target = 7',
+        sampleOutput: '2',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -71,6 +73,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Binary search repeatedly compares the target with the middle element of a sorted array and discards the half that cannot contain the target. The iterative version uses O(1) extra space, while the recursive version uses O(log n) call-stack space.',
+        sampleInput: 'arr[] = [1, 3, 5, 7, 9, 11], target = 7',
+        sampleOutput: 'Iterative index: 3, Recursive index: 3',
         timeComplexity: 'O(log n)',
         spaceComplexity: 'O(1) iterative / O(log n) recursive',
         solutions: {
@@ -169,6 +173,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Run two biased binary searches: one records a match and keeps searching left for the first index, while the other records a match and keeps searching right for the last index.',
+        sampleInput: 'arr[] = [2, 4, 4, 4, 6, 8], target = 4',
+        sampleOutput: 'First: 1, Last: 3',
         timeComplexity: 'O(log n)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -267,6 +273,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'At every midpoint in a rotated sorted array with distinct elements, at least one half is strictly sorted. Check which half is sorted and narrow the search window depending on whether the target lies inside that sorted range.',
+        sampleInput: 'arr[] = [4, 5, 6, 7, 0, 1, 2], target = 0',
+        sampleOutput: '4',
         timeComplexity: 'O(log n)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -351,6 +359,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'A peak element is strictly greater than its neighbors. By comparing arr[mid] with arr[mid + 1], binary search always moves uphill toward a guaranteed peak in logarithmic time.',
+        sampleInput: 'arr[] = [1, 2, 1, 3, 5, 6, 4]',
+        sampleOutput: 'Peak index: 5 (value 6)',
         timeComplexity: 'O(log n)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -415,6 +425,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Search the answer space [0, x] for the largest integer mid whose square does not exceed x. Use division (mid <= x / mid) or 64-bit arithmetic to avoid integer overflow.',
+        sampleInput: 'x = 16; x = 27',
+        sampleOutput: 'sqrt(16) = 4, sqrt(27) = 5',
         timeComplexity: 'O(log n)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -488,6 +500,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Start at the top-right corner where values decrease to the left and increase downward. Each comparison eliminates an entire row or column, giving linear time in rows + columns.',
+        sampleInput: 'mat = [[1, 4, 7, 11], [2, 5, 8, 12], [3, 6, 9, 16], [10, 13, 14, 17]], targets = 5, 20',
+        sampleOutput: 'Found 5: true, Found 20: false',
         timeComplexity: 'O(m + n)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -573,6 +587,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Compare arr[mid] with arr[hi]. If arr[mid] > arr[hi], the rotation pivot (minimum) must lie strictly to the right; otherwise it lies at mid or to the left.',
+        sampleInput: 'arr[] = [4, 5, 6, 7, 0, 1, 2]',
+        sampleOutput: '0',
         timeComplexity: 'O(log n)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -634,6 +650,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Maintain a bounded heap of size k: a max-heap keeps the k smallest elements so the top is the kth smallest, while a min-heap keeps the k largest elements so the top is the kth largest.',
+        sampleInput: 'arr[] = [7, 10, 4, 3, 20, 15], k = 3',
+        sampleOutput: '3rd smallest: 7, 3rd largest: 10',
         timeComplexity: 'O(n log k)',
         spaceComplexity: 'O(k)',
         solutions: {
@@ -732,6 +750,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Ternary search divides a sorted range into three equal parts using two midpoints, mid1 and mid2, discarding two-thirds of the search space per iteration. Note that in practice binary search performs fewer comparisons on average.',
+        sampleInput: 'arr[] = [1, 3, 5, 7, 9, 11, 13, 15], target = 11',
+        sampleOutput: '5',
         timeComplexity: 'O(log₃ n)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -821,6 +841,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'The floor is the greatest element <= target and the ceiling is the smallest element >= target. During binary search, track the best candidate whenever the comparison condition is satisfied.',
+        sampleInput: 'arr[] = [1, 2, 8, 10, 12, 19], target = 5',
+        sampleOutput: 'Floor: 2, Ceiling: 8',
         timeComplexity: 'O(log n)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -908,6 +930,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Find the first index >= target (lower bound) and the first index > target (upper bound) using binary search. Their difference gives the exact frequency in logarithmic time.',
+        sampleInput: 'arr[] = [1, 2, 2, 2, 3, 4], target = 2',
+        sampleOutput: '3',
         timeComplexity: 'O(log n)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -979,6 +1003,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Given a sorted array containing distinct integers from 0..n (or 1..n+1) with one missing, every element before the gap satisfies arr[i] == i. Binary search locates the first index where arr[i] > i.',
+        sampleInput: 'arr[] = [0, 1, 2, 4, 5, 6]',
+        sampleOutput: '3',
         timeComplexity: 'O(log n)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -1043,6 +1069,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Since the length is unknown, exponentially expand the search bound (1, 2, 4, 8, ...) until arr[hi] >= target. Once bracketed inside [lo, hi], perform standard binary search.',
+        sampleInput: 'arr[] = [1, 3, 5, 7, 9, 12, 15, 18, 22, 27], target = 15',
+        sampleOutput: '6',
         timeComplexity: 'O(log p) where p is target position',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -1137,6 +1165,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Interpolation search estimates the probe position linearly based on the target value relative to arr[lo] and arr[hi]. On uniformly distributed data it achieves O(log log n) average time, though skewed data can degrade it to O(n).',
+        sampleInput: 'arr[] = [10, 20, 30, 40, 50, 60, 70], target = 50',
+        sampleOutput: '4',
         timeComplexity: 'O(log log n) average / O(n) worst',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -1218,6 +1248,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Bubble Sort repeatedly compares adjacent elements and swaps them when out of order, pushing the largest unsorted element to the end on each pass. An early-exit flag stops immediately if a pass makes no swaps, yielding O(n) on already-sorted input.',
+        sampleInput: 'arr[] = [64, 34, 25, 12, 22, 11, 90]',
+        sampleOutput: '[11, 12, 22, 25, 34, 64, 90]',
         timeComplexity: 'O(n²) worst / O(n) best',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -1298,6 +1330,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Selection Sort divides the array into sorted and unsorted portions, repeatedly finding the minimum element in the unsorted suffix and swapping it to the front. It makes at most n - 1 swaps, which is useful when writes are expensive.',
+        sampleInput: 'arr[] = [64, 25, 12, 22, 11]',
+        sampleOutput: '[11, 12, 22, 25, 64]',
         timeComplexity: 'O(n²)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -1370,6 +1404,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Insertion Sort builds the sorted prefix one element at a time by shifting larger elements rightward until the current key fits in its correct position. It is stable, in-place, and very fast on small or nearly sorted arrays.',
+        sampleInput: 'arr[] = [12, 11, 13, 5, 6]',
+        sampleOutput: '[5, 6, 11, 12, 13]',
         timeComplexity: 'O(n²) worst / O(n) best',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -1441,6 +1477,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Merge Sort uses divide-and-conquer to recursively split the array into halves, sort each half, and merge the two sorted halves stably. It guarantees O(n log n) time in all cases at the cost of O(n) auxiliary space.',
+        sampleInput: 'arr[] = [38, 27, 43, 3, 9, 82, 10]',
+        sampleOutput: '[3, 9, 10, 27, 38, 43, 82]',
         timeComplexity: 'O(n log n)',
         spaceComplexity: 'O(n)',
         solutions: {
@@ -1538,6 +1576,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Quick Sort partitions the array around a pivot so smaller elements move left and larger elements move right, then recursively sorts both sides. It is fast and in-place in practice, averaging O(n log n) time.',
+        sampleInput: 'arr[] = [10, 7, 8, 9, 1, 5]',
+        sampleOutput: '[1, 5, 7, 8, 9, 10]',
         timeComplexity: 'O(n log n) average / O(n²) worst',
         spaceComplexity: 'O(log n)',
         solutions: {
@@ -1632,6 +1672,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Heap Sort first transforms the array into a max-heap in O(n) time, then repeatedly swaps the maximum element at index 0 to the end of the unsorted suffix and sifts down. It guarantees O(n log n) time with O(1) extra space.',
+        sampleInput: 'arr[] = [12, 11, 13, 5, 6, 7]',
+        sampleOutput: '[5, 6, 7, 11, 12, 13]',
         timeComplexity: 'O(n log n)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -1733,6 +1775,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Counting Sort counts the occurrences of each integer within a known range [min, max], computes prefix sums to determine output positions, and places elements backward to remain stable.',
+        sampleInput: 'arr[] = [4, 2, -1, 8, 3, 3, 1]',
+        sampleOutput: '[-1, 1, 2, 3, 3, 4, 8]',
         timeComplexity: 'O(n + k)',
         spaceComplexity: 'O(n + k)',
         solutions: {
@@ -1818,6 +1862,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Radix Sort processes non-negative integers digit by digit from least significant to most significant using a stable counting sort per digit pass. Because each pass is stable, earlier digit ordering is preserved.',
+        sampleInput: 'arr[] = [170, 45, 75, 90, 802, 24, 2, 66]',
+        sampleOutput: '[2, 24, 45, 66, 75, 90, 170, 802]',
         timeComplexity: 'O(d · (n + b))',
         spaceComplexity: 'O(n + b)',
         solutions: {
@@ -1914,6 +1960,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Bucket Sort distributes elements into n evenly spaced buckets (ideal for uniform floats in [0, 1)), sorts each individual bucket, and concatenates the buckets in order.',
+        sampleInput: 'arr[] = [0.897, 0.565, 0.656, 0.1234, 0.665, 0.3434]',
+        sampleOutput: '[0.1234, 0.3434, 0.565, 0.656, 0.665, 0.897]',
         timeComplexity: 'O(n + k) average / O(n²) worst',
         spaceComplexity: 'O(n + k)',
         solutions: {
@@ -2000,6 +2048,8 @@ if __name__ == "__main__":
         kind: 'concept',
         explanation:
           'A sorting algorithm is stable if equal keys retain their original relative order after sorting. Stable sorts include Merge Sort, Insertion Sort, Bubble Sort, Counting Sort, Radix Sort, and Timsort; unstable sorts include standard Quick Sort, Heap Sort, and Selection Sort.',
+        sampleInput: 'items = [(2, "Bob"), (1, "Alice"), (2, "Carol"), (1, "Dave")]',
+        sampleOutput: '1: Alice, 1: Dave, 2: Bob, 2: Carol',
         timeComplexity: 'O(n log n) typical (stable_sort)',
         spaceComplexity: 'O(n) typical (stable_sort)',
         solutions: {
@@ -2079,6 +2129,9 @@ if __name__ == "__main__":
         kind: 'concept',
         explanation:
           'Comparison sorts are lower-bounded by Ω(n log n) in the worst case: Merge Sort (O(n log n) time, O(n) space, stable), Heap Sort (O(n log n), O(1), unstable), Quick Sort (O(n log n) avg / O(n²) worst, O(log n), unstable). Quadratic sorts (Bubble, Selection, Insertion) take O(n²) time and O(1) space. Non-comparison sorts achieve linear time for restricted keys: Counting O(n+k), Radix O(d(n+b)), Bucket O(n+k) avg.',
+        sampleInput: '9 sorting algorithms (Bubble, Selection, Insertion, Merge, Quick, Heap, Counting, Radix, Bucket)',
+        sampleOutput:
+          'Merge: O(n log n) / O(n) / Stable | Quick: O(n log n) avg, O(n^2) worst / O(log n) / Unstable | Heap: O(n log n) / O(1) / Unstable | Counting: O(n+k) / O(n+k) / Stable | Radix: O(d(n+b)) / O(n+b) / Stable',
         timeComplexity: 'O(n) to O(n²)',
         spaceComplexity: 'O(1) to O(n + k)',
         solutions: {
@@ -2175,6 +2228,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Custom comparators define arbitrary ordering rules (for example, sorting integers by absolute value ascending, breaking ties by numeric value descending). Pass a lambda or comparator function directly to the standard library sort.',
+        sampleInput: 'arr[] = [-3, 1, -2, 2, 3, 0, -1]',
+        sampleOutput: '[0, 1, -1, 2, -2, 3, -3]',
         timeComplexity: 'O(n log n)',
         spaceComplexity: 'O(log n) to O(n)',
         solutions: {
@@ -2231,6 +2286,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Quickselect partitions the array around a pivot just like Quick Sort, but only recurses into the side containing index k - 1. This reduces expected work to a geometric series summing to O(n).',
+        sampleInput: 'arr[] = [7, 10, 4, 3, 20, 15], k = 3',
+        sampleOutput: '7',
         timeComplexity: 'O(n) average / O(n²) worst',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -2332,6 +2389,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Maintain a min-heap of size k + 1. Since the smallest remaining element is always within the next k + 1 entries, repeatedly popping the minimum and pushing the next element sorts the array in O(n log k) time.',
+        sampleInput: 'arr[] = [6, 5, 3, 2, 8, 10, 9], k = 3',
+        sampleOutput: '[2, 3, 5, 6, 8, 9, 10]',
         timeComplexity: 'O(n log k)',
         spaceComplexity: 'O(k)',
         solutions: {
@@ -2415,6 +2474,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Use a stable sort keyed on string length so strings of the same length preserve their original relative order (or optionally break ties lexicographically).',
+        sampleInput: 'words[] = ["apple", "hi", "banana", "dog", "cat", "a"]',
+        sampleOutput: '["a", "hi", "dog", "cat", "apple", "banana"]',
         timeComplexity: 'O(n log n)',
         spaceComplexity: 'O(n)',
         solutions: {

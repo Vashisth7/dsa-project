@@ -15,6 +15,8 @@ export const TOPICS_01_02: PracticeTopicGroup[] = [
         kind: 'concept',
         explanation:
           'Arrays store contiguous elements of the same type for O(1) index access. Languages provide both fixed-size arrays and resizable dynamic arrays (std::vector in C++, ArrayList in Java, list in Python).',
+        sampleInput: 'fixedArr = [1, 2, 3, 4, 5], zeroed[5], filled(5, -1), dyn = [10, 20, 30] -> push_back(40)',
+        sampleOutput: 'fixedArr[0]=1, zeroed[0]=0, filled[0]=-1, dyn=[10, 20, 30, 40]',
         timeComplexity: 'O(n) to initialize',
         spaceComplexity: 'O(n)',
         solutions: {
@@ -79,6 +81,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Initialize both minVal and maxVal to the first element, then scan the array once updating them whenever a smaller or larger value is encountered.',
+        sampleInput: 'arr[] = [7, 2, 9, -3, 15, 4]',
+        sampleOutput: 'Min: -3, Max: 15',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -140,6 +144,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Place two pointers at the start and end of the array and swap their elements while moving inward until the pointers meet. This reverses the array completely in-place.',
+        sampleInput: 'arr[] = [1, 2, 3, 4, 5]',
+        sampleOutput: '[5, 4, 3, 2, 1]',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -201,6 +207,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Track both the largest (first) and second largest (second) distinct values in one pass. When a value exceeds first, demote first to second; otherwise update second if the value is strictly between second and first.',
+        sampleInput: 'arr[] = [12, 35, 1, 10, 34, 35]',
+        sampleOutput: '34',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -267,6 +275,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Scan adjacent pairs from left to right; if any element is smaller than its predecessor, the array is not sorted in non-decreasing order.',
+        sampleInput: 'a[] = [1, 2, 2, 5, 9], b[] = [1, 4, 2, 5]',
+        sampleOutput: 'a sorted: true, b sorted: false',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -321,6 +331,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Because the array is sorted, duplicates are adjacent. Maintain a slow write pointer for unique elements and copy each new distinct value found by the fast scan pointer, returning the new length.',
+        sampleInput: 'arr[] = [1, 1, 2, 2, 2, 3, 4, 4, 5]',
+        sampleOutput: 'Length: 5, Unique: [1, 2, 3, 4, 5]',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -391,6 +403,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Use the three-reversal trick for right rotation: normalize k = k % n, reverse the entire array, reverse the first k elements, and finally reverse the remaining n - k elements—all in-place.',
+        sampleInput: 'arr[] = [1, 2, 3, 4, 5, 6, 7], k = 3',
+        sampleOutput: '[5, 6, 7, 1, 2, 3, 4]',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -466,6 +480,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'XOR all integers from 1 to n with all elements of the array. Every present number cancels itself out (x ^ x = 0), leaving only the missing number without risking integer overflow.',
+        sampleInput: 'arr[] = [1, 2, 4, 5, 6], n = 6',
+        sampleOutput: '3',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -521,6 +537,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Maintain a write pointer for the next non-zero slot. Traverse the array once, swapping each non-zero element forward to preserve the relative order of all non-zero elements.',
+        sampleInput: 'arr[] = [0, 1, 0, 3, 12, 0, 5]',
+        sampleOutput: '[1, 3, 12, 5, 0, 0, 0]',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -586,6 +604,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'At each element, decide whether to extend the current subarray or start fresh at that element: curSum = max(x, curSum + x). Track the global maximum seen so far across all positions.',
+        sampleInput: 'arr[] = [-2, 1, -3, 4, -1, 2, 1, -5, 4]',
+        sampleOutput: '6',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -642,6 +662,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Advance two pointers through the input arrays, always picking the smaller current element for the output array. After one array finishes, append all remaining elements from the other.',
+        sampleInput: 'a[] = [1, 4, 7, 10], b[] = [2, 3, 6, 8, 12]',
+        sampleOutput: '[1, 2, 3, 4, 6, 7, 8, 10, 12]',
         timeComplexity: 'O(m + n)',
         spaceComplexity: 'O(m + n)',
         solutions: {
@@ -715,6 +737,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Insert elements of the first array into a hash set. For union, add all elements of the second array into a copy of the set; for intersection, collect unique elements of the second array that exist in the first set.',
+        sampleInput: 'a[] = [1, 2, 2, 3, 4], b[] = [2, 4, 4, 5, 6]',
+        sampleOutput: 'Union: [1, 2, 3, 4, 5, 6], Intersection: [2, 4]',
         timeComplexity: 'O(m + n)',
         spaceComplexity: 'O(m + n)',
         solutions: {
@@ -793,6 +817,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Boyer-Moore Voting keeps a candidate and a counter: increment when matching the candidate, decrement otherwise, and reset when count hits zero. A second pass verifies the candidate appears strictly more than n/2 times.',
+        sampleInput: 'arr[] = [2, 2, 1, 1, 1, 2, 2]',
+        sampleOutput: '2',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -853,6 +879,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Compute totalSum first, then iterate while maintaining leftSum. At index i, rightSum equals totalSum - leftSum - a[i]; if leftSum equals rightSum, i is an equilibrium index.',
+        sampleInput: 'arr[] = [-7, 1, 5, 2, -4, 3, 0]',
+        sampleOutput: '3',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -912,6 +940,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Linear search scans every element sequentially and works on unsorted arrays in O(n) time. Binary search requires a sorted array and halves the search interval each iteration for O(log n) lookup.',
+        sampleInput: 'unsorted[] = [10, 4, 7, 25, 13] (target=25), sorted[] = [4, 7, 10, 13, 25] (target=13)',
+        sampleOutput: 'Linear search (25): 3, Binary search (13): 3',
         timeComplexity: 'Linear O(n); Binary O(log n)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -1000,6 +1030,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'An element is a leader if it is greater than or equal to every element to its right. Scan from right to left while tracking maxSoFar; whenever a[i] >= maxSoFar, record it and update maxSoFar, then reverse the result.',
+        sampleInput: 'arr[] = [16, 17, 4, 3, 5, 2]',
+        sampleOutput: '[17, 5, 2]',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(n)',
         solutions: {
@@ -1073,6 +1105,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Process elements in pairs: first compare the pair with each other (1 comparison), then compare the smaller to minVal and the larger to maxVal (2 comparisons). This uses roughly 3n/2 comparisons instead of 2n - 2.',
+        sampleInput: 'arr[] = [1000, 11, 445, 1, 330, 3000]',
+        sampleOutput: 'Min: 1, Max: 3000',
         timeComplexity: 'O(n) (~3n/2 comparisons)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -1172,6 +1206,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Maintain three boundaries: low (next slot for 0), mid (current element), and high (next slot for 2). Swap 0s to low (advancing both), leave 1s in place (advancing mid), and swap 2s to high (decrementing high only because the swapped element is unexamined).',
+        sampleInput: 'arr[] = [2, 0, 2, 1, 1, 0]',
+        sampleOutput: '[0, 0, 1, 1, 2, 2]',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -1244,6 +1280,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Using a prefix sum hash map works for both positive and negative numbers. Store the earliest index where each prefix sum occurs; if (prefix - target) was seen at index p, then subarray [p+1..i] sums to target.',
+        sampleInput: 'arr[] = [10, 2, -2, -20, 10], target = -10',
+        sampleOutput: '[0, 3]',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(n)',
         solutions: {
@@ -1319,6 +1357,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Put all numbers in a hash set. Only start counting upward from x when x - 1 is not in the set, ensuring each consecutive streak is walked exactly once for linear average time.',
+        sampleInput: 'arr[] = [100, 4, 200, 1, 3, 2]',
+        sampleOutput: '4',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(n)',
         solutions: {

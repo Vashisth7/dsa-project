@@ -15,6 +15,8 @@ export const TOPICS_03: PracticeTopicGroup[] = [
         kind: 'code',
         explanation:
           'Swap characters symmetrically from both ends toward the center using two pointers. In Python, strings are immutable so convert to a list (or slice s[::-1]) to return the reversed string.',
+        sampleInput: 's = "hello"',
+        sampleOutput: '"olleh"',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(1) in-place / O(n) immutable',
         solutions: {
@@ -67,6 +69,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Compare characters from the left and right ends moving inward. If any pair differs, it is not a palindrome; if the pointers cross without mismatch, it is.',
+        sampleInput: 's = "racecar", s = "hello"',
+        sampleOutput: 'true, false',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -123,6 +127,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Two strings are anagrams if they have identical character frequencies. Increment counts for characters in the first string and decrement for the second; all counts must end at zero.',
+        sampleInput: '("listen", "silent"), ("hello", "world")',
+        sampleOutput: 'true, false',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(k) (alphabet size)',
         solutions: {
@@ -189,6 +195,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Make one pass to count the frequency of every character, then make a second pass in original string order and return the first character with frequency 1.',
+        sampleInput: 's = "leetcode"',
+        sampleOutput: 'Index: 0',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(k) (alphabet size)',
         solutions: {
@@ -252,6 +260,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Iterate through the string once and increment each character\'s counter in a hash map (or Counter in Python).',
+        sampleInput: 's = "banana"',
+        sampleOutput: '{b: 1, a: 3, n: 2}',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(k) (unique characters)',
         solutions: {
@@ -307,6 +317,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Keep a hash set of characters already emitted. Append each character to the result only the first time it is seen, preserving original order.',
+        sampleInput: 's = "programming"',
+        sampleOutput: '"progamin"',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(k) (unique characters)',
         solutions: {
@@ -368,6 +380,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'If s1 and s2 have equal lengths, every possible rotation of s1 appears as a contiguous substring of s1 + s1. Checking substring containment solves it cleanly.',
+        sampleInput: '("waterbottle", "erbottlewat"), ("hello", "world")',
+        sampleOutput: 'true, false',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(n)',
         solutions: {
@@ -412,6 +426,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Compare characters column by column across all strings against the first string. Stop immediately when any string ends or mismatches and return the matched prefix.',
+        sampleInput: 'strs[] = ["flower", "flow", "flight"]',
+        sampleOutput: '"fl"',
         timeComplexity: 'O(S) (total characters)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -477,6 +493,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Scan consecutive runs of identical characters while counting each run length. Append each character followed by its count into a buffer, building the run-length encoded string in one pass.',
+        sampleInput: 's = "aaabbc"',
+        sampleOutput: '"a3b2c1"',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(n)',
         solutions: {
@@ -548,6 +566,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Ensure the string is non-empty and verify every character falls within ASCII digits \'0\' through \'9\' (avoiding locale quirks of some helpers).',
+        sampleInput: 's = "123456", s = "12a456"',
+        sampleOutput: 'true, false',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -599,6 +619,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Use backtracking: fix each position idx by swapping it with every index i >= idx, recurse for idx + 1, and swap back to restore state for the next branch.',
+        sampleInput: 's = "abc"',
+        sampleOutput: '["abc", "acb", "bac", "bca", "cba", "cab"]',
         timeComplexity: 'O(n · n!)',
         spaceComplexity: 'O(n) recursion stack',
         solutions: {
@@ -691,6 +713,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Advance pointer j across the target text t while matching pointer i on pattern s. Increment i whenever s[i] == t[j]; s is a subsequence if i reaches the end of s.',
+        sampleInput: 's = "abc", t = "ahbgdc"; s = "axc", t = "ahbgdc"',
+        sampleOutput: 'true, false',
         timeComplexity: 'O(n + m)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -748,6 +772,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Every palindrome expands symmetrically around its center (either a single character for odd length or a gap between two characters for even length). Expand around all 2n - 1 centers and keep the longest span.',
+        sampleInput: 's = "babad", s = "cbbd"',
+        sampleOutput: '"bab", "bb"',
         timeComplexity: 'O(n²)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -834,6 +860,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Skip leading whitespace, parse an optional \'+\' or \'-\' sign, and accumulate consecutive digits while clamping to the 32-bit signed integer range [INT_MIN, INT_MAX] to prevent overflow.',
+        sampleInput: 's = "   -42", s = "4193 with words"',
+        sampleOutput: '-42, 4193',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -913,6 +941,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'KMP builds the Longest Prefix Suffix (LPS) array for the pattern so mismatches skip redundant re-comparisons, finding the first occurrence in guaranteed linear time.',
+        sampleInput: 'text = "ababcabcabababd", pat = "ababd"',
+        sampleOutput: 'Found at index: 10',
         timeComplexity: 'O(n + m)',
         spaceComplexity: 'O(m)',
         solutions: {
@@ -1023,6 +1053,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Use two pointers starting at opposite ends, advancing each past any non-alphanumeric character and comparing the remaining characters case-insensitively.',
+        sampleInput: 's = "A man, a plan, a canal: Panama", s = "race a car"',
+        sampleOutput: 'true, false',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -1091,6 +1123,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Iterate over each character, ignore non-alphabetic symbols, convert letters to lowercase, and increment the vowel counter if it is in {a, e, i, o, u} or the consonant counter otherwise.',
+        sampleInput: 's = "Hello World!"',
+        sampleOutput: 'Vowels: 3, Consonants: 7',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -1160,6 +1194,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Count every character\'s occurrences in a hash map while tracking the character with the highest count seen so far.',
+        sampleInput: 's = "mississippi"',
+        sampleOutput: "'s' (tied with 'i', count 4)",
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(k) (unique characters)',
         solutions: {
@@ -1229,6 +1265,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Slide the needle across every valid starting index i in [0, n - m] of haystack and check character by character. Return i on the first full match, or -1 if absent.',
+        sampleInput: '("sadbutsad", "sad"), ("leetcode", "leeto")',
+        sampleOutput: '0, -1',
         timeComplexity: 'O(n · m)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -1291,6 +1329,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Ensure len(s) <= len(t); if lengths differ by more than 1, return false. At the first mismatching index i, either the remaining suffixes must match after replacing (equal lengths) or after inserting into s (lengths differ by 1).',
+        sampleInput: '("ab", "acb"), ("cab", "ad")',
+        sampleOutput: 'true, false',
         timeComplexity: 'O(min(n, m))',
         spaceComplexity: 'O(1)',
         solutions: {

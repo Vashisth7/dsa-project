@@ -14,6 +14,8 @@ export interface PracticeQuestion {
   difficulty: PracticeDifficulty;
   kind?: 'concept' | 'code';
   explanation: string;
+  sampleInput: string;
+  sampleOutput: string;
   timeComplexity: string;
   spaceComplexity: string;
   solutions: PracticeSolutions;

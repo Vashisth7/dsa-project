@@ -15,6 +15,8 @@ export const TOPICS_17_20: PracticeTopicGroup[] = [
         kind: 'concept',
         explanation:
           'A graph G = (V, E) consists of vertices (nodes) connected by edges. Edges can be undirected (two-way) or directed (one-way), and weighted (carrying a cost) or unweighted.',
+        sampleInput: 'edge = (0, 1), weight = 5',
+        sampleOutput: 'Undirected: 0<->1, Directed: 0->1, Weighted: 0->(1, w=5)',
         timeComplexity: 'O(V + E) typical traversal',
         spaceComplexity: 'O(V + E) adjacency list',
         solutions: {
@@ -84,6 +86,8 @@ public class Main {
         kind: 'code',
         explanation:
           'Use a V×V matrix where cell [u][v] stores 1 (or the edge weight) if edge u→v exists, and 0 otherwise. Edge lookup is O(1), making it ideal for dense graphs.',
+        sampleInput: 'n = 4, edges = [(0, 1), (0, 2), (1, 2), (2, 3)]',
+        sampleOutput: '[[0, 1, 1, 0], [1, 0, 1, 0], [1, 1, 0, 1], [0, 0, 1, 0]]',
         timeComplexity: 'O(1) edge lookup, O(V) neighbors',
         spaceComplexity: 'O(V^2)',
         solutions: {
@@ -152,6 +156,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Maintain a list of neighbors for each vertex. It uses space proportional to V + E, making it the standard representation for sparse graphs.',
+        sampleInput: 'n = 4, edges = [(0, 1), (0, 2), (1, 2), (2, 3)]',
+        sampleOutput: '0: [1, 2], 1: [0, 2], 2: [0, 1, 3], 3: [2]',
         timeComplexity: 'O(deg(u)) neighbors',
         spaceComplexity: 'O(V + E)',
         solutions: {
@@ -222,6 +228,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Explore nodes level by level using a queue. Mark each neighbor as visited when enqueueing so no vertex is pushed or processed multiple times.',
+        sampleInput: 'start = 0, adj = [[1, 2], [0, 3], [0, 4], [1], [2]]',
+        sampleOutput: 'BFS order: [0, 1, 2, 3, 4]',
         timeComplexity: 'O(V + E)',
         spaceComplexity: 'O(V)',
         solutions: {
@@ -323,6 +331,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Go as deep as possible along each branch before backtracking, using recursion (or an explicit stack) and a visited array to avoid revisiting vertices.',
+        sampleInput: 'start = 0, adj = [[1, 2], [0, 3], [0, 4], [1], [2]]',
+        sampleOutput: 'DFS order: [0, 1, 3, 2, 4]',
         timeComplexity: 'O(V + E)',
         spaceComplexity: 'O(V)',
         solutions: {
@@ -414,6 +424,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Run DFS tracking each node’s parent. If we encounter an already visited neighbor that is not the direct parent, the graph contains a cycle.',
+        sampleInput: 'cyclic = [[1, 2], [0, 2], [0, 1]], tree = [[1, 2], [0], [0]]',
+        sampleOutput: 'Cyclic graph has cycle: true, Tree has cycle: false',
         timeComplexity: 'O(V + E)',
         spaceComplexity: 'O(V)',
         solutions: {
@@ -508,6 +520,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Use 3-color DFS: 0 = unvisited, 1 = currently in recursion stack, 2 = finished. Seeing an edge to a state-1 node proves a back edge and therefore a cycle.',
+        sampleInput: 'cyclic = [[1], [2], [0]], dag = [[1], [2], []]',
+        sampleOutput: 'Cyclic directed graph: true, DAG: false',
         timeComplexity: 'O(V + E)',
         spaceComplexity: 'O(V)',
         solutions: {
@@ -598,6 +612,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Iterate through all vertices; each unvisited vertex starts a new DFS/BFS that marks and collects its entire connected component.',
+        sampleInput: 'n = 6, adj = [[1], [0, 2], [1], [4], [3], []]',
+        sampleOutput: 'Components (3): [[0, 1, 2], [3, 4], [5]]',
         timeComplexity: 'O(V + E)',
         spaceComplexity: 'O(V)',
         solutions: {
@@ -711,6 +727,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Attempt to 2-color every component using BFS. If any edge connects two vertices with the same color, the graph contains an odd cycle and is not bipartite.',
+        sampleInput: '4-cycle = [[1, 3], [0, 2], [1, 3], [0, 2]], triangle = [[1, 2], [0, 2], [0, 1]]',
+        sampleOutput: '4-cycle is bipartite: true, Triangle is bipartite: false',
         timeComplexity: 'O(V + E)',
         spaceComplexity: 'O(V)',
         solutions: {
@@ -822,6 +840,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Because BFS visits nodes in increasing order of edge count from the source, the first time a vertex is reached yields its shortest distance.',
+        sampleInput: 'src = 0, adj = [[1, 2], [0, 3], [0, 3, 4], [1, 2, 5], [2], [3]]',
+        sampleOutput: 'Distances from 0: [0, 1, 1, 2, 2, 3]',
         timeComplexity: 'O(V + E)',
         spaceComplexity: 'O(V)',
         solutions: {
@@ -931,6 +951,8 @@ if __name__ == "__main__":
         kind: 'concept',
         explanation:
           'Dynamic programming solves optimization or counting problems by caching results of overlapping subproblems. Use it when a problem exhibits both optimal substructure and overlapping subproblems.',
+        sampleInput: 'n = 5',
+        sampleOutput: 'Ways for n=5: 8',
         timeComplexity: 'O(states × transition)',
         spaceComplexity: 'O(states)',
         solutions: {
@@ -990,6 +1012,8 @@ if __name__ == "__main__":
         kind: 'concept',
         explanation:
           'Memoization is top-down recursion that caches results on demand, computing only reachable states. Tabulation is bottom-up iteration that fills a DP table in dependency order, avoiding recursion stack overhead.',
+        sampleInput: 'n = 10',
+        sampleOutput: 'fibMemo(10) = 55, fibTab(10) = 55',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(n)',
         solutions: {
@@ -1071,6 +1095,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Since each state depends only on the previous two values, keep two rolling variables instead of a full array to compute F(n) in O(n) time and O(1) space.',
+        sampleInput: 'n = 10',
+        sampleOutput: 'fib(10) = 55',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -1130,6 +1156,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'You can reach step i from either step i-1 (1-step hop) or step i-2 (2-step hop), so ways[i] = ways[i-1] + ways[i-2].',
+        sampleInput: 'n = 5',
+        sampleOutput: 'Ways to climb 5 stairs: 8',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -1189,6 +1217,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Use a 1D DP array where dp[w] holds the maximum value achievable with capacity w. Iterate capacities backwards for each item so every item is considered at most once.',
+        sampleInput: 'W = 50, wt = [10, 20, 30], val = [60, 100, 120]',
+        sampleOutput: 'Max value: 220',
         timeComplexity: 'O(n × W)',
         spaceComplexity: 'O(W)',
         solutions: {
@@ -1252,6 +1282,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Build a 2D table where dp[i][j] is the LCS length of prefixes s1[0..i) and s2[0..j). Matching characters extend dp[i-1][j-1] by 1; otherwise take max(dp[i-1][j], dp[i][j-1]).',
+        sampleInput: 'a = "abcde", b = "ace"',
+        sampleOutput: 'LCS length: 3',
         timeComplexity: 'O(m × n)',
         spaceComplexity: 'O(m × n)',
         solutions: {
@@ -1317,6 +1349,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Classic DP sets dp[i] to the longest strictly increasing subsequence ending at index i by checking all earlier j < i with nums[j] < nums[i].',
+        sampleInput: '[10, 9, 2, 5, 3, 7, 101, 18]',
+        sampleOutput: 'LIS length: 4',
         timeComplexity: 'O(n^2)',
         spaceComplexity: 'O(n)',
         solutions: {
@@ -1387,6 +1421,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Bottom-up DP computes dp[a], the fewest coins needed to make amount a, by taking min(dp[a], 1 + dp[a - coin]) across all coins.',
+        sampleInput: 'coins = [1, 2, 5], amount = 11',
+        sampleOutput: 'Min coins for 11: 3',
         timeComplexity: 'O(amount × k)',
         spaceComplexity: 'O(amount)',
         solutions: {
@@ -1456,6 +1492,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Define dp[i][j] as the minimum insert, delete, or replace edits to convert a[0..i) into b[0..j). Equal chars copy dp[i-1][j-1]; otherwise take 1 + min of the three neighbor cells.',
+        sampleInput: 'a = "horse", b = "ros"',
+        sampleOutput: 'Edit distance: 3',
         timeComplexity: 'O(m × n)',
         spaceComplexity: 'O(m × n)',
         solutions: {
@@ -1530,6 +1568,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'At each index, choose between skipping the element (keep prev1) or taking it (add to prev2). Rolling variables track the best sum in O(1) space (House Robber pattern).',
+        sampleInput: '[2, 7, 9, 3, 1]',
+        sampleOutput: 'Max non-adjacent sum: 12',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -1595,6 +1635,8 @@ if __name__ == "__main__":
         kind: 'concept',
         explanation:
           'A greedy algorithm makes the locally optimal choice at each step without backtracking. It yields a global optimum only when the problem has both optimal substructure and the greedy-choice property.',
+        sampleInput: 'durations = [4, 2, 1, 3], budget = 6',
+        sampleOutput: 'Max tasks within budget 6: 3',
         timeComplexity: 'Often O(n log n) due to sorting',
         spaceComplexity: 'O(1) to O(n)',
         solutions: {
@@ -1663,6 +1705,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Sort activities by finish time and greedily pick each activity whose start time is at or after the last selected finish time, leaving maximum room for remaining activities.',
+        sampleInput: 'acts = [(1, 2), (3, 4), (0, 6), (5, 7), (8, 9), (5, 9)]',
+        sampleOutput: 'Max non-overlapping activities: 4',
         timeComplexity: 'O(n log n)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -1733,6 +1777,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Unlike 0/1 knapsack, items can be split. Sort items by descending value-to-weight ratio and take as much of each as fits until the bag is full.',
+        sampleInput: 'W = 50, items (val, wt) = [(60, 10), (100, 20), (120, 30)]',
+        sampleOutput: 'Max fractional value: 240',
         timeComplexity: 'O(n log n)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -1810,6 +1856,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'For canonical coin systems (e.g. standard currency), greedily pick the largest coin not exceeding the remaining amount. Note: arbitrary coin sets require DP for optimality.',
+        sampleInput: 'coins = [1, 5, 10, 25], amount = 63',
+        sampleOutput: 'Min coins for 63: 6',
         timeComplexity: 'O(n log n)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -1873,6 +1921,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Track the farthest index reachable so far as you scan left to right. If the current index ever exceeds farthest, the end is unreachable.',
+        sampleInput: 'a = [2, 3, 1, 1, 4], b = [3, 2, 1, 0, 4]',
+        sampleOutput: 'Can jump [2,3,1,1,4]: true, Can jump [3,2,1,0,4]: false',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -1942,6 +1992,8 @@ if __name__ == "__main__":
         kind: 'concept',
         explanation:
           'A binary heap is a complete binary tree stored compactly in an array. In a min-heap every parent is <= its children (smallest at index 0); in a max-heap every parent is >= its children (largest at index 0).',
+        sampleInput: '[5, 1, 8, 3]',
+        sampleOutput: 'Min-heap top: 1, Max-heap top: 8',
         timeComplexity: 'O(log n) push/pop, O(1) peek',
         spaceComplexity: 'O(n)',
         solutions: {
@@ -2001,6 +2053,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Store nodes in an array where parent(i) = (i - 1) / 2 and children are 2i + 1 and 2i + 2. Sift up after push and sift down from the root after pop.',
+        sampleInput: 'push(5, 3, 8, 1, 4), peek(), pop all',
+        sampleOutput: 'Peek: 1, Popped: [1, 3, 4, 5, 8]',
         timeComplexity: 'O(log n) push/pop, O(1) peek',
         spaceComplexity: 'O(n)',
         solutions: {
@@ -2156,6 +2210,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Maintain a min-heap of size k while iterating through the array. Whenever size exceeds k, pop the smallest element; at the end the heap top is the kth largest.',
+        sampleInput: 'nums = [3, 2, 1, 5, 6, 4], k = 2',
+        sampleOutput: '2th largest: 5',
         timeComplexity: 'O(n log k)',
         spaceComplexity: 'O(k)',
         solutions: {
@@ -2219,6 +2275,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Push the first element of each non-empty array as (value, arrayIdx, elemIdx) into a min-heap. Repeatedly pop the smallest element, append it to the output, and push the next element from that same array.',
+        sampleInput: '[[1, 4, 5], [1, 3, 4], [2, 6]]',
+        sampleOutput: 'Merged: [1, 1, 2, 3, 4, 4, 5, 6]',
         timeComplexity: 'O(N log k)',
         spaceComplexity: 'O(k)',
         solutions: {
@@ -2308,6 +2366,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Split numbers into two balanced heaps: a max-heap for the lower half and a min-heap for the upper half. Keep their sizes differing by at most 1 so the median is always available at the tops in O(1).',
+        sampleInput: 'addNum(1), addNum(2), findMedian(), addNum(3), findMedian()',
+        sampleOutput: 'Median after [1, 2]: 1.5, Median after [1, 2, 3]: 2.0',
         timeComplexity: 'O(log n) add, O(1) median',
         spaceComplexity: 'O(n)',
         solutions: {

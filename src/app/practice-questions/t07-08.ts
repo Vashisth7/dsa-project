@@ -15,6 +15,8 @@ export const TOPICS_07_08: PracticeTopicGroup[] = [
         kind: 'concept',
         explanation:
           'A hash table stores key-value pairs in an underlying array of buckets. A hash function maps each key to an integer bucket index so lookup, insertion, and deletion run in O(1) average time, while collisions are handled via chaining or open addressing.',
+        sampleInput: 'put("apple", 3), add("banana", 1), containsKey("apple")',
+        sampleOutput: 'apple: 3, banana: 1, hasApple: true',
         timeComplexity: 'O(1) average / O(n) worst',
         spaceComplexity: 'O(n)',
         solutions: {
@@ -77,6 +79,8 @@ if __name__ == "__main__":
         kind: 'concept',
         explanation:
           'A hash function deterministically converts an arbitrary key into a fixed-size integer index that distributes keys uniformly across buckets. Common examples include the division method (k mod m), multiplication method, polynomial rolling hash for strings, and cryptographic hashes like SHA-256.',
+        sampleInput: 'capacity = 101; intHash(257, 101), intHash(-5, 101), stringHash("hello", 101)',
+        sampleOutput: 'intHash(257, 101): 55, intHash(-5, 101): 96, stringHash("hello", 101): 17',
         timeComplexity: 'O(1) for integers / O(L) for length-L strings',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -150,6 +154,8 @@ if __name__ == "__main__":
         kind: 'concept',
         explanation:
           'A collision occurs when two distinct keys hash to the same bucket. Separate chaining stores a linked list (or dynamic array) at each bucket, while open addressing probes alternate array slots using linear probing, quadratic probing, or double hashing until an empty slot is found.',
+        sampleInput: 'capacity = 5; Chaining: put(1, 100), put(6, 200); Linear probing: insert 1, 6, 11',
+        sampleOutput: 'Chaining: get(1)=100, get(6)=200; Linear probing slots: [null, 1, 6, 11, null]',
         timeComplexity: 'O(1) average (low load factor) / O(n) worst',
         spaceComplexity: 'O(n)',
         solutions: {
@@ -339,6 +345,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Traverse the array from right to left while tracking seen values in a hash set. Each time an element is already in the set, update the answer index; the final stored value is the repeating element with the smallest first index.',
+        sampleInput: 'arr = [10, 5, 3, 4, 3, 5, 6]',
+        sampleOutput: 'First repeating: 5',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(n)',
         solutions: {
@@ -403,6 +411,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Two arrays are equal as multisets if they have the same length and identical element frequencies. Increment counts for the first array, decrement for the second, and return false if any count drops below zero.',
+        sampleInput: 'a = [1, 2, 5, 4, 0, 2], b = [2, 4, 5, 0, 1, 2]',
+        sampleOutput: 'Arrays equal: true',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(n)',
         solutions: {
@@ -468,6 +478,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Insert all elements of the first array into a hash set, then scan the second array. Whenever an element exists in the set, add it to the result and erase it from the set so duplicates are reported only once.',
+        sampleInput: 'a = [1, 2, 2, 3, 4], b = [2, 2, 4, 5]',
+        sampleOutput: 'Intersection: [2, 4]',
         timeComplexity: 'O(n + m)',
         spaceComplexity: 'O(min(n, m))',
         solutions: {
@@ -530,6 +542,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'If the same running prefix sum appears at indices i and j (i < j), the subarray (i, j] sums to zero. Store only the earliest index where each prefix sum occurs (seeding sum 0 at index -1) and maximize j - firstIndex.',
+        sampleInput: 'arr = [15, -2, 2, -8, 1, 7, 10, 23]',
+        sampleOutput: 'Longest zero-sum subarray length: 5',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(n)',
         solutions: {
@@ -603,6 +617,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Maintain a running prefix sum and a map of prefix-sum frequencies (initialized with {0: 1}). At each element, add freq[prefixSum - k] to the answer because each prior occurrence marks a valid subarray ending here with sum k.',
+        sampleInput: 'arr = [1, 2, 3, -3, 3], k = 3',
+        sampleOutput: 'Subarrays with sum 3: 5',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(n)',
         solutions: {
@@ -680,6 +696,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Insert each character into a hash set as you iterate through the string. If a character is already present, return false immediately; otherwise all characters are unique.',
+        sampleInput: '"abcdef", "hello"',
+        sampleOutput: '"abcdef": true, "hello": false',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(min(n, |Σ|))',
         solutions: {
@@ -733,6 +751,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Count occurrences of every element in a hash map while updating the element with the highest count seen so far in the same single pass.',
+        sampleInput: 'arr = [1, 3, 2, 1, 4, 1, 3, 3, 3]',
+        sampleOutput: 'Most frequent: 3',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(n)',
         solutions: {
@@ -802,6 +822,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Use a fixed array of bucket lists (separate chaining) indexed by hash(key) mod capacity. Support put, get, and remove by scanning the small chain at the key bucket, giving O(1) average operations when the load factor stays low.',
+        sampleInput: 'cap = 16; put(1, 10), put(17, 20), get(1), get(17), put(1, 99), get(1), remove(17), get(17)',
+        sampleOutput: 'get(1): 10, get(17): 20, get(1) after update: 99, get(17) after remove: -1',
         timeComplexity: 'O(1) average / O(n) worst',
         spaceComplexity: 'O(n + capacity)',
         solutions: {
@@ -968,6 +990,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Scan the array once while storing previously seen numbers in a hash set. For each element x, check if target - x has already been seen; if so, record the pair (target - x, x).',
+        sampleInput: 'arr = [2, 7, 4, -1, 5, 11], target = 6',
+        sampleOutput: 'Pairs summing to 6: (2, 4), (7, -1)',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(n)',
         solutions: {
@@ -1046,6 +1070,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Anagrams share the exact same sorted character sequence. Map each sorted canonical key to the list of words matching it, then return the grouped lists.',
+        sampleInput: 'words = ["eat", "tea", "tan", "ate", "nat", "bat"]',
+        sampleOutput: '[["eat", "tea", "ate"], ["tan", "nat"], ["bat"]]',
         timeComplexity: 'O(n · k log k)',
         spaceComplexity: 'O(n · k)',
         solutions: {
@@ -1120,6 +1146,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Make two linear passes: first count the frequency of every character in a hash map, then scan the string from index 0 and return the first index whose count is 1 (or -1 if none exists).',
+        sampleInput: 's = "leetcode"',
+        sampleOutput: 'First unique char index in "leetcode": 0',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(|Σ|)',
         solutions: {
@@ -1185,6 +1213,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Maintain a sliding window hash set of at most the last k elements. Before inserting arr[i], check if it is already in the set; if the window exceeds size k, remove arr[i - k].',
+        sampleInput: 'arr = [1, 2, 3, 1], k = 3',
+        sampleOutput: 'Contains nearby duplicate: true',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(min(n, k))',
         solutions: {
@@ -1261,6 +1291,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Place pointers at the start and end of the sorted array. If their sum is too small, advance the left pointer; if too large, decrement the right pointer until the target sum is found.',
+        sampleInput: 'arr = [2, 7, 11, 15], target = 9',
+        sampleOutput: 'Indices: [0, 1]',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -1332,6 +1364,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Sort the array, fix one element arr[i], and use two pointers on [i + 1, n - 1] to find pairs summing to -arr[i]. Skip duplicate values for i, l, and r to emit only unique triplets.',
+        sampleInput: 'arr = [-1, 0, 1, 2, -1, -4]',
+        sampleOutput: 'Triplets: [[-1, -1, 2], [-1, 0, 1]]',
         timeComplexity: 'O(n²)',
         spaceComplexity: 'O(1) extra',
         solutions: {
@@ -1436,6 +1470,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Use a slow write pointer and a fast read pointer. Whenever the fast pointer sees a value different from the last written unique element, write it to the slow position and advance.',
+        sampleInput: 'arr = [0, 0, 1, 1, 1, 2, 2, 3, 3, 4]',
+        sampleOutput: 'New length: 5, Unique: [0, 1, 2, 3, 4]',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -1502,6 +1538,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Compare characters from both ends moving inward, skipping non-alphanumeric characters and comparing case-insensitively. Return false on the first mismatch.',
+        sampleInput: 's = "A man, a plan, a canal: Panama"',
+        sampleOutput: 'Is palindrome: true',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -1571,6 +1609,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Sort the array and advance two same-direction pointers i and j (i < j). If arr[j] - arr[i] is smaller than |diff|, move j forward; if larger, move i forward (keeping j ahead of i).',
+        sampleInput: 'arr = [5, 20, 3, 2, 50, 80], diff = 78',
+        sampleOutput: 'Pair: [2, 80]',
         timeComplexity: 'O(n log n)',
         spaceComplexity: 'O(1) extra',
         solutions: {
@@ -1658,6 +1698,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Start with pointers at both ends and compute area = min(h[l], h[r]) * (r - l). Always move the pointer at the shorter line inward, since moving the taller line can only shrink width without raising the limiting height.',
+        sampleInput: 'heights = [1, 8, 6, 2, 5, 4, 8, 3, 7]',
+        sampleOutput: 'Max area: 49',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -1721,6 +1763,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Track leftMax and rightMax while moving two pointers inward. Whichever side has the smaller current height determines the trapped water at that index, because the opposite side is guaranteed to have a boundary at least as tall.',
+        sampleInput: 'height = [0, 1, 0, 2, 1, 0, 1, 3, 2, 1, 2, 1]',
+        sampleOutput: 'Trapped water: 6',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -1804,6 +1848,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Partition in-place with a slow pointer marking the boundary of placed negatives and a scan pointer. Whenever a negative element is found, swap it into the slow position and advance both pointers.',
+        sampleInput: 'arr = [1, -2, 3, -4, -5, 6, 7, -8]',
+        sampleOutput: 'Rearranged: [-2, -4, -5, -8, 3, 6, 7, 1]',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -1869,6 +1915,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Sort the array (if not already sorted) and move two pointers inward from both ends. Track the pair minimizing |arr[l] + arr[r] - target| while steering the sum toward the target.',
+        sampleInput: 'arr = [10, 22, 28, 29, 30, 40], target = 54',
+        sampleOutput: 'Closest pair: [22, 30]',
         timeComplexity: 'O(n log n) / O(n) if pre-sorted',
         spaceComplexity: 'O(1) extra',
         solutions: {
@@ -1967,6 +2015,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Advance two pointers through arrays a and b, appending the smaller current element at each step. Once one array is exhausted, copy the remaining elements from the other.',
+        sampleInput: 'a = [1, 3, 5, 7], b = [2, 4, 6, 8, 9]',
+        sampleOutput: 'Merged: [1, 2, 3, 4, 5, 6, 7, 8, 9]',
         timeComplexity: 'O(n + m)',
         spaceComplexity: 'O(n + m)',
         solutions: {
@@ -2045,6 +2095,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Expand a sliding window with the right pointer while counting frequencies in a hash map. Whenever distinct keys exceed k, advance the left pointer and decrement/delete counts until the window is valid again.',
+        sampleInput: 'arr = [1, 2, 1, 2, 3], k = 2',
+        sampleOutput: 'Longest length (at most 2 distinct): 4',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(k)',
         solutions: {
@@ -2135,6 +2187,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Maintain three regions with low, mid, and high pointers: [0..low-1] are 0s, [low..mid-1] are 1s, and [high+1..n-1] are 2s. Swap 0s to low (advancing low and mid), leave 1s (advancing mid), and swap 2s to high (decrementing only high so the swapped value is inspected).',
+        sampleInput: 'colors = [2, 0, 2, 1, 1, 0]',
+        sampleOutput: 'Sorted colors: [0, 0, 1, 1, 2, 2]',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -2210,6 +2264,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Sort the array, fix each index i, and run two pointers on [i + 1, n - 1]. Update the closest sum whenever |sum - target| improves, and move the pointers to steer the sum toward target.',
+        sampleInput: 'arr = [-1, 2, 1, -4], target = 1',
+        sampleOutput: 'Closest triplet sum: 2',
         timeComplexity: 'O(n²)',
         spaceComplexity: 'O(1) extra',
         solutions: {
@@ -2299,6 +2355,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Scan with a fast pointer and copy every element not equal to val to the slow write pointer. The slow pointer value at the end equals the new logical length.',
+        sampleInput: 'arr = [3, 2, 2, 3, 4, 3, 5], val = 3',
+        sampleOutput: 'New length: 4, Remaining: [2, 2, 4, 5]',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -2364,6 +2422,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           "Using Floyd's cycle-finding algorithm, move slow by one step and fast by two steps per iteration. If a cycle exists, fast eventually laps slow and the two pointers meet; otherwise fast reaches null.",
+        sampleInput: 'list = 3 -> 2 -> 0 -> -4 (tail -> node 2), then break cycle (tail -> null)',
+        sampleOutput: 'Has cycle (cyclic list): true, Has cycle (acyclic list): false',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(1)',
         solutions: {

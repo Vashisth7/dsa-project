@@ -1899,4 +1899,1393 @@ title = " ".join(w.capitalize() for w in words)
 print(f"Words: {len(words)} | Title: {title}")`,
     },
   },
+  {
+    id: 'entry-majority-element',
+    title: 'Majority Element (Boyer-Moore Voting)',
+    category: 'Arrays',
+    difficulty: 'Medium',
+    prompt: 'Find the element that appears more than ⌊n / 2⌋ times in an array using O(n) time and O(1) space.',
+    sampleInput: '[2, 2, 1, 1, 1, 2, 2]',
+    sampleOutput: '2',
+    complexity: 'O(n) time · O(1) space',
+    approach: 'Use Boyer-Moore Voting Algorithm to cancel out pairs of distinct elements, then verify the candidate.',
+    steps: [
+      'Initialize candidate = 0 and count = 0.',
+      'For each x in arr: if count == 0, set candidate = x.',
+      'If x == candidate, increment count; otherwise decrement count.',
+      'Verify in a second pass that candidate appears strictly more than n / 2 times.',
+    ],
+    interviewTip: 'Always mention the verification pass — without it, the algorithm gives a wrong answer when no majority element exists.',
+    companies: ['tcs', 'infosys', 'accenture', 'cognizant', 'deloitte', 'epam', 'zoho'],
+    code: {
+      cpp: `#include <iostream>
+#include <vector>
+using namespace std;
+
+int majorityElement(const vector<int>& arr) {
+    int candidate = 0, count = 0;
+    for (int x : arr) {
+        if (count == 0) candidate = x;
+        count += (x == candidate) ? 1 : -1;
+    }
+    int freq = 0;
+    for (int x : arr) {
+        if (x == candidate) freq++;
+    }
+    return (freq > (int)arr.size() / 2) ? candidate : -1;
+}
+
+int main() {
+    vector<int> arr = {2, 2, 1, 1, 1, 2, 2};
+    cout << majorityElement(arr) << endl;
+    return 0;
+}`,
+      java: `public class MajorityElement {
+    public static int findMajority(int[] arr) {
+        int candidate = 0, count = 0;
+        for (int x : arr) {
+            if (count == 0) candidate = x;
+            count += (x == candidate) ? 1 : -1;
+        }
+        int freq = 0;
+        for (int x : arr) {
+            if (x == candidate) freq++;
+        }
+        return (freq > arr.length / 2) ? candidate : -1;
+    }
+
+    public static void main(String[] args) {
+        System.out.println(findMajority(new int[]{2, 2, 1, 1, 1, 2, 2}));
+    }
+}`,
+      python: `def majority_element(arr: list[int]) -> int | None:
+    candidate, count = 0, 0
+    for x in arr:
+        if count == 0:
+            candidate = x
+        count += 1 if x == candidate else -1
+    return candidate if arr.count(candidate) > len(arr) // 2 else None
+
+print(majority_element([2, 2, 1, 1, 1, 2, 2]))`,
+    },
+  },
+  {
+    id: 'entry-kadane-max-subarray',
+    title: 'Maximum Subarray Sum (Kadane\'s Algorithm)',
+    category: 'Arrays',
+    difficulty: 'Medium',
+    prompt: 'Find the contiguous subarray within a 1D integer array that has the largest sum.',
+    sampleInput: '[-2, 1, -3, 4, -1, 2, 1, -5, 4]',
+    sampleOutput: '6',
+    complexity: 'O(n) time · O(1) space',
+    approach: 'At each element, either extend the previous subarray or start fresh from the current element.',
+    steps: [
+      'Initialize currSum = arr[0] and maxSum = arr[0].',
+      'Loop i from 1 to n - 1.',
+      'Set currSum = max(arr[i], currSum + arr[i]).',
+      'Update maxSum = max(maxSum, currSum).',
+    ],
+    interviewTip: 'Initializing with arr[0] instead of 0 ensures all-negative arrays like [-5, -2, -8] correctly return -2.',
+    companies: ['tcs', 'infosys', 'wipro', 'accenture', 'cognizant', 'deloitte', 'epam', 'zoho'],
+    code: {
+      cpp: `#include <algorithm>
+#include <iostream>
+#include <vector>
+using namespace std;
+
+int maxSubarraySum(const vector<int>& arr) {
+    int currSum = arr[0], maxSum = arr[0];
+    for (size_t i = 1; i < arr.size(); i++) {
+        currSum = max(arr[i], currSum + arr[i]);
+        maxSum = max(maxSum, currSum);
+    }
+    return maxSum;
+}
+
+int main() {
+    vector<int> arr = {-2, 1, -3, 4, -1, 2, 1, -5, 4};
+    cout << maxSubarraySum(arr) << endl;
+    return 0;
+}`,
+      java: `public class KadaneAlgorithm {
+    public static int maxSubarraySum(int[] arr) {
+        int currSum = arr[0], maxSum = arr[0];
+        for (int i = 1; i < arr.length; i++) {
+            currSum = Math.max(arr[i], currSum + arr[i]);
+            maxSum = Math.max(maxSum, currSum);
+        }
+        return maxSum;
+    }
+
+    public static void main(String[] args) {
+        System.out.println(maxSubarraySum(new int[]{-2, 1, -3, 4, -1, 2, 1, -5, 4}));
+    }
+}`,
+      python: `def max_subarray_sum(arr: list[int]) -> int:
+    curr_sum = max_sum = arr[0]
+    for x in arr[1:]:
+        curr_sum = max(x, curr_sum + x)
+        max_sum = max(max_sum, curr_sum)
+    return max_sum
+
+print(max_subarray_sum([-2, 1, -3, 4, -1, 2, 1, -5, 4]))`,
+    },
+  },
+  {
+    id: 'entry-longest-common-prefix',
+    title: 'Longest Common Prefix',
+    category: 'Strings',
+    difficulty: 'Easy',
+    prompt: 'Find the longest common prefix string amongst an array of strings. Return an empty string if there is none.',
+    sampleInput: '["flower", "flow", "flight"]',
+    sampleOutput: 'fl',
+    complexity: 'O(S) time · O(1) extra space (S = total characters)',
+    approach: 'Compare characters column by column across all strings using the first string as a reference.',
+    steps: [
+      'Return "" if the input array is empty.',
+      'Loop index i through each character of strs[0].',
+      'Check if every other string has length > i and matches strs[0][i].',
+      'On the first mismatch or end of any string, return strs[0].substr(0, i).',
+    ],
+    interviewTip: 'Vertical scanning stops early on short mismatched strings, avoiding unnecessary comparisons.',
+    companies: ['tcs', 'infosys', 'accenture', 'cognizant', 'capgemini', 'epam', 'zoho'],
+    code: {
+      cpp: `#include <iostream>
+#include <string>
+#include <vector>
+using namespace std;
+
+string longestCommonPrefix(const vector<string>& strs) {
+    if (strs.empty()) return "";
+    for (size_t i = 0; i < strs[0].size(); i++) {
+        char ch = strs[0][i];
+        for (size_t j = 1; j < strs.size(); j++) {
+            if (i >= strs[j].size() || strs[j][i] != ch) {
+                return strs[0].substr(0, i);
+            }
+        }
+    }
+    return strs[0];
+}
+
+int main() {
+    cout << longestCommonPrefix({"flower", "flow", "flight"}) << endl;
+    return 0;
+}`,
+      java: `public class LongestCommonPrefix {
+    public static String lcp(String[] strs) {
+        if (strs.length == 0) return "";
+        for (int i = 0; i < strs[0].length(); i++) {
+            char ch = strs[0].charAt(i);
+            for (int j = 1; j < strs.length; j++) {
+                if (i >= strs[j].length() || strs[j].charAt(i) != ch) {
+                    return strs[0].substring(0, i);
+                }
+            }
+        }
+        return strs[0];
+    }
+
+    public static void main(String[] args) {
+        System.out.println(lcp(new String[]{"flower", "flow", "flight"}));
+    }
+}`,
+      python: `def longest_common_prefix(strs: list[str]) -> str:
+    if not strs:
+        return ""
+    for i, ch in enumerate(strs[0]):
+        for s in strs[1:]:
+            if i >= len(s) or s[i] != ch:
+                return strs[0][:i]
+    return strs[0]
+
+print(longest_common_prefix(["flower", "flow", "flight"]))`,
+    },
+  },
+  {
+    id: 'entry-toggle-case',
+    title: 'Toggle Case of Characters',
+    category: 'Strings',
+    difficulty: 'Easy',
+    prompt: 'Convert every uppercase letter to lowercase and every lowercase letter to uppercase, leaving digits and symbols unchanged.',
+    sampleInput: 'HeLLo WoRLd 123',
+    sampleOutput: 'hEllO wOrlD 123',
+    complexity: 'O(n) time · O(n) space',
+    approach: 'Inspect each character and flip its case if it is an ASCII alphabet letter.',
+    steps: [
+      'Iterate over every character ch in the string.',
+      'If ch is between a and z, convert it to uppercase.',
+      'Else if ch is between A and Z, convert it to lowercase.',
+      'Keep digits, spaces, and punctuation untouched.',
+    ],
+    interviewTip: 'You can mention the ASCII trick: uppercase and lowercase letters differ by 32 (or XOR with 32).',
+    companies: ['tcs', 'wipro', 'cognizant', 'capgemini', 'hcl', 'techm'],
+    code: {
+      cpp: `#include <cctype>
+#include <iostream>
+#include <string>
+using namespace std;
+
+string toggleCase(string s) {
+    for (char& ch : s) {
+        unsigned char c = static_cast<unsigned char>(ch);
+        if (islower(c)) ch = static_cast<char>(toupper(c));
+        else if (isupper(c)) ch = static_cast<char>(tolower(c));
+    }
+    return s;
+}
+
+int main() {
+    cout << toggleCase("HeLLo WoRLd 123") << endl;
+    return 0;
+}`,
+      java: `public class ToggleCase {
+    public static String toggleCase(String s) {
+        StringBuilder sb = new StringBuilder(s.length());
+        for (char ch : s.toCharArray()) {
+            if (Character.isLowerCase(ch)) sb.append(Character.toUpperCase(ch));
+            else if (Character.isUpperCase(ch)) sb.append(Character.toLowerCase(ch));
+            else sb.append(ch);
+        }
+        return sb.toString();
+    }
+
+    public static void main(String[] args) {
+        System.out.println(toggleCase("HeLLo WoRLd 123"));
+    }
+}`,
+      python: `def toggle_case(s: str) -> str:
+    out = []
+    for ch in s:
+        if ch.islower():
+            out.append(ch.upper())
+        elif ch.isupper():
+            out.append(ch.lower())
+        else:
+            out.append(ch)
+    return "".join(out)
+
+print(toggle_case("HeLLo WoRLd 123"))`,
+    },
+  },
+  {
+    id: 'entry-check-pangram',
+    title: 'Check Pangram String',
+    category: 'Strings',
+    difficulty: 'Easy',
+    prompt: 'Determine whether a given sentence contains every English alphabet letter from a to z at least once.',
+    sampleInput: 'The quick brown fox jumps over the lazy dog',
+    sampleOutput: 'Pangram',
+    complexity: 'O(n) time · O(1) space (26-element array)',
+    approach: 'Track seen letters using a boolean array of size 26 and count unique letters until reaching 26.',
+    steps: [
+      'Create a boolean array `seen` of size 26 and set uniqueCount = 0.',
+      'Convert each character to lowercase; ignore non-letters.',
+      'If `seen[c - a]` is false, mark it true and increment uniqueCount.',
+      'Return true early as soon as uniqueCount reaches 26.',
+    ],
+    interviewTip: 'You can also track seen letters with a single 32-bit integer bitmask and check if it equals (1 << 26) - 1.',
+    companies: ['tcs', 'infosys', 'wipro', 'accenture', 'cognizant', 'capgemini', 'zoho'],
+    code: {
+      cpp: `#include <cctype>
+#include <iostream>
+#include <string>
+using namespace std;
+
+bool isPangram(const string& s) {
+    bool seen[26] = {false};
+    int count = 0;
+    for (unsigned char ch : s) {
+        char c = static_cast<char>(tolower(ch));
+        if (c >= 'a' && c <= 'z' && !seen[c - 'a']) {
+            seen[c - 'a'] = true;
+            if (++count == 26) return true;
+        }
+    }
+    return false;
+}
+
+int main() {
+    string s = "The quick brown fox jumps over the lazy dog";
+    cout << (isPangram(s) ? "Pangram" : "Not Pangram") << endl;
+    return 0;
+}`,
+      java: `public class CheckPangram {
+    public static boolean isPangram(String s) {
+        boolean[] seen = new boolean[26];
+        int count = 0;
+        for (char ch : s.toCharArray()) {
+            char c = Character.toLowerCase(ch);
+            if (c >= 'a' && c <= 'z' && !seen[c - 'a']) {
+                seen[c - 'a'] = true;
+                if (++count == 26) return true;
+            }
+        }
+        return false;
+    }
+
+    public static void main(String[] args) {
+        String s = "The quick brown fox jumps over the lazy dog";
+        System.out.println(isPangram(s) ? "Pangram" : "Not Pangram");
+    }
+}`,
+      python: `def is_pangram(s: str) -> bool:
+    seen = set()
+    for ch in s.lower():
+        if "a" <= ch <= "z":
+            seen.add(ch)
+            if len(seen) == 26:
+                return True
+    return False
+
+print("Pangram" if is_pangram("The quick brown fox jumps over the lazy dog") else "Not Pangram")`,
+    },
+  },
+  {
+    id: 'entry-remove-spaces',
+    title: 'Remove All Spaces from String',
+    category: 'Strings',
+    difficulty: 'Easy',
+    prompt: 'Remove all whitespace characters (spaces, tabs) from a string without using regex or built-in replace.',
+    sampleInput: 'TCS  NQT   Coding',
+    sampleOutput: 'TCSNQTCoding',
+    complexity: 'O(n) time · O(1) extra space (in-place in C++)',
+    approach: 'Use a write pointer to copy only non-whitespace characters forward in a single pass.',
+    steps: [
+      'Initialize write index = 0 (or an empty StringBuilder/list).',
+      'Scan every character ch in the input string.',
+      'If ch is not whitespace, copy it to the output position.',
+      'Trim/return the resulting string.',
+    ],
+    interviewTip: 'Using isspace() handles tabs and newlines too, not just ASCII space character.',
+    companies: ['tcs', 'wipro', 'hcl', 'techm', 'capgemini', 'cognizant'],
+    code: {
+      cpp: `#include <cctype>
+#include <iostream>
+#include <string>
+using namespace std;
+
+string removeSpaces(string s) {
+    size_t write = 0;
+    for (size_t read = 0; read < s.size(); read++) {
+        if (!isspace(static_cast<unsigned char>(s[read]))) {
+            s[write++] = s[read];
+        }
+    }
+    s.resize(write);
+    return s;
+}
+
+int main() {
+    cout << removeSpaces("TCS  NQT   Coding") << endl;
+    return 0;
+}`,
+      java: `public class RemoveSpaces {
+    public static String removeSpaces(String s) {
+        StringBuilder sb = new StringBuilder(s.length());
+        for (char ch : s.toCharArray()) {
+            if (!Character.isWhitespace(ch)) sb.append(ch);
+        }
+        return sb.toString();
+    }
+
+    public static void main(String[] args) {
+        System.out.println(removeSpaces("TCS  NQT   Coding"));
+    }
+}`,
+      python: `def remove_spaces(s: str) -> str:
+    return "".join(ch for ch in s if not ch.isspace())
+
+print(remove_spaces("TCS  NQT   Coding"))`,
+    },
+  },
+  {
+    id: 'entry-binary-to-decimal',
+    title: 'Binary to Decimal Conversion',
+    category: 'Numbers & Logic',
+    difficulty: 'Easy',
+    prompt: 'Convert a binary (base-2) string into its decimal integer value without built-in base conversion helpers.',
+    sampleInput: '1101',
+    sampleOutput: '13',
+    complexity: 'O(n) time · O(1) space',
+    approach: 'Scan bits from left to right, doubling the running result and adding the current bit each step.',
+    steps: [
+      'Initialize result = 0.',
+      'For each character ch in the binary string: update result = result * 2 + (ch - 0).',
+      'Return result after processing the final bit.',
+    ],
+    interviewTip: 'Scanning left-to-right avoids floating-point pow(2, i) and cleanly extends to any base.',
+    companies: ['tcs', 'wipro', 'hcl', 'techm', 'capgemini', 'zoho'],
+    code: {
+      cpp: `#include <iostream>
+#include <string>
+using namespace std;
+
+long long binaryToDecimal(const string& bin) {
+    long long result = 0;
+    for (char ch : bin) {
+        result = result * 2 + (ch - '0');
+    }
+    return result;
+}
+
+int main() {
+    cout << binaryToDecimal("1101") << endl;
+    return 0;
+}`,
+      java: `public class BinaryToDecimal {
+    public static long toDecimal(String bin) {
+        long result = 0;
+        for (char ch : bin.toCharArray()) {
+            result = result * 2 + (ch - '0');
+        }
+        return result;
+    }
+
+    public static void main(String[] args) {
+        System.out.println(toDecimal("1101"));
+    }
+}`,
+      python: `def binary_to_decimal(bin_str: str) -> int:
+    result = 0
+    for ch in bin_str:
+        result = result * 2 + (ord(ch) - ord("0"))
+    return result
+
+print(binary_to_decimal("1101"))`,
+    },
+  },
+  {
+    id: 'entry-strong-number',
+    title: 'Strong Number Check',
+    category: 'Numbers & Logic',
+    difficulty: 'Easy',
+    prompt: 'Check if a positive integer is a Strong (Krishnamurthy / Peterson) number, where the sum of the factorials of its digits equals the number itself (e.g., 145 = 1! + 4! + 5!).',
+    sampleInput: '145',
+    sampleOutput: 'Strong Number',
+    complexity: 'O(d) time · O(1) space (d = number of digits)',
+    approach: 'Precompute factorials for digits 0 through 9, then sum fact[digit] for every digit of the number.',
+    steps: [
+      'Return false if n <= 0.',
+      'Use a fixed lookup array for 0! through 9!.',
+      'Extract each digit with temp % 10 and add fact[digit] to sum.',
+      'Compare sum with the original value n.',
+    ],
+    interviewTip: 'There are only four Strong numbers in base 10: 1, 2, 145, and 40585 — fun fact to mention!',
+    companies: ['tcs', 'wipro', 'cognizant', 'capgemini', 'hcl', 'techm'],
+    code: {
+      cpp: `#include <iostream>
+using namespace std;
+
+bool isStrongNumber(int n) {
+    if (n <= 0) return false;
+    const int fact[10] = {1, 1, 2, 6, 24, 120, 720, 5040, 40320, 362880};
+    int temp = n, sum = 0;
+    while (temp > 0) {
+        sum += fact[temp % 10];
+        temp /= 10;
+    }
+    return sum == n;
+}
+
+int main() {
+    cout << (isStrongNumber(145) ? "Strong Number" : "Not Strong Number") << endl;
+    return 0;
+}`,
+      java: `public class StrongNumber {
+    public static boolean isStrong(int n) {
+        if (n <= 0) return false;
+        int[] fact = {1, 1, 2, 6, 24, 120, 720, 5040, 40320, 362880};
+        int temp = n, sum = 0;
+        while (temp > 0) {
+            sum += fact[temp % 10];
+            temp /= 10;
+        }
+        return sum == n;
+    }
+
+    public static void main(String[] args) {
+        System.out.println(isStrong(145) ? "Strong Number" : "Not Strong Number");
+    }
+}`,
+      python: `def is_strong_number(n: int) -> bool:
+    if n <= 0:
+        return False
+    fact = [1, 1, 2, 6, 24, 120, 720, 5040, 40320, 362880]
+    temp, total = n, 0
+    while temp > 0:
+        total += fact[temp % 10]
+        temp //= 10
+    return total == n
+
+print("Strong Number" if is_strong_number(145) else "Not Strong Number")`,
+    },
+  },
+  {
+    id: 'entry-perfect-number',
+    title: 'Perfect Number Check',
+    category: 'Numbers & Logic',
+    difficulty: 'Easy',
+    prompt: 'Check if a positive integer equals the sum of all its proper positive divisors excluding itself (e.g., 28 = 1 + 2 + 4 + 7 + 14).',
+    sampleInput: '28',
+    sampleOutput: 'Perfect Number',
+    complexity: 'O(√n) time · O(1) space',
+    approach: 'Start sum at 1 and loop only up to √n, adding both i and n / i whenever i divides n.',
+    steps: [
+      'Return false if n <= 1.',
+      'Initialize sum = 1 (since 1 is a proper divisor for all n > 1).',
+      'Loop i from 2 while i * i <= n: if n % i == 0, add i and also add n / i if i != n / i.',
+      'Return sum == n.',
+    ],
+    interviewTip: 'Do not double-count √n when n is a perfect square like 36 (check i != n / i).',
+    companies: ['tcs', 'wipro', 'cognizant', 'capgemini', 'hcl', 'techm'],
+    code: {
+      cpp: `#include <iostream>
+using namespace std;
+
+bool isPerfectNumber(int n) {
+    if (n <= 1) return false;
+    int sum = 1;
+    for (int i = 2; i * i <= n; i++) {
+        if (n % i == 0) {
+            sum += i;
+            if (i != n / i) sum += n / i;
+        }
+    }
+    return sum == n;
+}
+
+int main() {
+    cout << (isPerfectNumber(28) ? "Perfect Number" : "Not Perfect Number") << endl;
+    return 0;
+}`,
+      java: `public class PerfectNumber {
+    public static boolean isPerfect(int n) {
+        if (n <= 1) return false;
+        int sum = 1;
+        for (int i = 2; i * i <= n; i++) {
+            if (n % i == 0) {
+                sum += i;
+                if (i != n / i) sum += n / i;
+            }
+        }
+        return sum == n;
+    }
+
+    public static void main(String[] args) {
+        System.out.println(isPerfect(28) ? "Perfect Number" : "Not Perfect Number");
+    }
+}`,
+      python: `def is_perfect_number(n: int) -> bool:
+    if n <= 1:
+        return False
+    total = 1
+    i = 2
+    while i * i <= n:
+        if n % i == 0:
+            total += i
+            if i != n // i:
+                total += n // i
+        i += 1
+    return total == n
+
+print("Perfect Number" if is_perfect_number(28) else "Not Perfect Number")`,
+    },
+  },
+  {
+    id: 'entry-insertion-sort',
+    title: 'Insertion Sort',
+    category: 'Sorting & Searching',
+    difficulty: 'Easy',
+    prompt: 'Sort an array in ascending order using Insertion Sort by inserting each element into its proper position in the sorted left half.',
+    sampleInput: '[12, 11, 13, 5, 6]',
+    sampleOutput: '[5, 6, 11, 12, 13]',
+    complexity: 'O(n²) worst · O(n) best (already sorted) · O(1) space',
+    approach: 'Pick each element as `key` and shift larger elements in the sorted prefix one slot right before placing `key`.',
+    steps: [
+      'Loop i from 1 to n - 1 and save key = arr[i].',
+      'Set j = i - 1.',
+      'While j >= 0 and arr[j] > key, shift arr[j + 1] = arr[j] and decrement j.',
+      'Place key at arr[j + 1].',
+    ],
+    interviewTip: 'Insertion Sort is stable and very fast on tiny or nearly sorted arrays — even Timsort uses it internally.',
+    companies: ['tcs', 'infosys', 'wipro', 'cognizant', 'capgemini', 'hcl', 'techm'],
+    code: {
+      cpp: `#include <iostream>
+#include <vector>
+using namespace std;
+
+void insertionSort(vector<int>& arr) {
+    int n = (int)arr.size();
+    for (int i = 1; i < n; i++) {
+        int key = arr[i];
+        int j = i - 1;
+        while (j >= 0 && arr[j] > key) {
+            arr[j + 1] = arr[j];
+            j--;
+        }
+        arr[j + 1] = key;
+    }
+}
+
+int main() {
+    vector<int> arr = {12, 11, 13, 5, 6};
+    insertionSort(arr);
+    for (int x : arr) cout << x << " ";
+    cout << endl;
+    return 0;
+}`,
+      java: `import java.util.Arrays;
+
+public class InsertionSort {
+    public static void sort(int[] arr) {
+        for (int i = 1; i < arr.length; i++) {
+            int key = arr[i];
+            int j = i - 1;
+            while (j >= 0 && arr[j] > key) {
+                arr[j + 1] = arr[j];
+                j--;
+            }
+            arr[j + 1] = key;
+        }
+    }
+
+    public static void main(String[] args) {
+        int[] arr = {12, 11, 13, 5, 6};
+        sort(arr);
+        System.out.println(Arrays.toString(arr));
+    }
+}`,
+      python: `def insertion_sort(arr: list[int]) -> list[int]:
+    for i in range(1, len(arr)):
+        key = arr[i]
+        j = i - 1
+        while j >= 0 and arr[j] > key:
+            arr[j + 1] = arr[j]
+            j -= 1
+        arr[j + 1] = key
+    return arr
+
+print(insertion_sort([12, 11, 13, 5, 6]))`,
+    },
+  },
+  {
+    id: 'entry-selection-sort',
+    title: 'Selection Sort',
+    category: 'Sorting & Searching',
+    difficulty: 'Easy',
+    prompt: 'Sort an array in ascending order using Selection Sort by repeatedly placing the minimum unsorted element at the front.',
+    sampleInput: '[64, 25, 12, 22, 11]',
+    sampleOutput: '[11, 12, 22, 25, 64]',
+    complexity: 'O(n²) time (all cases) · O(1) space',
+    approach: 'Find the index of the smallest element in the unsorted suffix and swap it with index i.',
+    steps: [
+      'Loop i from 0 to n - 2.',
+      'Assume minIdx = i.',
+      'Scan j from i + 1 to n - 1 and update minIdx when arr[j] < arr[minIdx].',
+      'Swap arr[i] and arr[minIdx] if minIdx != i.',
+    ],
+    interviewTip: 'Selection Sort performs at most n - 1 swaps, which is useful when write operations are expensive.',
+    companies: ['tcs', 'wipro', 'cognizant', 'capgemini', 'hcl', 'techm'],
+    code: {
+      cpp: `#include <iostream>
+#include <vector>
+using namespace std;
+
+void selectionSort(vector<int>& arr) {
+    int n = (int)arr.size();
+    for (int i = 0; i < n - 1; i++) {
+        int minIdx = i;
+        for (int j = i + 1; j < n; j++) {
+            if (arr[j] < arr[minIdx]) minIdx = j;
+        }
+        if (minIdx != i) swap(arr[i], arr[minIdx]);
+    }
+}
+
+int main() {
+    vector<int> arr = {64, 25, 12, 22, 11};
+    selectionSort(arr);
+    for (int x : arr) cout << x << " ";
+    cout << endl;
+    return 0;
+}`,
+      java: `import java.util.Arrays;
+
+public class SelectionSort {
+    public static void sort(int[] arr) {
+        int n = arr.length;
+        for (int i = 0; i < n - 1; i++) {
+            int minIdx = i;
+            for (int j = i + 1; j < n; j++) {
+                if (arr[j] < arr[minIdx]) minIdx = j;
+            }
+            if (minIdx != i) {
+                int temp = arr[i];
+                arr[i] = arr[minIdx];
+                arr[minIdx] = temp;
+            }
+        }
+    }
+
+    public static void main(String[] args) {
+        int[] arr = {64, 25, 12, 22, 11};
+        sort(arr);
+        System.out.println(Arrays.toString(arr));
+    }
+}`,
+      python: `def selection_sort(arr: list[int]) -> list[int]:
+    n = len(arr)
+    for i in range(n - 1):
+        min_idx = i
+        for j in range(i + 1, n):
+            if arr[j] < arr[min_idx]:
+                min_idx = j
+        if min_idx != i:
+            arr[i], arr[min_idx] = arr[min_idx], arr[i]
+    return arr
+
+print(selection_sort([64, 25, 12, 22, 11]))`,
+    },
+  },
+  {
+    id: 'entry-first-last-occurrence',
+    title: 'First & Last Occurrence in Sorted Array',
+    category: 'Sorting & Searching',
+    difficulty: 'Medium',
+    prompt: 'Find the first and last index of a target value in a sorted array with duplicates in O(log n) time.',
+    sampleInput: 'arr = [1, 2, 2, 2, 3, 4, 5], target = 2',
+    sampleOutput: 'First: 1, Last: 3',
+    complexity: 'O(log n) time · O(1) space',
+    approach: 'Run modified Binary Search twice: keep searching left for the first occurrence and right for the last occurrence.',
+    steps: [
+      'Write a helper findBound(arr, target, findFirst).',
+      'When arr[mid] == target, record ans = mid.',
+      'If findFirst is true, set high = mid - 1 to keep looking left; otherwise set low = mid + 1.',
+      'Call the helper twice and return both indices (or -1 if absent).',
+    ],
+    interviewTip: 'Count of target in a sorted array is simply last - first + 1 when target exists!',
+    companies: ['tcs', 'infosys', 'accenture', 'cognizant', 'deloitte', 'epam', 'zoho'],
+    code: {
+      cpp: `#include <iostream>
+#include <vector>
+using namespace std;
+
+int findBound(const vector<int>& arr, int target, bool findFirst) {
+    int low = 0, high = (int)arr.size() - 1, ans = -1;
+    while (low <= high) {
+        int mid = low + (high - low) / 2;
+        if (arr[mid] == target) {
+            ans = mid;
+            if (findFirst) high = mid - 1;
+            else low = mid + 1;
+        } else if (arr[mid] < target) {
+            low = mid + 1;
+        } else {
+            high = mid - 1;
+        }
+    }
+    return ans;
+}
+
+int main() {
+    vector<int> arr = {1, 2, 2, 2, 3, 4, 5};
+    int first = findBound(arr, 2, true);
+    int last = findBound(arr, 2, false);
+    cout << "First: " << first << ", Last: " << last << endl;
+    return 0;
+}`,
+      java: `public class FirstLastOccurrence {
+    public static int findBound(int[] arr, int target, boolean findFirst) {
+        int low = 0, high = arr.length - 1, ans = -1;
+        while (low <= high) {
+            int mid = low + (high - low) / 2;
+            if (arr[mid] == target) {
+                ans = mid;
+                if (findFirst) high = mid - 1;
+                else low = mid + 1;
+            } else if (arr[mid] < target) {
+                low = mid + 1;
+            } else {
+                high = mid - 1;
+            }
+        }
+        return ans;
+    }
+
+    public static void main(String[] args) {
+        int[] arr = {1, 2, 2, 2, 3, 4, 5};
+        System.out.println("First: " + findBound(arr, 2, true)
+            + ", Last: " + findBound(arr, 2, false));
+    }
+}`,
+      python: `def find_bound(arr: list[int], target: int, find_first: bool) -> int:
+    low, high, ans = 0, len(arr) - 1, -1
+    while low <= high:
+        mid = low + (high - low) // 2
+        if arr[mid] == target:
+            ans = mid
+            if find_first:
+                high = mid - 1
+            else:
+                low = mid + 1
+        elif arr[mid] < target:
+            low = mid + 1
+        else:
+            high = mid - 1
+    return ans
+
+arr = [1, 2, 2, 2, 3, 4, 5]
+print(f"First: {find_bound(arr, 2, True)}, Last: {find_bound(arr, 2, False)}")`,
+    },
+  },
+  {
+    id: 'entry-merge-sorted-arrays',
+    title: 'Merge Two Sorted Arrays',
+    category: 'Sorting & Searching',
+    difficulty: 'Easy',
+    prompt: 'Combine two already sorted arrays into a single sorted array in linear time.',
+    sampleInput: 'a = [1, 3, 5, 7], b = [2, 4, 6, 8]',
+    sampleOutput: '[1, 2, 3, 4, 5, 6, 7, 8]',
+    complexity: 'O(n + m) time · O(n + m) space',
+    approach: 'Use two pointers starting at index 0 of each array and always copy the smaller element first.',
+    steps: [
+      'Initialize i = 0, j = 0, and an empty result array.',
+      'While both i < n and j < m, append the smaller of a[i] and b[j] and advance that pointer.',
+      'Append any remaining elements from a.',
+      'Append any remaining elements from b.',
+    ],
+    interviewTip: 'This exact merge step is the core engine behind Merge Sort.',
+    companies: ['tcs', 'infosys', 'wipro', 'accenture', 'cognizant', 'capgemini', 'epam'],
+    code: {
+      cpp: `#include <iostream>
+#include <vector>
+using namespace std;
+
+vector<int> mergeSorted(const vector<int>& a, const vector<int>& b) {
+    vector<int> res;
+    res.reserve(a.size() + b.size());
+    size_t i = 0, j = 0;
+    while (i < a.size() && j < b.size()) {
+        if (a[i] <= b[j]) res.push_back(a[i++]);
+        else res.push_back(b[j++]);
+    }
+    while (i < a.size()) res.push_back(a[i++]);
+    while (j < b.size()) res.push_back(b[j++]);
+    return res;
+}
+
+int main() {
+    vector<int> res = mergeSorted({1, 3, 5, 7}, {2, 4, 6, 8});
+    for (int x : res) cout << x << " ";
+    cout << endl;
+    return 0;
+}`,
+      java: `import java.util.Arrays;
+
+public class MergeSortedArrays {
+    public static int[] merge(int[] a, int[] b) {
+        int[] res = new int[a.length + b.length];
+        int i = 0, j = 0, k = 0;
+        while (i < a.length && j < b.length) {
+            res[k++] = (a[i] <= b[j]) ? a[i++] : b[j++];
+        }
+        while (i < a.length) res[k++] = a[i++];
+        while (j < b.length) res[k++] = b[j++];
+        return res;
+    }
+
+    public static void main(String[] args) {
+        int[] res = merge(new int[]{1, 3, 5, 7}, new int[]{2, 4, 6, 8});
+        System.out.println(Arrays.toString(res));
+    }
+}`,
+      python: `def merge_sorted(a: list[int], b: list[int]) -> list[int]:
+    i = j = 0
+    res = []
+    while i < len(a) and j < len(b):
+        if a[i] <= b[j]:
+            res.append(a[i])
+            i += 1
+        else:
+            res.append(b[j])
+            j += 1
+    res.extend(a[i:])
+    res.extend(b[j:])
+    return res
+
+print(merge_sorted([1, 3, 5, 7], [2, 4, 6, 8]))`,
+    },
+  },
+  {
+    id: 'entry-two-sum',
+    title: 'Two Sum (Pair with Target Sum)',
+    category: 'Arrays',
+    difficulty: 'Easy',
+    prompt: 'Given an integer array and a target sum, return the indices of the two elements that add up to target.',
+    sampleInput: 'nums = [2, 7, 11, 15], target = 9',
+    sampleOutput: '[0, 1]',
+    complexity: 'O(n) time · O(n) space',
+    approach: 'Store each visited number and its index in a hash map while checking if its complement (target - x) was already seen.',
+    steps: [
+      'Initialize an empty hash map value -> index.',
+      'For each index i and value x = nums[i]: compute complement = target - x.',
+      'If complement exists in the map, return [map[complement], i].',
+      'Otherwise store map[x] = i and continue.',
+    ],
+    interviewTip: 'Checking the map before inserting prevents accidentally pairing an element with itself.',
+    companies: ['tcs', 'infosys', 'wipro', 'accenture', 'cognizant', 'deloitte', 'epam', 'zoho'],
+    code: {
+      cpp: `#include <iostream>
+#include <unordered_map>
+#include <vector>
+using namespace std;
+
+vector<int> twoSum(const vector<int>& nums, int target) {
+    unordered_map<int, int> seen;
+    for (int i = 0; i < (int)nums.size(); i++) {
+        int need = target - nums[i];
+        if (seen.count(need)) return {seen[need], i};
+        seen[nums[i]] = i;
+    }
+    return {};
+}
+
+int main() {
+    vector<int> ans = twoSum({2, 7, 11, 15}, 9);
+    cout << "[" << ans[0] << ", " << ans[1] << "]" << endl;
+    return 0;
+}`,
+      java: `import java.util.*;
+
+public class TwoSum {
+    public static int[] twoSum(int[] nums, int target) {
+        Map<Integer, Integer> seen = new HashMap<>();
+        for (int i = 0; i < nums.length; i++) {
+            int need = target - nums[i];
+            if (seen.containsKey(need)) return new int[]{seen.get(need), i};
+            seen.put(nums[i], i);
+        }
+        return new int[]{};
+    }
+
+    public static void main(String[] args) {
+        System.out.println(Arrays.toString(twoSum(new int[]{2, 7, 11, 15}, 9)));
+    }
+}`,
+      python: `def two_sum(nums: list[int], target: int) -> list[int]:
+    seen: dict[int, int] = {}
+    for i, x in enumerate(nums):
+        need = target - x
+        if need in seen:
+            return [seen[need], i]
+        seen[x] = i
+    return []
+
+print(two_sum([2, 7, 11, 15], 9))`,
+    },
+  },
+  {
+    id: 'entry-best-time-stock',
+    title: 'Best Time to Buy & Sell Stock',
+    category: 'Arrays',
+    difficulty: 'Easy',
+    prompt: 'Given daily stock prices, find the maximum profit from one buy followed by one sell on a later day (0 if no profit possible).',
+    sampleInput: '[7, 1, 5, 3, 6, 4]',
+    sampleOutput: '5',
+    complexity: 'O(n) time · O(1) space',
+    approach: 'Track the lowest price seen so far and update the maximum profit if selling today beats it.',
+    steps: [
+      'Initialize minPrice = prices[0] and maxProfit = 0.',
+      'Loop through each price p starting from index 1.',
+      'Update maxProfit = max(maxProfit, p - minPrice).',
+      'Update minPrice = min(minPrice, p).',
+    ],
+    interviewTip: 'You can only sell after buying — tracking the running minimum guarantees buy index < sell index.',
+    companies: ['tcs', 'infosys', 'accenture', 'cognizant', 'deloitte', 'epam', 'zoho'],
+    code: {
+      cpp: `#include <algorithm>
+#include <iostream>
+#include <vector>
+using namespace std;
+
+int maxProfit(const vector<int>& prices) {
+    if (prices.empty()) return 0;
+    int minPrice = prices[0], best = 0;
+    for (size_t i = 1; i < prices.size(); i++) {
+        best = max(best, prices[i] - minPrice);
+        minPrice = min(minPrice, prices[i]);
+    }
+    return best;
+}
+
+int main() {
+    cout << maxProfit({7, 1, 5, 3, 6, 4}) << endl;
+    return 0;
+}`,
+      java: `public class BestTimeStock {
+    public static int maxProfit(int[] prices) {
+        if (prices.length == 0) return 0;
+        int minPrice = prices[0], best = 0;
+        for (int i = 1; i < prices.length; i++) {
+            best = Math.max(best, prices[i] - minPrice);
+            minPrice = Math.min(minPrice, prices[i]);
+        }
+        return best;
+    }
+
+    public static void main(String[] args) {
+        System.out.println(maxProfit(new int[]{7, 1, 5, 3, 6, 4}));
+    }
+}`,
+      python: `def max_profit(prices: list[int]) -> int:
+    if not prices:
+        return 0
+    min_price, best = prices[0], 0
+    for p in prices[1:]:
+        best = max(best, p - min_price)
+        min_price = min(min_price, p)
+    return best
+
+print(max_profit([7, 1, 5, 3, 6, 4]))`,
+    },
+  },
+  {
+    id: 'entry-array-equilibrium',
+    title: 'Equilibrium Index of Array',
+    category: 'Arrays',
+    difficulty: 'Medium',
+    prompt: 'Find an index i where the sum of elements strictly to its left equals the sum of elements strictly to its right (-1 if none exists).',
+    sampleInput: '[1, 7, 3, 6, 5, 6]',
+    sampleOutput: '3',
+    complexity: 'O(n) time · O(1) space',
+    approach: 'Compute the total sum first, then scan left-to-right maintaining leftSum and deriving rightSum = total - leftSum - arr[i].',
+    steps: [
+      'Calculate totalSum of all elements in the array.',
+      'Initialize leftSum = 0.',
+      'For each index i: if leftSum == totalSum - leftSum - arr[i], return i.',
+      'Add arr[i] to leftSum and continue; return -1 if no index matches.',
+    ],
+    interviewTip: 'Use 64-bit integers for totalSum and leftSum to prevent overflow on large arrays.',
+    companies: ['tcs', 'infosys', 'wipro', 'accenture', 'cognizant', 'epam', 'zoho'],
+    code: {
+      cpp: `#include <iostream>
+#include <vector>
+using namespace std;
+
+int equilibriumIndex(const vector<int>& arr) {
+    long long total = 0, leftSum = 0;
+    for (int x : arr) total += x;
+    for (size_t i = 0; i < arr.size(); i++) {
+        if (leftSum == total - leftSum - arr[i]) return (int)i;
+        leftSum += arr[i];
+    }
+    return -1;
+}
+
+int main() {
+    cout << equilibriumIndex({1, 7, 3, 6, 5, 6}) << endl;
+    return 0;
+}`,
+      java: `public class EquilibriumIndex {
+    public static int findEquilibrium(int[] arr) {
+        long total = 0, leftSum = 0;
+        for (int x : arr) total += x;
+        for (int i = 0; i < arr.length; i++) {
+            if (leftSum == total - leftSum - arr[i]) return i;
+            leftSum += arr[i];
+        }
+        return -1;
+    }
+
+    public static void main(String[] args) {
+        System.out.println(findEquilibrium(new int[]{1, 7, 3, 6, 5, 6}));
+    }
+}`,
+      python: `def equilibrium_index(arr: list[int]) -> int:
+    total = sum(arr)
+    left_sum = 0
+    for i, x in enumerate(arr):
+        if left_sum == total - left_sum - x:
+            return i
+        left_sum += x
+    return -1
+
+print(equilibrium_index([1, 7, 3, 6, 5, 6]))`,
+    },
+  },
+  {
+    id: 'entry-remove-duplicate-chars',
+    title: 'Remove Duplicate Characters from String',
+    category: 'Strings',
+    difficulty: 'Easy',
+    prompt: 'Remove repeated characters from a string while keeping the first occurrence of each character in order.',
+    sampleInput: 'programming',
+    sampleOutput: 'progamin',
+    complexity: 'O(n) time · O(k) space (k = unique characters)',
+    approach: 'Maintain a seen lookup table (256-slot array or set) and append each character only the first time it appears.',
+    steps: [
+      'Initialize a boolean array/set `seen` and an empty result string.',
+      'Loop through each character ch in the input string.',
+      'If ch has not been seen yet, mark it seen and append it to result.',
+      'Return result.',
+    ],
+    interviewTip: 'Use unsigned char indexing in C++ so extended ASCII characters never cause negative array indices.',
+    companies: ['tcs', 'infosys', 'wipro', 'cognizant', 'capgemini', 'hcl', 'techm'],
+    code: {
+      cpp: `#include <iostream>
+#include <string>
+using namespace std;
+
+string removeDuplicateChars(const string& s) {
+    bool seen[256] = {false};
+    string result;
+    for (unsigned char ch : s) {
+        if (!seen[ch]) {
+            seen[ch] = true;
+            result.push_back(static_cast<char>(ch));
+        }
+    }
+    return result;
+}
+
+int main() {
+    cout << removeDuplicateChars("programming") << endl;
+    return 0;
+}`,
+      java: `import java.util.*;
+
+public class RemoveDuplicateChars {
+    public static String removeDuplicates(String s) {
+        Set<Character> seen = new HashSet<>();
+        StringBuilder sb = new StringBuilder();
+        for (char ch : s.toCharArray()) {
+            if (seen.add(ch)) sb.append(ch);
+        }
+        return sb.toString();
+    }
+
+    public static void main(String[] args) {
+        System.out.println(removeDuplicates("programming"));
+    }
+}`,
+      python: `def remove_duplicate_chars(s: str) -> str:
+    seen = set()
+    result = []
+    for ch in s:
+        if ch not in seen:
+            seen.add(ch)
+            result.append(ch)
+    return "".join(result)
+
+print(remove_duplicate_chars("programming"))`,
+    },
+  },
+  {
+    id: 'entry-string-rotation',
+    title: 'Check if Strings are Rotations',
+    category: 'Strings',
+    difficulty: 'Easy',
+    prompt: 'Determine whether string b can be formed by rotating string a circularly (e.g., "cdab" is a rotation of "abcd").',
+    sampleInput: '"abcd", "cdab"',
+    sampleOutput: 'Rotation',
+    complexity: 'O(n) time · O(n) space',
+    approach: 'Every rotation of string a appears as a contiguous substring of a + a when both strings have equal length.',
+    steps: [
+      'If lengths of a and b differ, return false immediately.',
+      'Build doubled = a + a.',
+      'Check if b exists as a substring inside doubled.',
+    ],
+    interviewTip: 'Never forget the equal-length check — "ab" is a substring of "abcdabcd" even though it is not a rotation!',
+    companies: ['tcs', 'infosys', 'accenture', 'cognizant', 'capgemini', 'epam', 'zoho'],
+    code: {
+      cpp: `#include <iostream>
+#include <string>
+using namespace std;
+
+bool areRotations(const string& a, const string& b) {
+    if (a.size() != b.size()) return false;
+    string doubled = a + a;
+    return doubled.find(b) != string::npos;
+}
+
+int main() {
+    cout << (areRotations("abcd", "cdab") ? "Rotation" : "Not Rotation") << endl;
+    return 0;
+}`,
+      java: `public class StringRotation {
+    public static boolean areRotations(String a, String b) {
+        return a.length() == b.length() && (a + a).contains(b);
+    }
+
+    public static void main(String[] args) {
+        System.out.println(areRotations("abcd", "cdab") ? "Rotation" : "Not Rotation");
+    }
+}`,
+      python: `def are_rotations(a: str, b: str) -> bool:
+    return len(a) == len(b) and b in (a + a)
+
+print("Rotation" if are_rotations("abcd", "cdab") else "Not Rotation")`,
+    },
+  },
+  {
+    id: 'entry-primes-in-range',
+    title: 'All Prime Numbers up to N (Sieve)',
+    category: 'Numbers & Logic',
+    difficulty: 'Medium',
+    prompt: 'Print all prime numbers from 2 up to N efficiently using the Sieve of Eratosthenes.',
+    sampleInput: '20',
+    sampleOutput: '2 3 5 7 11 13 17 19',
+    complexity: 'O(n log log n) time · O(n) space',
+    approach: 'Assume all numbers >= 2 are prime, then mark multiples of each discovered prime p starting from p * p as composite.',
+    steps: [
+      'Create a boolean array `isPrime` of size n + 1 initialized to true; mark 0 and 1 false.',
+      'Loop p from 2 while p * p <= n.',
+      'If isPrime[p] is true, mark all multiples p*p, p*p+p, ... up to n as false.',
+      'Collect and print every index still marked true.',
+    ],
+    interviewTip: 'Explain why crossing out starts at p * p: smaller multiples like 2p or 3p were already crossed out by smaller primes.',
+    companies: ['tcs', 'infosys', 'wipro', 'accenture', 'cognizant', 'deloitte', 'zoho'],
+    code: {
+      cpp: `#include <iostream>
+#include <vector>
+using namespace std;
+
+void printPrimes(int n) {
+    vector<bool> isPrime(n + 1, true);
+    if (n >= 0) isPrime[0] = false;
+    if (n >= 1) isPrime[1] = false;
+    for (int p = 2; p * p <= n; p++) {
+        if (isPrime[p]) {
+            for (int m = p * p; m <= n; m += p) isPrime[m] = false;
+        }
+    }
+    bool first = true;
+    for (int i = 2; i <= n; i++) {
+        if (isPrime[i]) {
+            if (!first) cout << " ";
+            cout << i;
+            first = false;
+        }
+    }
+    cout << endl;
+}
+
+int main() {
+    printPrimes(20);
+    return 0;
+}`,
+      java: `import java.util.Arrays;
+
+public class SieveOfEratosthenes {
+    public static void printPrimes(int n) {
+        boolean[] isPrime = new boolean[n + 1];
+        Arrays.fill(isPrime, true);
+        if (n >= 0) isPrime[0] = false;
+        if (n >= 1) isPrime[1] = false;
+        for (int p = 2; p * p <= n; p++) {
+            if (isPrime[p]) {
+                for (int m = p * p; m <= n; m += p) isPrime[m] = false;
+            }
+        }
+        StringBuilder sb = new StringBuilder();
+        for (int i = 2; i <= n; i++) {
+            if (isPrime[i]) {
+                if (sb.length() > 0) sb.append(' ');
+                sb.append(i);
+            }
+        }
+        System.out.println(sb);
+    }
+
+    public static void main(String[] args) {
+        printPrimes(20);
+    }
+}`,
+      python: `def print_primes(n: int) -> None:
+    is_prime = [True] * (n + 1)
+    if n >= 0:
+        is_prime[0] = False
+    if n >= 1:
+        is_prime[1] = False
+    p = 2
+    while p * p <= n:
+        if is_prime[p]:
+            for m in range(p * p, n + 1, p):
+                is_prime[m] = False
+        p += 1
+    print(" ".join(str(i) for i in range(2, n + 1) if is_prime[i]))
+
+print_primes(20)`,
+    },
+  },
+  {
+    id: 'entry-search-insert-position',
+    title: 'Search Insert Position in Sorted Array',
+    category: 'Sorting & Searching',
+    difficulty: 'Easy',
+    prompt: 'Return the index of target in a sorted array of distinct integers, or the index where it would be inserted to keep the array sorted.',
+    sampleInput: 'arr = [1, 3, 5, 6], target = 4',
+    sampleOutput: '2',
+    complexity: 'O(log n) time · O(1) space',
+    approach: 'Use standard Binary Search; when the loop ends without an exact match, `low` points directly to the insertion index.',
+    steps: [
+      'Set low = 0 and high = n - 1.',
+      'While low <= high, compute mid = low + (high - low) / 2.',
+      'If arr[mid] == target return mid; if arr[mid] < target set low = mid + 1; else set high = mid - 1.',
+      'Return low after the loop terminates.',
+    ],
+    interviewTip: 'Notice how `low` automatically handles inserting before index 0 and after index n - 1.',
+    companies: ['tcs', 'infosys', 'wipro', 'accenture', 'cognizant', 'capgemini', 'epam'],
+    code: {
+      cpp: `#include <iostream>
+#include <vector>
+using namespace std;
+
+int searchInsert(const vector<int>& arr, int target) {
+    int low = 0, high = (int)arr.size() - 1;
+    while (low <= high) {
+        int mid = low + (high - low) / 2;
+        if (arr[mid] == target) return mid;
+        if (arr[mid] < target) low = mid + 1;
+        else high = mid - 1;
+    }
+    return low;
+}
+
+int main() {
+    cout << searchInsert({1, 3, 5, 6}, 4) << endl;
+    return 0;
+}`,
+      java: `public class SearchInsertPosition {
+    public static int searchInsert(int[] arr, int target) {
+        int low = 0, high = arr.length - 1;
+        while (low <= high) {
+            int mid = low + (high - low) / 2;
+            if (arr[mid] == target) return mid;
+            if (arr[mid] < target) low = mid + 1;
+            else high = mid - 1;
+        }
+        return low;
+    }
+
+    public static void main(String[] args) {
+        System.out.println(searchInsert(new int[]{1, 3, 5, 6}, 4));
+    }
+}`,
+      python: `def search_insert(arr: list[int], target: int) -> int:
+    low, high = 0, len(arr) - 1
+    while low <= high:
+        mid = low + (high - low) // 2
+        if arr[mid] == target:
+            return mid
+        if arr[mid] < target:
+            low = mid + 1
+        else:
+            high = mid - 1
+    return low
+
+print(search_insert([1, 3, 5, 6], 4))`,
+    },
+  },
 ];

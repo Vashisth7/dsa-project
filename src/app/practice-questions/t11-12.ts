@@ -15,6 +15,8 @@ export const TOPICS_11_12: PracticeTopicGroup[] = [
         kind: 'code',
         explanation:
           'The least significant bit (LSB) is 0 for even integers and 1 for odd integers. Masking with (n & 1) checks the LSB directly without division or modulo.',
+        sampleInput: 'a = 4, b = 7',
+        sampleOutput: '4 is even: true\n7 is even: false',
         timeComplexity: 'O(1)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -59,6 +61,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           "Use Brian Kernighan's algorithm: the expression n & (n - 1) clears the lowest set bit. Repeat until n becomes 0; the iteration count equals the number of 1-bits.",
+        sampleInput: 'n = 29 (binary: 11101)',
+        sampleOutput: 'Set bits in 29: 4',
         timeComplexity: 'O(k) where k is set bits',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -115,6 +119,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'A positive power of two has exactly one set bit. Therefore n > 0 and (n & (n - 1)) == 0 holds if and only if n is a power of two.',
+        sampleInput: 'n = 16, 18, 0',
+        sampleOutput: '16: true\n18: false\n0: false',
         timeComplexity: 'O(1)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -158,6 +164,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Because a ^ a = 0 and a ^ 0 = a, XORing every element cancels all paired duplicates and leaves only the unique element.',
+        sampleInput: 'nums = [4, 1, 2, 1, 2]',
+        sampleOutput: 'Single element: 4',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -207,6 +215,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Three consecutive XOR operations swap two distinct variables using no extra storage. Guard against aliasing (a and b referring to the same memory location), which would zero it out.',
+        sampleInput: 'a = 5, b = 9',
+        sampleOutput: 'Before: a=5, b=9\nAfter:  a=9, b=5',
         timeComplexity: 'O(1)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -263,6 +273,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'XORing all elements yields x = a ^ b. Isolate any set bit in x (the lowest set bit x & -x), which separates a and b into two buckets; XORing each bucket independently recovers both numbers.',
+        sampleInput: 'nums = [1, 2, 1, 3, 2, 5]',
+        sampleOutput: 'Two single elements: 3, 5',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -338,6 +350,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Loop 32 times: shift the result left by 1, copy the least significant bit of n into it, and unsigned-shift n right by 1.',
+        sampleInput: 'n = 43261596',
+        sampleOutput: 'Input:    43261596\nReversed: 964176192',
         timeComplexity: 'O(1) for 32-bit int',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -397,6 +411,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'The prefix XOR from 1 to n repeats every 4 values: n (mod 0), 1 (mod 1), n + 1 (mod 2), and 0 (mod 3). Checking n % 4 gives the exact answer in constant time.',
+        sampleInput: 'n = 6',
+        sampleOutput: 'XOR(1..6) = 7',
         timeComplexity: 'O(1)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -455,6 +471,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           "In two's complement representation, the sign bit is 1 for negative numbers and 0 for non-negative numbers. XORing a and b sets the sign bit (making the result negative) if and only if their signs differ.",
+        sampleInput: '(-5, 3) and (5, 3)',
+        sampleOutput: '(-5, 3): true\n(5, 3):  false',
         timeComplexity: 'O(1)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -496,6 +514,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Build a 0-indexed mask (1 << k). Use OR to set the bit to 1, AND with the inverted mask to clear it to 0, and XOR to flip its current value.',
+        sampleInput: 'n = 10 (binary: 1010); setBit(10, 0), clearBit(10, 1), toggleBit(10, 2)',
+        sampleOutput: 'setBit(10, 0)    = 11\nclearBit(10, 1)  = 8\ntoggleBit(10, 2) = 14',
         timeComplexity: 'O(1)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -551,6 +571,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'First verify that n is a power of two so it has exactly one set bit; otherwise return -1. Then count right shifts until n reaches 1 to obtain its 1-based bit position.',
+        sampleInput: 'n = 16, 12',
+        sampleOutput: 'pos(16) = 5\npos(12) = -1',
         timeComplexity: 'O(log n)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -610,6 +632,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'XORing A and B sets a bit wherever the two numbers differ. Counting the set bits in A ^ B gives the exact Hamming distance (flips required).',
+        sampleInput: 'a = 10, b = 20',
+        sampleOutput: 'Flips from 10 to 20: 4',
         timeComplexity: 'O(k) where k is flipped bits',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -668,6 +692,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'An n-element set has 2^n subsets. Iterate mask from 0 to (1 << n) - 1; bit i being set means element i is included in the current subset.',
+        sampleInput: 'nums = [1, 2, 3]',
+        sampleOutput: '[[], [1], [2], [1, 2], [3], [1, 3], [2, 3], [1, 2, 3]]',
         timeComplexity: 'O(n * 2^n)',
         spaceComplexity: 'O(n * 2^n)',
         solutions: {
@@ -748,6 +774,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Given n distinct numbers from [0, n], XOR all indices 0..n together with all array values. Every present number cancels with its matching index, leaving the missing number without risk of sum overflow.',
+        sampleInput: 'nums = [3, 0, 1]',
+        sampleOutput: 'Missing number: 2',
         timeComplexity: 'O(n)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -804,6 +832,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Reverse only the significant bits of the non-negative integer (without leading zeros) by shifting bits out until the copy hits 0, then compare the reversed value with the original.',
+        sampleInput: 'n = 9 (1001), 10 (1010)',
+        sampleOutput: '9 (1001):  true\n10 (1010): false',
         timeComplexity: 'O(log n)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -871,6 +901,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Eliminate numbers <= 1, handle 2 and 3, skip multiples of 2 and 3, then test divisors of the form 6k ± 1 up to sqrt(n). If none divide n, it is prime.',
+        sampleInput: 'n = 29, 25',
+        sampleOutput: '29 is prime: true\n25 is prime: false',
         timeComplexity: 'O(sqrt(n))',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -938,6 +970,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Maintain a boolean table marking candidates as prime. For each prime p up to sqrt(n), mark all multiples starting from p * p as composite; remaining true entries are all primes <= n.',
+        sampleInput: 'n = 30',
+        sampleOutput: 'Primes up to 30: [2, 3, 5, 7, 11, 13, 17, 19, 23, 29]',
         timeComplexity: 'O(n log log n)',
         spaceComplexity: 'O(n)',
         solutions: {
@@ -1025,6 +1059,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Use the Euclidean algorithm repeatedly replacing (a, b) with (b, a % b) until b is 0 to obtain the GCD. Compute LCM as (a / gcd) * b to prevent intermediate overflow.',
+        sampleInput: 'a = 12, b = 18',
+        sampleOutput: 'GCD(12, 18) = 6\nLCM(12, 18) = 36',
         timeComplexity: 'O(log min(a, b))',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -1101,6 +1137,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Negative numbers and non-zero numbers ending in 0 cannot be palindromes. Reverse only the second half of the digits until x <= reversed, then compare x == reversed or x == reversed / 10.',
+        sampleInput: 'x = 121, -121, 10',
+        sampleOutput: '121:  true\n-121: false\n10:   false',
         timeComplexity: 'O(log10 n)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -1163,6 +1201,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Pop digits one by one and push them onto the reversed result. Before multiplying by 10 and adding the next digit, check against the 32-bit signed integer limits and return 0 on overflow.',
+        sampleInput: 'x = 123, -456, 1534236469',
+        sampleOutput: '123        -> 321\n-456       -> -654\n1534236469 -> 0',
         timeComplexity: 'O(log10 n)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -1233,6 +1273,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Standard integer types overflow past 20!. Store decimal digits in reverse order inside an array and perform schoolbook multiplication for every factor from 2 to n, propagating carries.',
+        sampleInput: 'n = 25',
+        sampleOutput: '25! = 15511210043330985984000000',
         timeComplexity: 'O(n * d) where d is digits in n!',
         spaceComplexity: 'O(d)',
         solutions: {
@@ -1327,6 +1369,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Use symmetry nCr = nC(n - r) to pick the smaller r, then compute the multiplicative formula iteratively: result = result * (n - i) / (i + 1) to stay exact at every integer division step.',
+        sampleInput: '(n, r) = (5, 2) and (10, 3)',
+        sampleOutput: '5C2  = 10\n10C3 = 120',
         timeComplexity: 'O(min(r, n - r))',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -1387,6 +1431,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Each trailing zero comes from a factor pair (2, 5). Since factors of 2 always outnumber factors of 5, count multiples of 5, 25, 125, ... up to n by repeatedly dividing n by 5.',
+        sampleInput: 'n = 25, 100',
+        sampleOutput: 'Trailing zeros in 25!:  6\nTrailing zeros in 100!: 24',
         timeComplexity: 'O(log5 n)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -1442,6 +1488,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Binary search between 1 and n for an integer mid such that mid * mid == n. Using division mid == n / mid or 64-bit arithmetic avoids overflow without floating-point precision loss.',
+        sampleInput: 'n = 49, 50',
+        sampleOutput: '49: true\n50: false',
         timeComplexity: 'O(log n)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -1515,6 +1563,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Repeatedly divide the number by the target base (2, 8, or 16) and map each remainder through the digit alphabet "0123456789ABCDEF". Reverse the collected digits at the end.',
+        sampleInput: 'n = 255',
+        sampleOutput: '255 in binary: 11111111\n255 in octal:  377\n255 in hex:    FF',
         timeComplexity: 'O(log_b n)',
         spaceComplexity: 'O(log_b n)',
         solutions: {
@@ -1599,6 +1649,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Divisors come in pairs (i, n / i). Iterate i from 1 to sqrt(n); append i to the small list and n / i to the large list (when distinct), then concatenate in sorted order.',
+        sampleInput: 'n = 36',
+        sampleOutput: 'Divisors of 36: [1, 2, 3, 4, 6, 9, 12, 18, 36]',
         timeComplexity: 'O(sqrt(n))',
         spaceComplexity: 'O(d(n))',
         solutions: {
@@ -1671,6 +1723,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'An Armstrong (narcissistic) number equals the sum of its digits each raised to the power of the total digit count. Count the digits, sum pow(digit, digits), and compare with the original value.',
+        sampleInput: 'n = 153, 123',
+        sampleOutput: '153: true\n123: false',
         timeComplexity: 'O(d)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -1744,6 +1798,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'This is the digital root. Because 10 ≡ 1 (mod 9), a positive integer reduces to 1 + (n - 1) % 9, while 0 stays 0.',
+        sampleInput: 'n = 38, 0',
+        sampleOutput: 'addDigits(38) = 2\naddDigits(0)  = 0',
         timeComplexity: 'O(1)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -1789,6 +1845,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'Use binary exponentiation: square the base and halve the exponent each iteration, multiplying into the result whenever the current exponent bit is 1. Take modulo at every step to stay bounded.',
+        sampleInput: '(2, 10, 1000) and (3, 13, 1000000007)',
+        sampleOutput: '2^10 mod 1000       = 24\n3^13 mod 1000000007 = 1594323',
         timeComplexity: 'O(log exp)',
         spaceComplexity: 'O(1)',
         solutions: {
@@ -1859,6 +1917,8 @@ if __name__ == "__main__":
         kind: 'code',
         explanation:
           'For an AP with first term a and common difference d, the nth term (1-indexed) is a + (n - 1) * d. For a GP with common ratio r, compute a * r^(n - 1) using fast exponentiation.',
+        sampleInput: 'AP(a=2, d=3, n=5), GP(a=2, r=3, n=5)',
+        sampleOutput: '5th term of AP (a=2, d=3): 14\n5th term of GP (a=2, r=3): 162',
         timeComplexity: 'O(1) for AP, O(log n) for GP',
         spaceComplexity: 'O(1)',
         solutions: {
