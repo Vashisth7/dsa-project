@@ -1,0 +1,136 @@
+<div class="page-wrapper">
+  <div class="auth-card">
+    <a class="auth-back-link" routerLink="/">← Back to PlacementPrep</a>
+
+    <!-- LOGIN FORM (toggleForm = false) -->
+    <div *ngIf="!toggleForm()">
+      <h2>Login</h2>
+      <form (ngSubmit)="onLogin()" autocomplete="off">
+        <div class="form-group">
+          <label>Gmail Address</label>
+          <input
+            type="email"
+            [(ngModel)]="loginObj.emailId"
+            name="loginEmail"
+            autocomplete="email"
+            placeholder="you@gmail.com"
+            required
+          />
+        </div>
+
+        <div class="form-group">
+          <label>Password</label>
+          <input
+            type="password"
+            [(ngModel)]="loginObj.password"
+            name="loginPassword"
+            autocomplete="current-password"
+            placeholder="Enter your password"
+            required
+          />
+        </div>
+
+        <button
+          type="submit"
+          class="btn-submit"
+          [class.loading]="isSubmitting()"
+          [disabled]="isSubmitting()"
+        >
+          {{ isSubmitting() ? 'Logging in...' : 'Login' }}
+        </button>
+
+        <p *ngIf="successMessage()" class="success-msg">{{ successMessage() }}</p>
+        <p *ngIf="errorMessage()" class="error-msg">{{ errorMessage() }}</p>
+
+        <p class="switch-text">
+          If You are New Here?
+          <a href="javascript:void(0)" (click)="onToggle()">Sign Up</a>
+        </p>
+      </form>
+    </div>
+
+    <!-- SIGN UP FORM (toggleForm = true) -->
+    <div *ngIf="toggleForm()">
+      <h2>Create an Account</h2>
+      <p class="auth-subtitle">Choose a unique username to get started.</p>
+
+      <form (ngSubmit)="onRegister()" autocomplete="off">
+        <div class="form-group">
+          <label>Unique Username</label>
+          <input
+            type="text"
+            [(ngModel)]="registerObj.fullName"
+            (ngModelChange)="onUsernameChange($event)"
+            name="fullName"
+            autocomplete="username"
+            placeholder="e.g. aarav_dev"
+            maxlength="30"
+            required
+          />
+          <span
+            *ngIf="usernameStatus() !== 'idle'"
+            class="field-hint"
+            [class.hint-ok]="usernameStatus() === 'available'"
+            [class.hint-error]="usernameStatus() === 'taken'"
+            [class.hint-checking]="usernameStatus() === 'checking'"
+          >
+            {{ usernameStatus() === 'available' ? '✓ ' : usernameStatus() === 'taken' ? '✕ ' : '' }}{{ usernameMessage() }}
+          </span>
+        </div>
+
+        <div class="form-group">
+          <label>Gmail Address</label>
+          <input
+            type="email"
+            [(ngModel)]="registerObj.emailId"
+            name="emailId"
+            autocomplete="email"
+            placeholder="you@gmail.com"
+            required
+          />
+        </div>
+
+        <div class="form-group">
+          <label>Password</label>
+          <input
+            type="password"
+            [(ngModel)]="registerObj.password"
+            name="password"
+            autocomplete="new-password"
+            placeholder="At least 6 characters"
+            required
+          />
+        </div>
+
+        <div class="form-group">
+          <label>Confirm Password</label>
+          <input
+            type="password"
+            [(ngModel)]="confirmPassword"
+            name="confirmPassword"
+            autocomplete="new-password"
+            placeholder="Confirm your password"
+            required
+          />
+        </div>
+
+        <button
+          type="submit"
+          class="btn-submit"
+          [class.loading]="isSubmitting()"
+          [disabled]="isSubmitting() || usernameStatus() === 'taken'"
+        >
+          {{ isSubmitting() ? 'Signing up...' : 'Sign Up' }}
+        </button>
+
+        <p *ngIf="successMessage()" class="success-msg">{{ successMessage() }}</p>
+        <p *ngIf="errorMessage()" class="error-msg">{{ errorMessage() }}</p>
+
+        <p class="switch-text">
+          Already have an account?
+          <a href="javascript:void(0)" (click)="onToggle()">Login here</a>
+        </p>
+      </form>
+    </div>
+  </div>
+</div>

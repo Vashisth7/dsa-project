@@ -42,3 +42,10 @@ __screenshots__/
 # System files
 .DS_Store
 Thumbs.db
+
+# Visual Studio & .NET backend
+.vs/
+*.user
+*.suo
+backend/bin/
+backend/obj/

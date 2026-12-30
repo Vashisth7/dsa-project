@@ -10,8 +10,10 @@
     <div class="workspace-column">
       <header class="topbar">
         <a class="brand" href="/" (click)="goHome($event)" aria-label="PlacementPrep home">
-          <span class="brand-mark" aria-hidden="true"><^></span>
-          <span>PlacementPrep</span>
+          <span class="brand-mark" aria-hidden="true">
+            <img src="/logo-orbit.svg" alt="" width="36" height="36" />
+          </span>
+          <span class="brand-wordmark"><span class="brand-word-main">Placement</span><span class="brand-word-accent">Prep</span></span>
         </a>
 
         <nav class="top-nav" aria-label="Main navigation">
@@ -123,18 +125,45 @@
           <span>{{ formattedTimer() }}</span>
         </button>
 
-        @if (isLoggedIn()) {
-          <button
-            class="login-button logout-button"
-            type="button"
-            (click)="logout()"
-            [title]="'Signed in as ' + (currentUser()?.fullName || currentUser()?.emailId || 'user')"
-          >
-            Log out
-          </button>
-        } @else {
-          <a class="login-button" routerLink="/login">Sign in</a>
-        }
+        <div class="header-account-actions">
+          @if (isLoggedIn()) {
+            <button
+              class="header-icon-btn chat-header-btn"
+              type="button"
+              (click)="openMessagesDrawer()"
+              [attr.aria-label]="'Open messages' + (chatService.totalBadgeCount() > 0 ? ' (' + chatService.totalBadgeCount() + ' notifications)' : '')"
+              title="Messages & requests"
+            >
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+              </svg>
+              @if (chatService.totalBadgeCount() > 0) {
+                <span class="header-badge">{{ chatService.totalBadgeCount() > 9 ? '9+' : chatService.totalBadgeCount() }}</span>
+              }
+            </button>
+            <button
+              class="header-profile-btn"
+              type="button"
+              (click)="openMyProfile()"
+              [title]="'Profile: ' + (currentProfile()?.displayName || currentUser()?.fullName || 'Account')"
+              aria-label="Open my profile"
+            >
+              <span
+                class="header-avatar"
+                [style.background]="currentProfile()?.avatarUrl ? 'transparent' : (currentProfile()?.avatarColor || 'linear-gradient(135deg, #6366f1, #8b5cf6)')"
+              >
+                @if (currentProfile()?.avatarUrl; as avatarUrl) {
+                  <img [src]="avatarUrl" [alt]="currentProfile()?.displayName || 'User'" />
+                } @else {
+                  {{ userInitials(currentProfile()?.displayName || currentUser()?.fullName) }}
+                }
+              </span>
+              <span class="header-profile-name">{{ currentProfile()?.displayName || currentUser()?.fullName || 'Profile' }}</span>
+            </button>
+          } @else {
+            <a class="login-button" routerLink="/login">Sign in</a>
+          }
+        </div>
 
         <button
           class="theme-toggle"
@@ -195,6 +224,12 @@
           <a href="#sql" (click)="openPrepHub('sql', $event)">SQL Mastery ({{ sqlCount }})</a>
           <a href="#cs" (click)="openPrepHub('cs', $event)">CS Core ({{ csCount }})</a>
           <a href="#quiz" (click)="openPrepHub('quiz', $event)">Quiz &amp; Flashcards ({{ quizCount }})</a>
+          @if (isLoggedIn()) {
+            <a href="javascript:void(0)" (click)="openMyProfile(); closeMobileMenu()">My Profile</a>
+            <a href="javascript:void(0)" (click)="openMessagesDrawer(); closeMobileMenu()">
+              Messages @if (chatService.totalBadgeCount() > 0) { ({{ chatService.totalBadgeCount() }}) }
+            </a>
+          }
         </nav>
       }
 
@@ -425,7 +460,7 @@
             [class.is-playing]="isVideoPlaying()"
             aria-labelledby="cpp-course-title"
           >
-            <div class="cpp-course-hero-block" [class.cinema-hidden]="isVideoPlaying()">
+            <div class="cpp-course-hero-block">
               <a class="cpp-course-back" href="/" (click)="goHome($event)">← Back </a>
               <p class="hero-eyebrow">{{ course.provider }} · DSA VIDEO COURSE</p>
               <h1 id="cpp-course-title">{{ course.title }}</h1>
@@ -456,7 +491,6 @@
             @if (activeCourseSeries().length > 1) {
               <section
                 class="course-series-selector"
-                [class.cinema-hidden]="isVideoPlaying()"
                 aria-label="Choose a DSA playlist or one-shot series"
               >
                 <div class="course-series-head">
@@ -518,7 +552,7 @@
 
             @if (hasPlaylistNavigation()) {
               <div class="cpp-course-toolbar">
-                <label class="cpp-lesson-picker" [class.cinema-hidden]="isVideoPlaying()">
+                <label class="cpp-lesson-picker">
                   <span>Jump to video</span>
                   <select
                     class="cpp-lesson-select"
@@ -539,7 +573,6 @@
                     type="button"
                     class="cpp-watch-toggle"
                     [class.watched]="isCurrentLessonWatched()"
-                    [class.cinema-hidden]="isVideoPlaying()"
                     (click)="toggleCurrentLessonWatched()"
                   >
                     {{ isCurrentLessonWatched() ? '✓ Watched' : 'Mark watched' }}
@@ -556,7 +589,6 @@
                     <button
                       type="button"
                       class="cpp-reset-btn"
-                      [class.cinema-hidden]="isVideoPlaying()"
                       (click)="resetCurrentCourseProgress()"
                       title="Reset saved video progress for this course"
                     >
@@ -612,13 +644,12 @@
                   />
                 </div>
                 @if (hasPlaylistNavigation()) {
-                  <div class="cpp-course-active-lesson" [class.cinema-hidden]="isVideoPlaying()" aria-live="polite">
+                  <div class="cpp-course-active-lesson" aria-live="polite">
                     <span class="cpp-active-dot" aria-hidden="true"></span>
                     <span class="cpp-active-text"><strong>Now Playing:</strong> {{ currentLessonTitle() }}</span>
                   </div>
                   <nav
                     class="cpp-course-player-controls"
-                    [class.cinema-hidden]="isVideoPlaying()"
                     aria-label="Playlist video navigation"
                   >
                     <button
@@ -645,7 +676,7 @@
                     </button>
                   </nav>
                 } @else if (activeSeries(); as series) {
-                  <div class="cpp-course-active-lesson" [class.cinema-hidden]="isVideoPlaying()" aria-live="polite">
+                  <div class="cpp-course-active-lesson" aria-live="polite">
                     <span class="cpp-active-dot" aria-hidden="true"></span>
                     <span class="cpp-active-text">
                       <strong>Now Playing:</strong> {{ series.title }} · {{ series.instructor }}
@@ -1433,3 +1464,16 @@
   (activate)="onRouteActivate($event)"
   (deactivate)="onRouteDeactivate()"
 />
+
+@if (profileService.toastMessage(); as communityToast) {
+  <div class="floating-toast community-toast" role="status" aria-live="polite">
+    <span>✓</span> {{ communityToast }}
+  </div>
+}
+
+<app-presence-widget />
+<app-profile-modal />
+<app-chat-drawer />
+@if (!isLoginPage()) {
+  <app-ai-chat-widget [contextLabel]="aiContextLabel()" />
+}

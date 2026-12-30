@@ -1,12 +1,12 @@
 import { TestBed } from '@angular/core/testing';
 import { afterEach, vi } from 'vitest';
 import { App } from './app';
-import { TOPICS } from './dsa-data';
-import { JAVA_WORKED_EXAMPLES } from './java-worked-examples';
-import { getProblemLanguageSolutionById } from './problem-language-solutions';
-import { addCodeLineExplanations } from './problem-solutions';
-import { CPP_COURSE_VIDEO_IDS, JAVA_COURSE_VIDEO_IDS } from './learning-course-videos';
-import { MemoryWalkthroughComponent } from './memory-walkthrough.component';
+import { TOPICS } from './data/dsa-data';
+import { JAVA_WORKED_EXAMPLES } from './data/java-worked-examples';
+import { getProblemLanguageSolutionById } from './data/problem-language-solutions';
+import { addCodeLineExplanations } from './data/problem-solutions';
+import { CPP_COURSE_VIDEO_IDS, JAVA_COURSE_VIDEO_IDS } from './data/learning-course-videos';
+import { MemoryWalkthroughComponent } from './features/practice/memory-walkthrough/memory-walkthrough.component';
 import { provideHttpClient } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
 import { routes } from './app.routes';
