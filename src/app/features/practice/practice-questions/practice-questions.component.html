@@ -6,8 +6,8 @@
       </span>
       <h2 id="pq-title">DSA Practice Questions</h2>
       <p class="pq-subtitle">
-        Expand any topic below to practice essential DSA questions with step-by-step explanations,
-        solutions in C++, Java, and Python, and time &amp; space complexity.
+        Each topic opens once with its visual concept &amp; voice overview at the top, and each
+        question focuses straight on its own visual animation, voice narration, and code walkthrough.
       </p>
     </div>
 
@@ -141,6 +141,72 @@
 
         @if (topicOpen) {
           <div class="pq-topic-body" [id]="'pq-topic-body-' + topic.id">
+            @let concept = conceptFor(topic.id);
+            @let showConcept = isTopicConceptVisible(topic.id);
+            <div class="pq-topic-concept-bar">
+              @if (showConcept) {
+                <div class="pq-topic-concept-grid">
+                  <div class="pq-topic-concept-text">
+                    <div class="pq-concept-top-row">
+                      <span class="pq-concept-kicker">TOPIC VISUAL CONCEPT</span>
+                      <div class="pq-topic-voice-controls">
+                        <button
+                          type="button"
+                          class="pq-voice-btn"
+                          [class.speaking]="isTopicSpeaking(topic.id)"
+                          (click)="playTopicVoice(topic)"
+                        >
+                          {{ isTopicSpeaking(topic.id) ? '⏹ Stop Voice' : '▶ Explain Topic' }}
+                        </button>
+                        <div class="pq-voice-lang" role="group" aria-label="Topic explanation language">
+                          <button
+                            type="button"
+                            [class.active]="narrator.lang() === 'en'"
+                            (click)="setTopicVoiceLang('en', topic)"
+                          >
+                            EN
+                          </button>
+                          <button
+                            type="button"
+                            [class.active]="narrator.lang() === 'hinglish'"
+                            (click)="setTopicVoiceLang('hinglish', topic)"
+                          >
+                            Hinglish
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                    <strong>{{ concept.headline }}</strong>
+                    <ul>
+                      @for (b of narrator.lang() === 'hinglish' ? concept.bulletsHinglish : concept.bulletsEn; track b.lead) {
+                        <li><strong>{{ b.lead }}</strong> {{ b.text }}</li>
+                      }
+                    </ul>
+                    <div class="pq-topic-example">
+                      <div><span class="pq-ex-label">EX</span> <code>{{ concept.example.input }}</code></div>
+                      <p>{{ narrator.lang() === 'hinglish' ? concept.example.stepsHinglish : concept.example.steps }}</p>
+                      <strong class="pq-ex-ans">→ {{ concept.example.output }}</strong>
+                    </div>
+                    <div class="pq-topic-concept-actions">
+                      <button type="button" class="pq-text-btn" (click)="toggleTopicConcept(topic.id)">
+                        Hide concept visual ↑
+                      </button>
+                      @if (speakingTopicId() === topic.id) {
+                        <span class="pq-voice-status">{{ narrator.statusText() }}</span>
+                      }
+                    </div>
+                  </div>
+                  <div class="pq-topic-concept-anim">
+                    <dsa-topic-concept-visual [visualType]="concept.visualType" />
+                  </div>
+                </div>
+              } @else {
+                <button type="button" class="pq-concept-reopen" (click)="toggleTopicConcept(topic.id)">
+                  ↺ Show {{ topic.title }} concept visual
+                </button>
+              }
+            </div>
+
             @for (q of topic.questions; track q.id; let qi = $index) {
               @let solOpen = isSolutionOpen(q.id);
               @let activeLang = activeLangFor(q.id);
@@ -189,59 +255,14 @@
 
                 @if (solOpen) {
                   <div class="pq-solution-panel" [id]="'pq-sol-' + q.id">
-                    <p class="pq-explanation">{{ q.explanation }}</p>
-
-                    <div class="pq-io-box" aria-label="Sample input and output">
-                      <div class="pq-io-row">
-                        <span class="pq-io-label input">Input:</span>
-                        <code class="pq-io-value">{{ q.sampleInput }}</code>
-                      </div>
-                      <div class="pq-io-row">
-                        <span class="pq-io-label output">Output:</span>
-                        <code class="pq-io-value">{{ q.sampleOutput }}</code>
-                      </div>
-                    </div>
-
-                    <div class="pq-complexity-row">
-                      <span class="pq-complexity-pill time">
-                        <span class="pq-pill-label">Time</span>
-                        <code>{{ q.timeComplexity }}</code>
-                      </span>
-                      <span class="pq-complexity-pill space">
-                        <span class="pq-pill-label">Space</span>
-                        <code>{{ q.spaceComplexity }}</code>
-                      </span>
-                    </div>
-
-                    <div class="pq-code-box">
-                      <div class="pq-code-bar">
-                        <div class="pq-lang-tabs" role="tablist" [attr.aria-label]="'Solution language for ' + q.title">
-                          @for (lang of languages; track lang.id) {
-                            <button
-                              type="button"
-                              role="tab"
-                              class="pq-lang-tab"
-                              [class.active]="activeLang === lang.id"
-                              [attr.aria-selected]="activeLang === lang.id"
-                              (click)="setLangFor(q.id, lang.id)"
-                            >
-                              {{ lang.label }}
-                            </button>
-                          }
-                        </div>
-
-                        <button
-                          type="button"
-                          class="pq-copy-btn"
-                          (click)="copyCode(q)"
-                          [attr.aria-label]="'Copy ' + langLabel(activeLang) + ' code'"
-                        >
-                          {{ copiedId() === q.id ? '✓ Copied' : 'Copy' }}
-                        </button>
-                      </div>
-
-                      <pre class="pq-code-pre"><code>{{ codeFor(q) }}</code></pre>
-                    </div>
+                    <dsa-question-explainer
+                      [topic]="topic"
+                      [question]="q"
+                      [activeLang]="activeLang"
+                      [copied]="copiedId() === q.id"
+                      (langChange)="setLangFor(q.id, $event)"
+                      (copyClick)="copyCode(q)"
+                    />
                   </div>
                 }
               </div>

@@ -1,0 +1,396 @@
+.wk-shell {
+  display: flex;
+  flex-direction: column;
+  height: 296px;
+  border-top: 1px solid var(--border, #23283b);
+  background: color-mix(in srgb, var(--bg, #07080d) 82%, var(--surface, #0f121b));
+  backdrop-filter: blur(14px);
+  color: var(--text-primary, #f1f5f9);
+  animation: wkSlideUp 170ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes wkSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Search + Mode Header */
+.wk-top-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border, #23283b);
+}
+
+.wk-search {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border, #2a3146);
+  background: var(--surface, #0f121b);
+}
+
+.wk-search input {
+  width: 100%;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text-primary, #f1f5f9);
+  font-size: 12px;
+}
+
+.wk-search input::placeholder {
+  color: var(--text-muted, #94a3b8);
+}
+
+.wk-mode-pill {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 8px;
+  border: 1px solid var(--border, #2a3146);
+  background: var(--surface, #0f121b);
+  flex-shrink: 0;
+}
+
+.wk-mode-pill button {
+  height: 26px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted, #94a3b8);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.wk-mode-pill button.active {
+  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  color: #ffffff;
+}
+
+.wk-close-btn {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-muted, #94a3b8);
+  font-size: 13px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.wk-close-btn:hover {
+  background: var(--surface-hover, #171b29);
+  color: var(--text-primary, #f1f5f9);
+}
+
+/* Sub-category pills */
+.wk-cat-strip {
+  display: flex;
+  gap: 6px;
+  padding: 6px 12px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--border, #23283b);
+  scrollbar-width: none;
+}
+
+.wk-cat-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.wk-cat-pill {
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--border, #2a3146);
+  border-radius: 999px;
+  background: var(--surface, #0f121b);
+  color: var(--text-muted, #94a3b8);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.wk-cat-pill.active {
+  border-color: var(--accent, #6366f1);
+  background: color-mix(in srgb, var(--accent, #6366f1) 18%, var(--surface, #0f121b));
+  color: var(--text-primary, #f1f5f9);
+}
+
+/* Scrollable body */
+.wk-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 8px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.wk-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.wk-section-head h5 {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted, #94a3b8);
+}
+
+.wk-section-head span {
+  font-size: 10.5px;
+  color: var(--text-muted, #94a3b8);
+}
+
+/* Favorites section */
+.wk-fav-section {
+  padding: 8px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, #f59e0b 40%, var(--border, #23283b));
+  background: color-mix(in srgb, #f59e0b 7%, var(--surface, #0f121b));
+}
+
+.wk-fav-empty {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--text-muted, #94a3b8);
+  text-align: center;
+  padding: 6px 4px;
+}
+
+/* Photorealistic White Die-Cut Meme Sticker Grid */
+.wk-sticker-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 8px;
+}
+
+.wk-sticker-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 3px;
+  padding: 5px 5px 6px;
+  border-radius: 14px;
+  border: 2px solid #ffffff;
+  background: #ffffff;
+  color: #111827;
+  box-shadow:
+    0 3px 10px rgba(0, 0, 0, 0.22),
+    0 1px 2px rgba(0, 0, 0, 0.14);
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 150ms ease, border-color 140ms ease;
+}
+
+.wk-sticker-card:hover {
+  transform: translateY(-3px) scale(1.04) rotate(-1deg);
+  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.32);
+}
+
+.wk-sticker-card.favorited {
+  border-color: #f59e0b;
+  box-shadow:
+    0 0 0 2px rgba(245, 158, 11, 0.45),
+    0 6px 14px rgba(0, 0, 0, 0.25);
+}
+
+.wk-stk-img {
+  width: 68px;
+  height: 68px;
+  object-fit: contain;
+  display: block;
+  background: #ffffff;
+  border-radius: 8px;
+  pointer-events: none;
+}
+
+.wk-stk-caption {
+  font-size: 9.5px;
+  font-weight: 800;
+  color: #111827;
+  text-align: center;
+  line-height: 1.15;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  letter-spacing: -0.01em;
+}
+
+.wk-fav-star {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid rgba(17, 24, 39, 0.14);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #6b7280;
+  font-size: 11px;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  z-index: 2;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+}
+
+.wk-fav-star.active {
+  border-color: #d97706;
+  background: #f59e0b;
+  color: #ffffff;
+}
+
+/* Emoji Grid */
+.wk-emoji-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(36px, 1fr));
+  gap: 4px;
+}
+
+.wk-emoji-btn {
+  height: 36px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  font-size: 20px;
+  cursor: pointer;
+  transition: background 120ms ease, transform 120ms ease;
+}
+
+.wk-emoji-btn:hover {
+  background: var(--surface-hover, #171b29);
+  transform: scale(1.14);
+}
+
+/* Quick Replies */
+.wk-quick-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.wk-quick-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border, #2a3146);
+  background: var(--surface, #0f121b);
+  color: var(--text-primary, #f1f5f9);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 140ms ease, background 140ms ease;
+}
+
+.wk-quick-btn:hover {
+  border-color: var(--accent, #6366f1);
+  background: var(--surface-hover, #171b29);
+}
+
+.wk-quick-icon {
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.wk-quick-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.wk-quick-copy strong {
+  font-size: 12px;
+}
+
+.wk-quick-copy small {
+  font-size: 11px;
+  color: var(--text-muted, #94a3b8);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Bottom WhatsApp Tab Bar */
+.wk-bottom-bar {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr auto;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+  border-top: 1px solid var(--border, #23283b);
+  background: var(--surface, #0f121b);
+}
+
+.wk-tab {
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-muted, #94a3b8);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+.wk-tab.active {
+  background: color-mix(in srgb, var(--accent, #6366f1) 18%, transparent);
+  color: var(--text-primary, #f1f5f9);
+}
+
+.wk-tab-badge {
+  font-size: 10px;
+  padding: 1px 5px;
+  border-radius: 99px;
+  background: rgba(245, 158, 11, 0.2);
+  color: #f59e0b;
+}
+
+.wk-backspace {
+  width: 38px;
+  height: 32px;
+  border: 1px solid var(--border, #2a3146);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-muted, #94a3b8);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.wk-backspace:hover {
+  color: var(--text-primary, #f1f5f9);
+  background: var(--surface-hover, #171b29);
+}

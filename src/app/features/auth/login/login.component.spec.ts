@@ -149,4 +149,40 @@ describe('LoginComponent', () => {
     expect(authService.currentUser()?.fullName).toBe('unique_dev');
     expect(navigateSpy).toHaveBeenCalledWith(['/']);
   });
+
+  it('rejects invalid Gmail on login and supports the forgot password OTP reset flow', () => {
+    const fixture = TestBed.createComponent(LoginComponent);
+    const component = fixture.componentInstance;
+
+    component.loginObj.emailId = 'bad@yahoo.com';
+    component.loginObj.password = 'secret123';
+    component.onLogin();
+    expect(component.errorMessage()).toContain('@gmail.com');
+
+    component.loginObj.emailId = 'student12@gmail.com';
+    component.openForgotPassword();
+    expect(component.forgotMode()).toBe(true);
+
+    component.onRequestPasswordReset();
+    const forgotReq = httpMock.expectOne('http://localhost:5100/api/User/forgot-password');
+    expect(forgotReq.request.body).toEqual({ emailId: 'student12@gmail.com' });
+    forgotReq.flush({ message: 'Reset code sent.', emailSent: true });
+    expect(component.forgotStep()).toBe('reset');
+
+    component.resetOtpCode = '123456';
+    component.newPassword = 'newpassword1';
+    component.confirmNewPassword = 'newpassword1';
+    component.onConfirmPasswordReset();
+
+    const resetReq = httpMock.expectOne('http://localhost:5100/api/User/reset-password');
+    expect(resetReq.request.body).toEqual({
+      emailId: 'student12@gmail.com',
+      code: '123456',
+      newPassword: 'newpassword1',
+    });
+    resetReq.flush({ message: 'Password reset successful.' });
+
+    expect(component.forgotMode()).toBe(false);
+    expect(component.successMessage()).toContain('Password reset successful');
+  });
 });

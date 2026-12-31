@@ -2,8 +2,116 @@
   <div class="auth-card">
     <a class="auth-back-link" routerLink="/">← Back to PlacementPrep</a>
 
+    <!-- FORGOT PASSWORD FLOW -->
+    <div *ngIf="forgotMode()">
+      <h2>Reset Password</h2>
+      <p class="auth-subtitle" *ngIf="forgotStep() === 'email'">
+        Enter your registered Gmail address to receive a 6-digit reset code.
+      </p>
+      <p class="auth-subtitle" *ngIf="forgotStep() === 'reset'">
+        Enter the 6-digit code sent to <strong class="otp-email">{{ forgotEmail }}</strong> and set a new password.
+      </p>
+
+      <form *ngIf="forgotStep() === 'email'" (ngSubmit)="onRequestPasswordReset()" autocomplete="off">
+        <div class="form-group">
+          <label>Registered Gmail Address</label>
+          <input
+            type="email"
+            [(ngModel)]="forgotEmail"
+            name="forgotEmail"
+            autocomplete="email"
+            placeholder="you@gmail.com"
+            required
+          />
+        </div>
+
+        <button
+          type="submit"
+          class="btn-submit"
+          [class.loading]="isSubmitting()"
+          [disabled]="isSubmitting()"
+        >
+          {{ isSubmitting() ? 'Sending code...' : 'Send Reset Code' }}
+        </button>
+      </form>
+
+      <form *ngIf="forgotStep() === 'reset'" (ngSubmit)="onConfirmPasswordReset()" autocomplete="off">
+        <div class="form-group">
+          <label>6-Digit Reset Code</label>
+          <input
+            type="text"
+            class="otp-input"
+            [(ngModel)]="resetOtpCode"
+            name="resetOtpCode"
+            inputmode="numeric"
+            maxlength="6"
+            placeholder="000000"
+            required
+          />
+          <span *ngIf="devOtpHint()" class="field-hint hint-checking">
+            Dev mode (SMTP not configured): code is <strong>{{ devOtpHint() }}</strong>
+          </span>
+        </div>
+
+        <div class="form-group">
+          <label>New Password</label>
+          <input
+            type="password"
+            [(ngModel)]="newPassword"
+            name="newPassword"
+            autocomplete="new-password"
+            placeholder="At least 6 characters"
+            required
+          />
+        </div>
+
+        <div class="form-group">
+          <label>Confirm New Password</label>
+          <input
+            type="password"
+            [(ngModel)]="confirmNewPassword"
+            name="confirmNewPassword"
+            autocomplete="new-password"
+            placeholder="Re-enter new password"
+            required
+          />
+        </div>
+
+        <button
+          type="submit"
+          class="btn-submit"
+          [class.loading]="isSubmitting()"
+          [disabled]="isSubmitting()"
+        >
+          {{ isSubmitting() ? 'Resetting...' : 'Reset Password' }}
+        </button>
+
+        <div class="otp-actions">
+          <button
+            type="button"
+            class="btn-otp-link"
+            [disabled]="resendCooldown() > 0 || isSubmitting()"
+            (click)="onRequestPasswordReset()"
+          >
+            {{ resendCooldown() > 0 ? 'Resend in ' + resendCooldown() + 's' : 'Resend code' }}
+          </button>
+          <button type="button" class="btn-otp-link" (click)="forgotStep.set('email')">
+            Change Gmail
+          </button>
+        </div>
+      </form>
+
+      <p *ngIf="successMessage()" class="success-msg">{{ successMessage() }}</p>
+      <p *ngIf="errorMessage()" class="error-msg">{{ errorMessage() }}</p>
+
+      <p class="switch-text">
+        Remembered your password?
+        <a href="javascript:void(0)" (click)="closeForgotPassword()">Back to Login</a>
+      </p>
+    </div>
+
     <!-- LOGIN FORM (toggleForm = false) -->
-    <div *ngIf="!toggleForm()">
+    <div *ngIf="!forgotMode() && !toggleForm()">
       <h2>Login</h2>
       <form (ngSubmit)="onLogin()" autocomplete="off">
         <div class="form-group">
@@ -28,6 +136,12 @@
             placeholder="Enter your password"
             required
           />
+          <div class="otp-actions">
+            <span></span>
+            <button type="button" class="btn-otp-link" (click)="openForgotPassword()">
+              Forgot password?
+            </button>
+          </div>
         </div>
 
         <button
@@ -50,9 +164,9 @@
     </div>
 
     <!-- SIGN UP FORM (toggleForm = true) -->
-    <div *ngIf="toggleForm()">
+    <div *ngIf="!forgotMode() && toggleForm()">
       <h2>Create an Account</h2>
-      <p class="auth-subtitle">Choose a unique username to get started.</p>
+      <p class="auth-subtitle">Choose a unique username and verify your real Gmail address.</p>
 
       <form (ngSubmit)="onRegister()" autocomplete="off">
         <div class="form-group">
@@ -61,9 +175,9 @@
             type="text"
             [(ngModel)]="registerObj.fullName"
             (ngModelChange)="onUsernameChange($event)"
-            name="fullName"
-            autocomplete="username"
-            placeholder="e.g. aarav_dev"
+            name="displayHandle"
+            autocomplete="nickname"
+            placeholder="e.g. aarav_dev (no @gmail.com)"
             maxlength="30"
             required
           />
@@ -76,6 +190,14 @@
           >
             {{ usernameStatus() === 'available' ? '✓ ' : usernameStatus() === 'taken' ? '✕ ' : '' }}{{ usernameMessage() }}
           </span>
+          <button
+            type="button"
+            class="btn-otp-link"
+            *ngIf="usernameSuggestion()"
+            (click)="applyUsernameSuggestion()"
+          >
+            Use "{{ usernameSuggestion() }}" instead →
+          </button>
         </div>
 
         <div class="form-group">
@@ -83,11 +205,54 @@
           <input
             type="email"
             [(ngModel)]="registerObj.emailId"
+            (ngModelChange)="onRegisterEmailChange()"
             name="emailId"
             autocomplete="email"
             placeholder="you@gmail.com"
             required
           />
+          <div class="otp-actions">
+            <span
+              class="field-hint"
+              [class.hint-ok]="emailVerified()"
+              [class.hint-checking]="!emailVerified()"
+            >
+              {{ emailVerified() ? '✓ Gmail verified' : 'Verify your Gmail exists via 6-digit code' }}
+            </span>
+            <button
+              type="button"
+              class="btn-otp-link"
+              *ngIf="!emailVerified()"
+              [disabled]="isSubmitting() || resendCooldown() > 0"
+              (click)="sendSignupVerificationOtp()"
+            >
+              {{ resendCooldown() > 0 ? 'Resend in ' + resendCooldown() + 's' : verifyEmailSent() ? 'Resend OTP' : 'Verify Gmail' }}
+            </button>
+          </div>
+        </div>
+
+        <div class="form-group" *ngIf="verifyEmailSent() && !emailVerified()">
+          <label>Gmail Verification Code</label>
+          <input
+            type="text"
+            class="otp-input"
+            [(ngModel)]="verifyOtpCode"
+            name="verifyOtpCode"
+            inputmode="numeric"
+            maxlength="6"
+            placeholder="000000"
+          />
+          <span *ngIf="devOtpHint()" class="field-hint hint-checking">
+            Dev mode (SMTP not configured): code is <strong>{{ devOtpHint() }}</strong>
+          </span>
+          <button
+            type="button"
+            class="btn-local-fallback"
+            [disabled]="isSubmitting()"
+            (click)="confirmSignupVerificationOtp()"
+          >
+            Confirm 6-Digit Code
+          </button>
         </div>
 
         <div class="form-group">

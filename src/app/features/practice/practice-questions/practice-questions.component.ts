@@ -1,12 +1,17 @@
-import { Component, computed, effect, input, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { PRACTICE_TOPICS, TOTAL_PRACTICE_QUESTIONS } from '../../../data/practice-questions';
 import { PracticeDifficulty, PracticeLanguage, PracticeQuestion, PracticeTopicGroup } from '../../../data/practice-questions/types';
+import { getTopicConcept, TopicConcept } from '../../../data/topic-concepts';
+import { NarrationLang, VoiceNarratorService } from '../../../core/services/voice-narrator.service';
+import { QuestionExplainerComponent } from '../question-explainer/question-explainer.component';
+import { TopicConceptVisualComponent } from '../topic-concept-visual/topic-concept-visual.component';
 
 const SOLVED_STORAGE_KEY = 'pattern-prep-practice-solved';
 
 @Component({
   selector: 'dsa-practice-questions',
   standalone: true,
+  imports: [QuestionExplainerComponent, TopicConceptVisualComponent],
   templateUrl: './practice-questions.component.html',
   styleUrl: './practice-questions.component.css',
 })
@@ -15,12 +20,15 @@ export class PracticeQuestionsComponent {
 
   protected readonly topics: PracticeTopicGroup[] = PRACTICE_TOPICS;
   protected readonly totalQuestions = TOTAL_PRACTICE_QUESTIONS;
+  protected readonly narrator = inject(VoiceNarratorService);
+  protected readonly speakingTopicId = signal<string | null>(null);
 
   protected readonly searchQuery = signal('');
   protected readonly difficultyFilter = signal<'All' | PracticeDifficulty>('All');
   protected readonly selectedTopicId = signal<'all' | string>('all');
   protected readonly openTopicIds = signal<Set<string>>(new Set([PRACTICE_TOPICS[0]?.id ?? '']));
   protected readonly openSolutionIds = signal<Set<string>>(new Set());
+  protected readonly hiddenTopicConceptIds = signal<Set<string>>(new Set());
   protected readonly questionLangs = signal<Record<string, PracticeLanguage>>({});
   protected readonly globalLang = signal<PracticeLanguage>('cpp');
   protected readonly solvedIds = signal<Set<string>>(this.loadSolved());
@@ -180,6 +188,50 @@ export class PracticeQuestionsComponent {
   protected topicSolvedCount(topic: PracticeTopicGroup): number {
     const solved = this.solvedIds();
     return topic.questions.filter((q) => solved.has(q.id)).length;
+  }
+
+  protected conceptFor(topicId: string): TopicConcept {
+    return getTopicConcept(topicId);
+  }
+
+  protected isTopicConceptVisible(topicId: string): boolean {
+    return !this.hiddenTopicConceptIds().has(topicId);
+  }
+
+  protected toggleTopicConcept(topicId: string): void {
+    this.hiddenTopicConceptIds.update((current) => {
+      const next = new Set(current);
+      if (next.has(topicId)) next.delete(topicId);
+      else next.add(topicId);
+      return next;
+    });
+  }
+
+  protected isTopicSpeaking(topicId: string): boolean {
+    return this.speakingTopicId() === topicId && this.narrator.isSpeaking();
+  }
+
+  protected setTopicVoiceLang(lang: NarrationLang, topic?: PracticeTopicGroup): void {
+    this.narrator.setLang(lang);
+    if (topic && this.speakingTopicId() === topic.id) {
+      this.playTopicVoice(topic);
+    }
+  }
+
+  protected playTopicVoice(topic: PracticeTopicGroup): void {
+    if (this.isTopicSpeaking(topic.id)) {
+      this.narrator.stop();
+      this.speakingTopicId.set(null);
+      return;
+    }
+    const concept = this.conceptFor(topic.id);
+    const text = this.narrator.lang() === 'hinglish' ? concept.voiceHinglish : concept.voiceEn;
+    this.speakingTopicId.set(topic.id);
+    this.narrator.speak(text, () => {
+      if (this.speakingTopicId() === topic.id) {
+        this.speakingTopicId.set(null);
+      }
+    });
   }
 
   protected updateSearch(event: Event): void {

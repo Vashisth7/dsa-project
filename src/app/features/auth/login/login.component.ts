@@ -39,6 +39,8 @@ export class LoginComponent {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly toggleForm = signal(false); // false = Login, true = Sign Up
+  readonly forgotMode = signal(false);
+  readonly forgotStep = signal<'email' | 'reset'>('email');
   readonly errorMessage = signal('');
   readonly successMessage = signal('');
   readonly isSubmitting = signal(false);
@@ -46,9 +48,24 @@ export class LoginComponent {
   // Live username uniqueness state (Sign Up)
   readonly usernameStatus = signal<'idle' | 'checking' | 'available' | 'taken'>('idle');
   readonly usernameMessage = signal('');
+  readonly usernameSuggestion = signal('');
   private readonly usernameInput$ = new Subject<string>();
 
+  // Gmail verification OTP state (Sign Up)
+  readonly verifyEmailSent = signal(false);
+  readonly emailVerified = signal(false);
+  readonly devOtpHint = signal('');
+  readonly resendCooldown = signal(0);
+  private cooldownTimer: ReturnType<typeof setInterval> | null = null;
+
   confirmPassword = '';
+  verifyOtpCode = '';
+
+  // Forgot Password state
+  forgotEmail = '';
+  resetOtpCode = '';
+  newPassword = '';
+  confirmNewPassword = '';
 
   loginObj: LoginRequest = {
     emailId: '',
@@ -80,8 +97,15 @@ export class LoginComponent {
           if (localErr) {
             this.usernameStatus.set('taken');
             this.usernameMessage.set(localErr);
+            if (normalized.includes('@')) {
+              const suggested = normalized.split('@')[0].replace(/[^a-zA-Z0-9._-]/g, '').slice(0, 30);
+              this.usernameSuggestion.set(suggested.length >= 3 ? suggested : '');
+            } else {
+              this.usernameSuggestion.set('');
+            }
             return of<UsernameCheckResponse | null>(null);
           }
+          this.usernameSuggestion.set('');
           this.usernameStatus.set('checking');
           this.usernameMessage.set('Checking username availability...');
           return this.authService.checkUsername(normalized).pipe(
@@ -100,29 +124,71 @@ export class LoginComponent {
         this.usernameStatus.set(res.available ? 'available' : 'taken');
         this.usernameMessage.set(res.message);
       });
+
+    this.destroyRef.onDestroy(() => this.clearCooldownTimer());
   }
 
   onUsernameChange(value: string): void {
     this.usernameInput$.next(value);
   }
 
+  applyUsernameSuggestion(): void {
+    const suggested = this.usernameSuggestion();
+    if (!suggested) return;
+    this.registerObj.fullName = suggested;
+    this.usernameSuggestion.set('');
+    this.usernameInput$.next(suggested);
+  }
+
+  onRegisterEmailChange(): void {
+    if (this.verifyEmailSent() || this.emailVerified()) {
+      this.verifyEmailSent.set(false);
+      this.emailVerified.set(false);
+      this.verifyOtpCode = '';
+      this.devOtpHint.set('');
+    }
+  }
+
   onToggle(): void {
+    this.forgotMode.set(false);
     this.toggleForm.update((value) => !value);
-    this.errorMessage.set('');
-    this.successMessage.set('');
+    this.resetMessages();
     this.usernameStatus.set('idle');
     this.usernameMessage.set('');
   }
 
+  openForgotPassword(): void {
+    this.resetMessages();
+    this.forgotEmail = this.loginObj.emailId.trim().toLowerCase();
+    this.resetOtpCode = '';
+    this.newPassword = '';
+    this.confirmNewPassword = '';
+    this.devOtpHint.set('');
+    this.forgotStep.set('email');
+    this.forgotMode.set(true);
+  }
+
+  closeForgotPassword(): void {
+    this.resetMessages();
+    this.forgotMode.set(false);
+    this.forgotStep.set('email');
+    this.devOtpHint.set('');
+  }
+
   onLogin(): void {
-    this.errorMessage.set('');
-    this.successMessage.set('');
+    this.resetMessages();
 
     const emailId = this.loginObj.emailId.trim().toLowerCase();
     const password = this.loginObj.password;
 
     if (!emailId || !password) {
       this.errorMessage.set('Please enter both email and password.');
+      return;
+    }
+
+    const gmailErr = this.validateGmail(emailId);
+    if (gmailErr) {
+      this.errorMessage.set(gmailErr);
       return;
     }
 
@@ -153,9 +219,69 @@ export class LoginComponent {
       });
   }
 
+  sendSignupVerificationOtp(): void {
+    this.resetMessages();
+    const emailId = this.registerObj.emailId.trim().toLowerCase();
+    const gmailError = this.validateGmail(emailId);
+    if (gmailError) {
+      this.errorMessage.set(gmailError);
+      return;
+    }
+    if (this.isSubmitting() || this.resendCooldown() > 0) return;
+    this.isSubmitting.set(true);
+
+    this.authService
+      .sendVerificationOtp(emailId)
+      .pipe(
+        timeout(10000),
+        finalize(() => this.isSubmitting.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: (res) => {
+          this.verifyEmailSent.set(true);
+          this.devOtpHint.set(res.devCode ?? '');
+          this.successMessage.set(res.message);
+          this.startCooldown(60);
+        },
+        error: (error: unknown) => {
+          this.errorMessage.set(this.getErrorMessage(error, 'Could not send verification code.'));
+        },
+      });
+  }
+
+  confirmSignupVerificationOtp(): void {
+    this.resetMessages();
+    const emailId = this.registerObj.emailId.trim().toLowerCase();
+    const code = this.verifyOtpCode.trim();
+    if (!/^\d{6}$/.test(code)) {
+      this.errorMessage.set('Please enter the 6-digit verification code sent to your Gmail.');
+      return;
+    }
+    if (this.isSubmitting()) return;
+    this.isSubmitting.set(true);
+
+    this.authService
+      .verifyEmailOtp(emailId, code)
+      .pipe(
+        timeout(10000),
+        finalize(() => this.isSubmitting.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: (res) => {
+          this.emailVerified.set(true);
+          this.devOtpHint.set('');
+          this.successMessage.set(res.message || 'Gmail verified successfully!');
+        },
+        error: (error: unknown) => {
+          this.errorMessage.set(this.getErrorMessage(error, 'Invalid or expired code.'));
+        },
+      });
+  }
+
   onRegister(): void {
-    this.errorMessage.set('');
-    this.successMessage.set('');
+    this.resetMessages();
 
     const fullName = this.registerObj.fullName.trim().replace(/\s+/g, ' ');
     const emailId = this.registerObj.emailId.trim().toLowerCase();
@@ -226,6 +352,9 @@ export class LoginComponent {
             mobileNo: '',
           };
           this.confirmPassword = '';
+          this.verifyOtpCode = '';
+          this.verifyEmailSent.set(false);
+          this.emailVerified.set(false);
           this.usernameStatus.set('idle');
           this.usernameMessage.set('');
 
@@ -246,8 +375,117 @@ export class LoginComponent {
       });
   }
 
+  onRequestPasswordReset(): void {
+    this.resetMessages();
+    const emailId = this.forgotEmail.trim().toLowerCase();
+    const gmailError = this.validateGmail(emailId);
+    if (gmailError) {
+      this.errorMessage.set(gmailError);
+      return;
+    }
+    if (this.isSubmitting() || this.resendCooldown() > 0) return;
+    this.isSubmitting.set(true);
+
+    this.authService
+      .forgotPassword(emailId)
+      .pipe(
+        timeout(10000),
+        finalize(() => this.isSubmitting.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: (res) => {
+          this.forgotStep.set('reset');
+          this.devOtpHint.set(res.devCode ?? '');
+          this.successMessage.set(res.message);
+          this.startCooldown(60);
+        },
+        error: (error: unknown) => {
+          this.errorMessage.set(
+            this.getErrorMessage(error, 'Could not send reset code. Please check your Gmail address.'),
+          );
+        },
+      });
+  }
+
+  onConfirmPasswordReset(): void {
+    this.resetMessages();
+    const emailId = this.forgotEmail.trim().toLowerCase();
+    const code = this.resetOtpCode.trim();
+
+    if (!/^\d{6}$/.test(code)) {
+      this.errorMessage.set('Please enter the 6-digit reset code.');
+      return;
+    }
+    if (this.newPassword.length < 6) {
+      this.errorMessage.set('New password must be at least 6 characters.');
+      return;
+    }
+    if (this.newPassword !== this.confirmNewPassword) {
+      this.errorMessage.set('New passwords do not match.');
+      return;
+    }
+
+    if (this.isSubmitting()) return;
+    this.isSubmitting.set(true);
+
+    this.authService
+      .resetPassword({ emailId, code, newPassword: this.newPassword })
+      .pipe(
+        timeout(10000),
+        finalize(() => this.isSubmitting.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: (res) => {
+          this.loginObj.emailId = emailId;
+          this.loginObj.password = '';
+          this.resetOtpCode = '';
+          this.newPassword = '';
+          this.confirmNewPassword = '';
+          this.devOtpHint.set('');
+          this.forgotMode.set(false);
+          this.forgotStep.set('email');
+          this.toggleForm.set(false);
+          this.successMessage.set(res.message || 'Password reset successful. Please log in.');
+        },
+        error: (error: unknown) => {
+          this.errorMessage.set(this.getErrorMessage(error, 'Could not reset password.'));
+        },
+      });
+  }
+
+  private resetMessages(): void {
+    this.errorMessage.set('');
+    this.successMessage.set('');
+  }
+
+  private startCooldown(seconds: number): void {
+    this.clearCooldownTimer();
+    this.resendCooldown.set(seconds);
+    this.cooldownTimer = setInterval(() => {
+      const next = this.resendCooldown() - 1;
+      if (next <= 0) {
+        this.resendCooldown.set(0);
+        this.clearCooldownTimer();
+      } else {
+        this.resendCooldown.set(next);
+      }
+    }, 1000);
+  }
+
+  private clearCooldownTimer(): void {
+    if (this.cooldownTimer !== null) {
+      clearInterval(this.cooldownTimer);
+      this.cooldownTimer = null;
+    }
+  }
+
   private validateUsername(name: string): string | null {
     if (!name) return 'Username is required.';
+    if (name.includes('@')) {
+      return 'That looks like an email address — enter a username without @ (or tap the suggestion below).';
+    }
     if (name.length < 3 || name.length > 30) {
       return 'Username must be between 3 and 30 characters.';
     }
@@ -264,7 +502,7 @@ export class LoginComponent {
     }
     const [local, domain] = parts;
     if (domain !== 'gmail.com' && domain !== 'googlemail.com') {
-      return 'Only @gmail.com addresses are allowed. Please use your Gmail account.';
+      return 'Only valid @gmail.com addresses are allowed. Please use your Gmail account.';
     }
     if (local.includes('+')) {
       return "Gmail '+' aliases are not allowed. Please enter your primary @gmail.com address.";
@@ -305,6 +543,10 @@ export class LoginComponent {
 
     if (error.status === 401) {
       return 'Invalid email or password.';
+    }
+
+    if (error.status === 404) {
+      return 'Endpoint not found (404). Restart your backend server (dotnet run in C:\\dsa\\backend) to load the latest Gmail OTP & reset endpoints.';
     }
 
     return fallback;

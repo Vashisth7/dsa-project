@@ -13,6 +13,13 @@ import { PresenceService } from './services/presence.service';
 import { ProfileModalComponent } from './components/profile-modal/profile-modal.component';
 import { ProfileService } from './services/profile.service';
 import { SignalRClientService } from '../../core/services/signalr-client.service';
+import { ChatKeyboardComponent } from './components/chat-keyboard/chat-keyboard.component';
+import {
+  encodeStickerToken,
+  formatChatPreviewText,
+  parseStickerToken,
+  STICKER_LIBRARY,
+} from './data/sticker-library.data';
 
 class MockSignalRClientService {
   private readonly handlers = new Map<string, Array<(...args: unknown[]) => void>>();
@@ -310,5 +317,36 @@ describe('Real Community Layer (HTTP + SignalR)', () => {
     const reportReq = httpMock.expectOne('http://localhost:5100/api/chat/report');
     expect(reportReq.request.body.reason).toBe('Spam');
     reportReq.flush({ message: 'Report submitted.' });
+  });
+
+  it('renders 200 stickers, toggles My Favorites in localStorage, and encodes/parses sticker tokens', () => {
+    expect(STICKER_LIBRARY.length).toBe(200);
+
+    const fixture = TestBed.createComponent(ChatKeyboardComponent);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+
+    const libCards = el.querySelectorAll('.wk-lib-section .wk-sticker-card');
+    expect(libCards.length).toBe(200);
+    expect(el.querySelectorAll('.wk-fav-section .wk-sticker-card').length).toBe(0);
+
+    // Click first sticker to add to My Favorites
+    (libCards[0] as HTMLElement).click();
+    fixture.detectChanges();
+    expect(el.querySelectorAll('.wk-fav-section .wk-sticker-card').length).toBe(1);
+    expect(storage.get('dsa-chat-favorite-stickers-v1')).toContain(STICKER_LIBRARY[0].id);
+
+    // Click the favorited sticker again to remove it
+    (el.querySelector('.wk-fav-section .wk-sticker-card') as HTMLElement).click();
+    fixture.detectChanges();
+    expect(el.querySelectorAll('.wk-fav-section .wk-sticker-card').length).toBe(0);
+    expect(JSON.parse(storage.get('dsa-chat-favorite-stickers-v1') || '[]')).toEqual([]);
+
+    // Sticker token round-trip for chat bubbles & sidebar preview
+    const token = encodeStickerToken(STICKER_LIBRARY[0]);
+    const parsed = parseStickerToken(token);
+    expect(parsed?.id).toBe(STICKER_LIBRARY[0].id);
+    expect(parsed?.label).toBe(STICKER_LIBRARY[0].label);
+    expect(formatChatPreviewText(token)).toContain(STICKER_LIBRARY[0].label);
   });
 });

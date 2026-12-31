@@ -1,24 +1,28 @@
 .pq-shell {
+  position: relative;
   width: 100%;
-  margin-top: 36px;
+  margin-top: 24px;
   padding: 24px;
-  border: 1px solid var(--border);
-  border-radius: 18px;
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--accent) 5%, var(--surface)) 0%,
-    var(--surface) 100%
-  );
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--border));
+  border-radius: 20px;
+  background:
+    radial-gradient(640px 260px at 8% -10%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 65%),
+    radial-gradient(520px 240px at 94% 0%, color-mix(in srgb, var(--accent-cyan, #22d3ee) 14%, transparent), transparent 62%),
+    color-mix(in srgb, var(--surface) 84%, transparent);
+  backdrop-filter: blur(16px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 18px 40px rgba(0, 0, 0, 0.16);
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 16px;
 }
 
 .pq-header {
   display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(200px, 0.6fr);
-  gap: 20px;
-  align-items: end;
+  grid-template-columns: minmax(0, 1.45fr) minmax(220px, 0.55fr);
+  gap: 16px;
+  align-items: center;
 }
 
 .pq-kicker {
@@ -46,10 +50,12 @@
 }
 
 .pq-progress-card {
-  padding: 14px 16px;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: var(--bg);
+  padding: 16px;
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--border));
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--bg) 76%, transparent);
+  backdrop-filter: blur(12px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 
 .pq-progress-top {
@@ -288,13 +294,15 @@ html[data-theme='light'] .pq-text-btn {
 .pq-accordion-list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .pq-topic-card {
   border: 1px solid var(--border);
-  border-radius: 14px;
-  background: var(--bg);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--bg) 78%, transparent);
+  backdrop-filter: blur(10px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
   overflow: hidden;
   transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
@@ -579,13 +587,198 @@ html[data-theme='light'] .pq-solution-toggle {
   transform: rotate(180deg);
 }
 
-/* Expanded Solution Panel */
+/* Expanded Solution Panel — full-width balanced 8-pt spacing (zero dead left gutter) */
 .pq-solution-panel {
-  padding: 0 16px 16px 48px;
+  padding: 0 16px 16px;
   display: flex;
   flex-direction: column;
+  gap: 16px;
+  animation: pqSlideIn 0.2s ease both;
+}
+
+/* Topic Concept Preview Bar (8-pt grid, layered glass, ambient light) */
+.pq-topic-concept-bar {
+  padding: 16px;
+  border-bottom: 1px solid var(--border);
+  background:
+    radial-gradient(circle at 90% 10%, color-mix(in srgb, var(--accent-cyan, #22d3ee) 10%, transparent), transparent 45%),
+    color-mix(in srgb, var(--accent) 5%, var(--surface));
+}
+
+.pq-topic-concept-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: 16px;
+  align-items: center;
+}
+
+.pq-topic-concept-text {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pq-concept-kicker {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--accent-cyan, #22d3ee);
+}
+
+.pq-topic-concept-text > strong {
+  font-size: 15px;
+  color: var(--text-primary);
+}
+
+.pq-topic-concept-text ul {
+  margin: 0;
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.pq-topic-concept-text li strong {
+  color: var(--text-primary);
+}
+
+.pq-topic-concept-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 12px;
-  animation: pqSlideIn 0.18s ease both;
+  padding-top: 4px;
+}
+
+.pq-concept-top-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pq-topic-voice-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pq-voice-btn {
+  height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.28);
+  transition: transform 140ms ease, opacity 140ms ease;
+}
+
+.pq-voice-btn:hover {
+  transform: translateY(-1px);
+  opacity: 0.94;
+}
+
+.pq-voice-btn.speaking {
+  background: linear-gradient(135deg, #ef4444, #f97316);
+}
+
+.pq-voice-lang {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.pq-voice-lang button {
+  height: 24px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.pq-voice-lang button.active {
+  background: color-mix(in srgb, var(--accent) 22%, var(--surface));
+  color: var(--text-primary);
+}
+
+.pq-voice-status {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.pq-topic-example {
+  margin-top: 4px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--accent-cyan, #22d3ee) 35%, var(--border));
+  background: color-mix(in srgb, var(--bg) 74%, transparent);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 11.5px;
+}
+
+.pq-ex-label {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--accent-cyan, #22d3ee) 18%, transparent);
+  color: var(--accent-cyan, #22d3ee);
+  font-size: 10px;
+  font-weight: 700;
+  margin-right: 4px;
+}
+
+.pq-topic-example code {
+  color: var(--text-primary);
+}
+
+.pq-topic-example p {
+  margin: 0;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.pq-ex-ans {
+  color: #10b981;
+  font-size: 11.5px;
+}
+
+.pq-concept-reopen {
+  padding: 6px 12px;
+  border-radius: 99px;
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--border));
+  background: color-mix(in srgb, var(--accent) 10%, var(--bg));
+  color: color-mix(in srgb, var(--accent) 85%, var(--text-primary));
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.pq-concept-reopen:hover {
+  background: color-mix(in srgb, var(--accent) 20%, var(--bg));
+}
+
+@media (max-width: 860px) {
+  .pq-topic-concept-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 @keyframes pqSlideIn {

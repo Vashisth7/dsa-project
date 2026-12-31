@@ -41,6 +41,18 @@ export interface AuthResponse {
   expiresAt?: string;
 }
 
+export interface OtpActionResponse {
+  message: string;
+  emailSent: boolean;
+  devCode?: string | null;
+}
+
+export interface ResetPasswordRequest {
+  emailId: string;
+  code: string;
+  newPassword: string;
+}
+
 interface StoredSession {
   accessToken: string;
   refreshToken: string;
@@ -81,6 +93,25 @@ export class AuthService {
 
   register(payload: RegisterRequest): Observable<AuthResponse> {
     return this.http.post<AuthResponse>(`${this.userApiUrl}/CreateNewUser`, payload);
+  }
+
+  sendVerificationOtp(emailId: string): Observable<OtpActionResponse> {
+    return this.http.post<OtpActionResponse>(`${this.userApiUrl}/send-verification-otp`, { emailId });
+  }
+
+  verifyEmailOtp(emailId: string, code: string): Observable<{ message: string; emailVerified: boolean }> {
+    return this.http.post<{ message: string; emailVerified: boolean }>(`${this.userApiUrl}/verify-email-otp`, {
+      emailId,
+      code,
+    });
+  }
+
+  forgotPassword(emailId: string): Observable<OtpActionResponse> {
+    return this.http.post<OtpActionResponse>(`${this.userApiUrl}/forgot-password`, { emailId });
+  }
+
+  resetPassword(payload: ResetPasswordRequest): Observable<{ message: string }> {
+    return this.http.post<{ message: string }>(`${this.userApiUrl}/reset-password`, payload);
   }
 
   setSession(response: AuthResponse): void {

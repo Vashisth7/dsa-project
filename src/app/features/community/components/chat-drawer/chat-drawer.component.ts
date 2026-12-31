@@ -24,11 +24,19 @@ import {
 } from '../../models/community.models';
 import { PresenceService } from '../../services/presence.service';
 import { ProfileService } from '../../services/profile.service';
+import { ChatKeyboardComponent, KeyboardTab } from '../chat-keyboard/chat-keyboard.component';
+import {
+  encodeStickerToken,
+  formatChatPreviewText,
+  ParsedStickerMessage,
+  parseStickerToken,
+  StickerItem,
+} from '../../data/sticker-library.data';
 
 @Component({
   selector: 'app-chat-drawer',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, ChatKeyboardComponent],
   template: `
     @if (chat.isChatOpen()) {
       <div class="chat-backdrop" (click)="onBackdrop($event)" role="presentation">
@@ -146,7 +154,7 @@ import { ProfileService } from '../../services/profile.service';
                             } @else if (chat.isPeerTyping(item.id, item.peer.userId)) {
                               <em class="typing-label">typing…</em>
                             } @else if (item.lastMessage) {
-                              {{ item.lastMessage.text }}
+                              {{ previewText(item.lastMessage.text) }}
                             } @else {
                               <em>Say hi to start chatting</em>
                             }
@@ -395,17 +403,47 @@ import { ProfileService } from '../../services/profile.service';
                     class="msg-bubble-row"
                     [class.mine]="item.message.senderId === chat.currentUserId()"
                   >
-                    <div class="msg-bubble">
-                      <p>{{ item.message.text }}</p>
-                      <span class="msg-meta">
-                        {{ formatTime(item.message.createdAt) }}
-                        @if (item.message.senderId === chat.currentUserId()) {
-                          <span class="msg-check">
-                            {{ item.message.readAt ? '✓✓' : '✓' }}
+                    @if (stickerFor(item.message.text); as stk) {
+                      @if (stk.imageUrl) {
+                        <div class="msg-sticker-bubble photo">
+                          <img class="msg-stk-img" [src]="stk.imageUrl" [alt]="stk.label" />
+                          <span class="msg-stk-caption">{{ stk.caption }}</span>
+                          <span class="msg-meta photo-meta">
+                            {{ formatTime(item.message.createdAt) }}
+                            @if (item.message.senderId === chat.currentUserId()) {
+                              <span class="msg-check">
+                                {{ item.message.readAt ? '✓✓' : '✓' }}
+                              </span>
+                            }
                           </span>
-                        }
-                      </span>
-                    </div>
+                        </div>
+                      } @else {
+                        <div class="msg-sticker-bubble" [style.background]="stk.bg">
+                          <span class="msg-stk-emoji" aria-hidden="true">{{ stk.emoji }}</span>
+                          <span class="msg-stk-label">{{ stk.label }}</span>
+                          <span class="msg-meta sticker-meta">
+                            {{ formatTime(item.message.createdAt) }}
+                            @if (item.message.senderId === chat.currentUserId()) {
+                              <span class="msg-check">
+                                {{ item.message.readAt ? '✓✓' : '✓' }}
+                              </span>
+                            }
+                          </span>
+                        </div>
+                      }
+                    } @else {
+                      <div class="msg-bubble">
+                        <p>{{ item.message.text }}</p>
+                        <span class="msg-meta">
+                          {{ formatTime(item.message.createdAt) }}
+                          @if (item.message.senderId === chat.currentUserId()) {
+                            <span class="msg-check">
+                              {{ item.message.readAt ? '✓✓' : '✓' }}
+                            </span>
+                          }
+                        </span>
+                      </div>
+                    }
                   </div>
                 } @empty {
                   <div class="thread-empty">
@@ -431,21 +469,69 @@ import { ProfileService } from '../../services/profile.service';
                   You cannot send messages to this user right now.
                 </div>
               } @else {
-                <form class="composer" (ngSubmit)="sendCurrentMessage(active.id)">
-                  <input
-                    type="text"
-                    [(ngModel)]="draftMessage"
-                    name="draftMessage"
-                    (input)="onTypingInput(active.id)"
-                    placeholder="Type a message…"
-                    autocomplete="off"
-                    maxlength="1200"
-                    aria-label="Message text"
-                  />
-                  <button type="submit" class="send-btn" [disabled]="!draftMessage.trim()">
-                    Send
-                  </button>
-                </form>
+                <div class="composer-shell">
+                  <form class="composer whatsapp-composer" (ngSubmit)="sendCurrentMessage(active.id)">
+                    <button
+                      type="button"
+                      class="composer-icon-btn"
+                      [class.active]="showKeyboard()"
+                      (click)="toggleKeyboard()"
+                      [attr.aria-label]="showKeyboard() ? 'Switch to text keyboard' : 'Open emoji and sticker keyboard'"
+                      [title]="showKeyboard() ? 'Close emoji/sticker keyboard' : 'Open emoji & sticker keyboard'"
+                    >
+                      {{ showKeyboard() ? '⌨️' : '😊' }}
+                    </button>
+
+                    <button
+                      type="button"
+                      class="composer-icon-btn"
+                      (click)="openQuickTab()"
+                      aria-label="Open quick study replies"
+                      title="Quick replies & code snippet"
+                    >
+                      ＋
+                    </button>
+
+                    <textarea
+                      rows="1"
+                      [(ngModel)]="draftMessage"
+                      name="draftMessage"
+                      (input)="onTypingInput(active.id)"
+                      (keydown)="onComposerKeydown($event, active.id)"
+                      placeholder="Type a message…"
+                      autocomplete="off"
+                      maxlength="1200"
+                      aria-label="Message text"
+                    ></textarea>
+
+                    @if (draftMessage.trim()) {
+                      <button type="submit" class="send-btn wa-send" aria-label="Send message">
+                        ➤
+                      </button>
+                    } @else {
+                      <button
+                        type="button"
+                        class="send-btn wa-thumb"
+                        (click)="sendQuickThumb(active.id)"
+                        aria-label="Send thumbs up"
+                        title="Send 👍"
+                      >
+                        👍
+                      </button>
+                    }
+                  </form>
+
+                  @if (showKeyboard()) {
+                    <app-chat-keyboard
+                      [initialTab]="keyboardTab()"
+                      (emojiSelect)="insertEmoji($event)"
+                      (stickerSend)="sendSticker(active.id, $event)"
+                      (quickPick)="insertQuickReply($event)"
+                      (backspace)="deleteLastChar()"
+                      (closePanel)="showKeyboard.set(false)"
+                    />
+                  }
+                </div>
               }
             } @else {
               <div class="no-thread">
@@ -480,6 +566,8 @@ export class ChatDrawerComponent {
 
   draftMessage = '';
   readonly showReport = signal(false);
+  readonly showKeyboard = signal(false);
+  readonly keyboardTab = signal<KeyboardTab>('stickers');
   readonly reportReasons = REPORT_REASONS;
   reportReason: ReportReason = 'Spam';
   reportDetails = '';
@@ -544,6 +632,58 @@ export class ChatDrawerComponent {
 
   formatTime(iso: string): string {
     return formatMessageTime(iso);
+  }
+
+  previewText(text: string): string {
+    return formatChatPreviewText(text);
+  }
+
+  stickerFor(text: string): ParsedStickerMessage | null {
+    return parseStickerToken(text);
+  }
+
+  toggleKeyboard(): void {
+    this.keyboardTab.set('stickers');
+    this.showKeyboard.update((v) => !v);
+  }
+
+  openQuickTab(): void {
+    if (this.showKeyboard() && this.keyboardTab() === 'quick') {
+      this.showKeyboard.set(false);
+    } else {
+      this.keyboardTab.set('quick');
+      this.showKeyboard.set(true);
+    }
+  }
+
+  onComposerKeydown(event: KeyboardEvent, conversationId: number): void {
+    if (event.key === 'Enter' && !event.shiftKey) {
+      event.preventDefault();
+      this.sendCurrentMessage(conversationId);
+    }
+  }
+
+  insertEmoji(emoji: string): void {
+    this.draftMessage += emoji;
+  }
+
+  insertQuickReply(text: string): void {
+    this.draftMessage = this.draftMessage ? `${this.draftMessage} ${text}` : text;
+  }
+
+  deleteLastChar(): void {
+    if (!this.draftMessage) return;
+    const chars = Array.from(this.draftMessage);
+    chars.pop();
+    this.draftMessage = chars.join('');
+  }
+
+  sendSticker(conversationId: number, sticker: StickerItem): void {
+    this.chat.sendMessage(conversationId, encodeStickerToken(sticker));
+  }
+
+  sendQuickThumb(conversationId: number): void {
+    this.chat.sendMessage(conversationId, '👍');
   }
 
   openProfile(userId: number, event: MouseEvent): void {
