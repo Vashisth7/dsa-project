@@ -2,6 +2,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { getRuntimeConfig } from '../config/runtime.config';
+import { AuthService } from './auth.service';
 
 export interface AiChatMessage {
   id: string;
@@ -14,6 +15,13 @@ interface AiChatResponse {
   reply: string;
   model: string;
   provider?: string;
+  remainingToday?: number | null;
+}
+
+interface AiUsageResponse {
+  usedToday: number;
+  dailyLimit: number;
+  remainingToday: number;
 }
 
 interface AiStatusResponse {
@@ -25,11 +33,12 @@ interface AiStatusResponse {
 
 const STORAGE_KEY = 'placementprep_ai_chat_v1';
 const MAX_STORED_MESSAGES = 40;
-const MAX_CONTEXT_MESSAGES = 20;
+const MAX_CONTEXT_MESSAGES = 8;
 
 @Injectable({ providedIn: 'root' })
 export class AiChatService {
   private readonly http = inject(HttpClient);
+  private readonly auth = inject(AuthService);
   private readonly apiBase = () => getRuntimeConfig().apiBaseUrl;
 
   readonly isOpen = signal(false);
@@ -40,6 +49,8 @@ export class AiChatService {
   readonly modelName = signal<string>('openai/gpt-oss-120b');
   readonly providerName = signal<string>('');
   readonly backendReachable = signal<boolean | null>(null);
+  readonly dailyLimit = signal<number>(25);
+  readonly remainingToday = signal<number | null>(null);
 
   private statusChecked = false;
 
@@ -55,6 +66,25 @@ export class AiChatService {
     this.isOpen.set(true);
     if (!this.statusChecked) {
       void this.checkStatus();
+    }
+    if (this.auth.isLoggedIn()) {
+      void this.loadUsage();
+    }
+  }
+
+  async loadUsage(): Promise<void> {
+    if (!this.auth.isLoggedIn()) {
+      this.remainingToday.set(null);
+      return;
+    }
+    try {
+      const res = await firstValueFrom(
+        this.http.get<AiUsageResponse>(`${this.apiBase()}/ai/usage`),
+      );
+      this.dailyLimit.set(res.dailyLimit);
+      this.remainingToday.set(res.remainingToday);
+    } catch {
+      // Ignore transient usage check errors
     }
   }
 
@@ -80,6 +110,11 @@ export class AiChatService {
   async sendMessage(rawText: string, context?: string): Promise<void> {
     const text = rawText.trim();
     if (!text || this.isSending()) return;
+
+    if (!this.auth.isLoggedIn()) {
+      this.error.set('Please sign in to use the AI Tutor (25 free messages/day per user).');
+      return;
+    }
 
     this.error.set(null);
 
@@ -113,6 +148,9 @@ export class AiChatService {
       }
       if (res.provider) {
         this.providerName.set(res.provider);
+      }
+      if (typeof res.remainingToday === 'number') {
+        this.remainingToday.set(res.remainingToday);
       }
 
       const replyMsg: AiChatMessage = {
@@ -157,8 +195,11 @@ export class AiChatService {
           return msg.trim();
         }
       }
+      if (err.status === 401) {
+        return 'Please sign in to use the AI Tutor (25 free messages/day per user).';
+      }
       if (err.status === 429) {
-        return 'Too many messages sent. Please wait a minute and try again.';
+        return 'Daily limit or rate limit reached. Please try again later.';
       }
     }
     return 'Something went wrong getting a reply. Please try again.';

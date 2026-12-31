@@ -315,8 +315,8 @@
             </div>
           </section>
 
-          <!-- Video Library placed cleanly BELOW tracks -->
-          <section class="video-section-wrap" aria-label="Video Courses and Pattern Playlist">
+          <!-- Video Courses & DSA Practice Questions placed cleanly BELOW tracks -->
+          <section class="video-section-wrap" aria-label="Video Courses and Practice Questions">
             <!-- Classic Old-Style Free DSA Video Courses -->
             <div class="video-studio classic-courses-box" aria-labelledby="video-studio-title">
               <div class="video-studio-head">
@@ -375,10 +375,16 @@
               </div>
             </div>
 
-            <!-- Multi-Video DSA Pattern Playlist (24 videos across 8 patterns) -->
-            <div class="video-studio redesigned-studio pattern-playlist-box" aria-label="DSA Pattern Video Library">
-              <dsa-pattern-video-playlist />
-            </div>
+            <!-- DSA Practice Questions (245 problems across 19 topics) -->
+            @defer (on immediate) {
+              <dsa-practice-questions />
+            } @placeholder {
+              <div
+                style="margin-top: 24px; padding: 24px; border: 1px solid var(--border); border-radius: 18px; background: var(--surface); color: var(--text-muted); font-size: 13px;"
+              >
+                Loading practice questions…
+              </div>
+            }
           </section>
 
           <!-- Interactive Quick Interview Challenge -->
@@ -707,9 +713,6 @@
                 Loading practice questions…
               </div>
             }
-            <div class="course-pattern-library">
-              <dsa-pattern-video-playlist />
-            </div>
           </section>
         }
 

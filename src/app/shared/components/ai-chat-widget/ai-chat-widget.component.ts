@@ -9,6 +9,8 @@ import {
   viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { AuthService } from '../../../core/services/auth.service';
 import { AiChatService } from '../../../core/services/ai-chat.service';
 
 interface ContentBlock {
@@ -25,7 +27,7 @@ interface InlinePart {
 @Component({
   selector: 'app-ai-chat-widget',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, RouterLink],
   template: `
     <div class="ai-widget-root" [class.fullscreen]="isFullscreen() && ai.isOpen()">
       @if (ai.isOpen()) {
@@ -49,6 +51,10 @@ interface InlinePart {
                     Backend offline
                   } @else if (ai.isConfigured() === false) {
                     API key needed on server
+                  } @else if (!auth.isLoggedIn()) {
+                    Sign in required · 25 msgs/day
+                  } @else if (ai.remainingToday() !== null) {
+                    {{ ai.remainingToday() }} / {{ ai.dailyLimit() }} left today@if (ai.providerName()) { · {{ ai.providerName() }}}
                   } @else if (ai.providerName()) {
                     Powered by {{ ai.providerName() }} · {{ ai.modelName() }}
                   } @else {
@@ -108,9 +114,13 @@ interface InlinePart {
 
           @if (ai.isConfigured() === false) {
             <div class="ai-setup-note" role="status">
-              Set <code>GROQ_API_KEY</code>, <code>GEMINI_API_KEY</code>, or
-              <code>OPENAI_API_KEY</code> on the backend server (or via user-secrets) and restart
-              the API to enable replies.
+              Set at least one provider API key in <code>dotnet user-secrets</code> or server
+              environment variables and restart the API to enable replies.
+            </div>
+          } @else if (!auth.isLoggedIn()) {
+            <div class="ai-setup-note" role="status">
+              Please <a routerLink="/login" (click)="closePanel()">sign in</a> to ask doubts (limit:
+              25 messages/day per user).
             </div>
           }
 
@@ -193,15 +203,15 @@ interface InlinePart {
               maxlength="4000"
               [(ngModel)]="draft"
               name="draft"
-              [disabled]="ai.isSending()"
+              [disabled]="ai.isSending() || !auth.isLoggedIn() || ai.remainingToday() === 0"
               (keydown)="onKeyDown($event)"
-              placeholder="Ask a doubt (Enter to send)..."
+              [placeholder]="!auth.isLoggedIn() ? 'Sign in to ask a doubt...' : ai.remainingToday() === 0 ? 'Daily limit reached (resets tomorrow UTC)' : 'Ask a doubt (Enter to send)...'"
               aria-label="Message AI Tutor"
             ></textarea>
             <button
               type="submit"
               class="ai-send-btn"
-              [disabled]="ai.isSending() || !draft.trim()"
+              [disabled]="ai.isSending() || !draft.trim() || !auth.isLoggedIn() || ai.remainingToday() === 0"
               aria-label="Send message"
             >
               ↑
@@ -229,6 +239,7 @@ export class AiChatWidgetComponent {
   readonly contextLabel = input<string>('');
 
   protected readonly ai = inject(AiChatService);
+  protected readonly auth = inject(AuthService);
   protected readonly copiedKey = signal<string | null>(null);
   protected readonly isFullscreen = signal(false);
   protected draft = '';

@@ -37,7 +37,6 @@ import { LoginComponent } from './features/auth/login/login.component';
 import { CodeExplanationComponent } from './features/practice/code-explanation/code-explanation.component';
 import { LearningWalkthroughComponent } from './features/practice/learning-walkthrough/learning-walkthrough.component';
 import { MemoryWalkthroughComponent } from './features/practice/memory-walkthrough/memory-walkthrough.component';
-import { PatternVideoPlaylistComponent } from './features/courses/pattern-video-playlist/pattern-video-playlist.component';
 import { PracticeQuestionsComponent } from './features/practice/practice-questions/practice-questions.component';
 import { PrepHubComponent, PrepTab } from './features/prep/prep-hub/prep-hub.component';
 import { YoutubeVideoPlayerComponent, VideoPlaybackState } from './shared/components/youtube-video-player/youtube-video-player.component';
@@ -75,7 +74,6 @@ type CourseProgressMap = Record<string, CourseProgressEntry>;
     LearningWalkthroughComponent,
     MemoryWalkthroughComponent,
     OnlineCompilerComponent,
-    PatternVideoPlaylistComponent,
     PracticeQuestionsComponent,
     PrepHubComponent,
     PresenceWidgetComponent,
