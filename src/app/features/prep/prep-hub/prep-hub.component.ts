@@ -1,9 +1,23 @@
-import { Component, ElementRef, EventEmitter, Input, Output, computed, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, EventEmitter, Input, OnDestroy, Output, computed, inject, signal, viewChild } from '@angular/core';
+import { VoiceNarratorService } from '../../../core/services/voice-narrator.service';
 import { APTITUDE_CATEGORIES, APTITUDE_QUESTIONS, APTITUDE_TOPICS, AptitudeCategory, AptitudeQuestion, AptitudeTopicGuide } from '../../../data/aptitude-data';
 import { COMPANIES, CompanyDsaRef, CompanyProfile } from '../../../data/company-prep-data';
 import { CS_CONCEPTS, CS_SUBJECTS, CsConcept, CsSubject, QUIZ_QUESTIONS, QuizQuestion } from '../../../data/cs-fundamentals-data';
 import { ENTRY_CODING_PROBLEMS, EntryCodingProblem } from '../../../data/entry-coding-data';
 import { SQL_QUESTIONS, SqlQuestion } from '../../../data/sql-data';
+import { SqlSsmsPlayerComponent } from '../sql-ssms-player/sql-ssms-player.component';
+import { CsVisualSimulatorComponent } from '../cs-visual-simulator/cs-visual-simulator.component';
+import { YoutubeVideoPlayerComponent } from '../../../shared/components/youtube-video-player/youtube-video-player.component';
+
+export interface SqlVideoCourse {
+  videoId: string;
+  title: string;
+  provider: string;
+  detail: string;
+  language: string;
+  badge: string;
+  youtubeUrl: string;
+}
 
 export type PrepTab = 'companies' | 'aptitude' | 'entry' | 'sql' | 'cs' | 'quiz';
 
@@ -17,10 +31,14 @@ export interface FlashcardItem {
 @Component({
   selector: 'dsa-prep-hub',
   standalone: true,
+  imports: [SqlSsmsPlayerComponent, CsVisualSimulatorComponent, YoutubeVideoPlayerComponent],
   templateUrl: './prep-hub.component.html',
   styleUrl: './prep-hub.component.css',
 })
-export class PrepHubComponent {
+export class PrepHubComponent implements OnDestroy {
+  protected readonly narrator = inject(VoiceNarratorService);
+  protected readonly speakingKey = signal<string | null>(null);
+  protected readonly voiceSpeeds = [0.75, 1, 1.25];
   @Input() set initialTab(value: PrepTab) {
     if (value) this.activeTab.set(value);
   }
@@ -58,8 +76,6 @@ export class PrepHubComponent {
   protected readonly bookmarkedOnly = signal<boolean>(false);
   protected readonly codeLang = signal<'cpp' | 'java' | 'python'>('cpp');
   protected readonly expandedId = signal<string | null>(null);
-  protected readonly openNoteId = signal<string | null>(null);
-  protected readonly notes = signal<Record<string, string>>(this.loadNotes());
 
   // Quiz & Flashcard state
   protected readonly quizMode = signal<'mcq' | 'flashcards'>('mcq');
@@ -78,6 +94,52 @@ export class PrepHubComponent {
 
   protected readonly entryCategories = ['All', 'Strings', 'Arrays', 'Numbers & Logic', 'Sorting & Searching'];
   protected readonly sqlCategories = ['All', 'Queries & Ranking', 'JOINs', 'NULL Handling', 'Procedures & Triggers', 'Core SQL'];
+
+  protected readonly sqlVideos: SqlVideoCourse[] = [
+    {
+      videoId: 'hlGoQC332VM',
+      title: 'SQL One Shot using MySQL — Complete Course in 3 Hours',
+      provider: 'Apna College',
+      detail: 'Databases, queries, keys, constraints, joins, subqueries & views',
+      language: 'Hindi / Hinglish',
+      badge: '01',
+      youtubeUrl: 'https://www.youtube.com/watch?v=hlGoQC332VM',
+    },
+    {
+      videoId: '7S_tz1z_5bA',
+      title: 'SQL Course for Beginners [Full Course]',
+      provider: 'Programming with Mosh',
+      detail: 'Complete hands-on SQL & MySQL fundamentals from scratch',
+      language: 'English',
+      badge: '02',
+      youtubeUrl: 'https://www.youtube.com/watch?v=7S_tz1z_5bA',
+    },
+    {
+      videoId: 'yE6tIle64tU',
+      title: 'SQL Full Course in Hindi — Complete MySQL Tutorial',
+      provider: 'CodeWithHarry',
+      detail: 'Full MySQL crash course in 1 video with practical queries',
+      language: 'Hindi',
+      badge: '03',
+      youtubeUrl: 'https://www.youtube.com/watch?v=yE6tIle64tU',
+    },
+  ];
+  protected readonly sqlVideoIndex = signal<number>(0);
+  protected readonly activeSqlVideo = computed<SqlVideoCourse>(
+    () => this.sqlVideos[this.sqlVideoIndex()] ?? this.sqlVideos[0],
+  );
+
+  protected selectSqlVideo(index: number): void {
+    this.stopVoice();
+    if (index >= 0 && index < this.sqlVideos.length) {
+      this.sqlVideoIndex.set(index);
+    }
+  }
+
+  protected nextSqlVideo(): void {
+    this.stopVoice();
+    this.sqlVideoIndex.update((i) => (i + 1) % this.sqlVideos.length);
+  }
 
   protected readonly activeCompany = computed<CompanyProfile>(
     () => this.companies.find((c) => c.id === this.selectedCompanyId()) ?? this.companies[0],
@@ -264,9 +326,136 @@ export class PrepHubComponent {
   protected readonly csProgress = computed(() => this.calcProgress(this.csConcepts.map((c) => c.id)));
 
   protected setTab(tab: PrepTab): void {
+    this.stopVoice();
     this.activeTab.set(tab);
     this.expandedId.set(null);
-    this.openNoteId.set(null);
+  }
+
+  ngOnDestroy(): void {
+    this.stopVoice();
+  }
+
+  protected isSpeakingKey(key: string): boolean {
+    return this.speakingKey() === key && this.narrator.isSpeaking();
+  }
+
+  protected stopVoice(): void {
+    this.narrator.stop();
+    this.speakingKey.set(null);
+  }
+
+  protected setVoiceSpeed(rate: number): void {
+    this.narrator.setSpeed(rate);
+    const active = this.speakingKey();
+    if (!active) return;
+    if (active.startsWith('sql:')) {
+      const q = this.sqlQuestions.find((item) => `sql:${item.id}` === active);
+      if (q) this.speakScript(active, this.buildSqlScript(q));
+    } else if (active.startsWith('cs:')) {
+      const c = this.csConcepts.find((item) => `cs:${item.id}` === active);
+      if (c) this.speakScript(active, this.buildCsScript(c));
+    }
+  }
+
+  protected toggleSqlVoice(q: SqlQuestion, event?: Event): void {
+    event?.stopPropagation();
+    const key = `sql:${q.id}`;
+    if (this.isSpeakingKey(key)) {
+      this.stopVoice();
+      return;
+    }
+    this.speakScript(key, this.buildSqlScript(q));
+  }
+
+  protected toggleSqlGotchasVoice(q: SqlQuestion, event?: Event): void {
+    event?.stopPropagation();
+    const key = `sql-gotcha:${q.id}`;
+    if (this.isSpeakingKey(key)) {
+      this.stopVoice();
+      return;
+    }
+    const text = this.cleanForSpeech(
+      `Common interview traps for ${q.title}. ${q.gotchas.map((g, i) => `Point ${i + 1}: ${g}`).join(' ')}`,
+    );
+    this.speakScript(key, text);
+  }
+
+  protected toggleCsVoice(concept: CsConcept, event?: Event): void {
+    event?.stopPropagation();
+    const key = `cs:${concept.id}`;
+    if (this.isSpeakingKey(key)) {
+      this.stopVoice();
+      return;
+    }
+    this.speakScript(key, this.buildCsScript(concept));
+  }
+
+  protected toggleCsQaVoice(conceptId: string, qaIndex: number, q: string, a: string, event?: Event): void {
+    event?.stopPropagation();
+    const key = `cs-qa:${conceptId}:${qaIndex}`;
+    if (this.isSpeakingKey(key)) {
+      this.stopVoice();
+      return;
+    }
+    const text = this.cleanForSpeech(`Question: ${q}. Answer: ${a}`);
+    this.speakScript(key, text);
+  }
+
+  protected buildSqlScript(q: SqlQuestion): string {
+    const cleanedSql = q.sql
+      .split('\n')
+      .map((line) => line.trim())
+      .filter((line) => line && !line.startsWith('--'))
+      .join(' ')
+      .replace(/;/g, '. ')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+    const parts = [
+      `${q.title}.`,
+      `Question: ${q.question}`,
+      `Short answer: ${q.shortAnswer}`,
+      cleanedSql ? `Here is how the SQL query reads: ${cleanedSql}.` : '',
+      q.gotchas.length ? `Interview tip: ${q.gotchas.join(' ')}` : '',
+    ];
+    return this.cleanForSpeech(parts.filter(Boolean).join(' '));
+  }
+
+  protected buildCsScript(concept: CsConcept): string {
+    const qaText = concept.interviewQA
+      .map((item) => `Interview question: ${item.q} Answer: ${item.a}`)
+      .join(' ');
+    const parts = [
+      `${concept.title}.`,
+      concept.summary,
+      concept.keyPoints.length ? `Key points to remember: ${concept.keyPoints.join(' ')}` : '',
+      qaText,
+    ];
+    return this.cleanForSpeech(parts.filter(Boolean).join(' '));
+  }
+
+  private speakScript(key: string, text: string): void {
+    if (!this.narrator.voiceOn()) {
+      this.narrator.toggleVoice();
+    }
+    this.speakingKey.set(key);
+    this.narrator.speak(text, () => {
+      if (this.speakingKey() === key) {
+        this.speakingKey.set(null);
+      }
+    });
+  }
+
+  private cleanForSpeech(raw: string): string {
+    return raw
+      .replace(/`([^`]*)`/g, '$1')
+      .replace(/\\([a-z])/gi, '$1')
+      .replace(/\s*→\s*/g, ' leads to ')
+      .replace(/\s*!=\s*/g, ' is not equal to ')
+      .replace(/\s*<=\s*/g, ' is less than or equal to ')
+      .replace(/\s*>=\s*/g, ' is greater than or equal to ')
+      .replace(/\s+/g, ' ')
+      .trim();
   }
 
   protected selectCompany(companyId: string): void {
@@ -317,26 +506,8 @@ export class PrepHubComponent {
   }
 
   protected toggleExpand(id: string): void {
+    this.stopVoice();
     this.expandedId.update((curr) => (curr === id ? null : id));
-  }
-
-  protected toggleNote(id: string): void {
-    this.openNoteId.update((curr) => (curr === id ? null : id));
-  }
-
-  protected saveNote(id: string, event: Event): void {
-    const value = (event.target as HTMLTextAreaElement).value;
-    this.notes.update((prev) => {
-      const next = { ...prev };
-      if (value.trim()) next[id] = value;
-      else delete next[id];
-      try {
-        localStorage.setItem('pattern-prep-notes', JSON.stringify(next));
-      } catch {
-        // Ignore storage quota errors
-      }
-      return next;
-    });
   }
 
   protected isDone(id: string): boolean {
@@ -458,17 +629,5 @@ export class PrepHubComponent {
   private calcProgress(ids: string[]): { done: number; total: number; percent: number } {
     const done = ids.filter((id) => this.completedIds.has(id)).length;
     return { done, total: ids.length, percent: ids.length ? Math.round((done / ids.length) * 100) : 0 };
-  }
-
-  private loadNotes(): Record<string, string> {
-    try {
-      const raw = localStorage.getItem('pattern-prep-notes');
-      const parsed: unknown = raw ? JSON.parse(raw) : {};
-      return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
-        ? (parsed as Record<string, string>)
-        : {};
-    } catch {
-      return {};
-    }
   }
 }

@@ -505,18 +505,15 @@
 .qe-stage-box {
   border-radius: 12px;
   border: 1px solid var(--border);
-  background:
-    radial-gradient(color-mix(in srgb, var(--border) 65%, transparent) 1px, transparent 1px),
-    color-mix(in srgb, var(--bg) 72%, transparent);
-  background-size: 16px 16px;
-  padding: 16px;
+  background: color-mix(in srgb, var(--surface) 88%, var(--bg));
+  padding: 26px 18px 18px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 12px;
+  gap: 14px;
   overflow-x: auto;
-  min-height: 152px;
+  min-height: 186px;
 }
 
 .qe-tiles {
@@ -524,85 +521,114 @@
   align-items: flex-end;
   justify-content: center;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 20px;
+  padding: 18px 16px 8px;
 }
 
 .qe-tile-col {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
 }
 
 .qe-ptr {
-  padding: 2px 6px;
-  border-radius: 5px;
-  background: var(--accent);
-  color: #fff;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: #f2a51c;
+  color: #17204a;
   font-family: 'JetBrains Mono', ui-monospace, monospace;
   font-size: 10px;
-  font-weight: 700;
+  font-weight: 800;
   animation: qeBob 1.1s ease-in-out infinite;
+  margin-bottom: 12px;
 }
 
-.qe-ptr-spacer { height: 18px; }
+.qe-ptr-spacer { height: 28px; }
 
 @keyframes qeBob {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-3px); }
 }
 
+/* 3D Isometric CSS Cube (exact match to user's reference animation) */
 .qe-tile {
-  min-width: 46px;
-  height: 46px;
+  position: relative;
+  min-width: 54px;
+  height: 54px;
   padding: 0 8px;
-  border-radius: 10px;
-  border: 1.5px solid var(--border);
-  background: var(--surface);
-  color: var(--text-primary);
+  background: #6c7ff2;
+  color: #ffffff;
   display: grid;
   place-items: center;
   font-family: 'JetBrains Mono', ui-monospace, monospace;
-  font-size: 14px;
-  font-weight: 700;
-  transition: all 0.22s cubic-bezier(.22,1,.36,1);
+  font-size: 16px;
+  font-weight: 800;
+  transition: transform 0.4s ease, opacity 0.4s ease, background-color 0.3s ease;
+}
+
+.qe-tile::before,
+.qe-tile::after {
+  content: '';
+  position: absolute;
+  transition: background-color 0.3s ease;
+}
+
+.qe-tile::before {
+  left: 7px;
+  top: -14px;
+  width: 100%;
+  height: 14px;
+  background: #a9b5ff;
+  transform: skewX(-45deg);
+}
+
+.qe-tile::after {
+  left: 100%;
+  top: -7px;
+  width: 14px;
+  height: 54px;
+  background: #4657c4;
+  transform: skewY(-45deg);
 }
 
 .qe-tile.active {
-  transform: translateY(-4px) scale(1.05);
-  border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 20%, var(--surface));
-  box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 30%, transparent);
+  background: #f2a51c;
+  color: #17204a;
+  transform: translateY(-20px);
 }
+
+.qe-tile.active::before { background: #ffd47a; }
+.qe-tile.active::after { background: #b87708; }
 
 .qe-tile.found {
-  transform: translateY(-5px) scale(1.06);
-  border-color: #10b981;
-  background: rgba(16, 185, 129, 0.16);
-  color: #10b981;
-  box-shadow: 0 0 18px rgba(16, 185, 129, 0.28);
+  background: #10b981;
+  color: #ffffff;
+  transform: translateY(-20px);
 }
 
+.qe-tile.found::before { background: #6ee7b7; }
+.qe-tile.found::after { background: #047857; }
+
 .qe-tile.dim {
-  opacity: 0.32;
-  border-style: dashed;
+  opacity: 0.3;
 }
 
 .qe-idx {
   font-family: 'JetBrains Mono', ui-monospace, monospace;
-  font-size: 10.5px;
+  font-size: 11px;
   color: var(--text-muted);
 }
 
 .qe-formula {
-  padding: 10px 12px;
-  border-radius: 9px;
+  padding: 10px 14px;
+  border-radius: 8px;
   border: 1px solid var(--border);
-  background: var(--bg);
+  border-left: 5px solid #f2a51c;
+  background: var(--surface);
   color: var(--text-primary);
   font-family: 'JetBrains Mono', ui-monospace, monospace;
   font-size: 12px;
-  text-align: center;
   line-height: 1.45;
 }
 
@@ -818,5 +844,223 @@
 @media (prefers-reduced-motion: reduce) {
   .qe-eq span, .qe-ptr, .qe-concept-card, .qe-question-wrap {
     animation: none !important;
+  }
+  .qe-tile {
+    transition: none !important;
+  }
+}
+
+/* Approach / Why It Works / Edge Cases Card */
+.qe-approach-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, #3b82f6 28%, var(--border));
+  background: color-mix(in srgb, var(--bg) 75%, var(--surface));
+}
+
+.qe-approach-block {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.qe-approach-block p {
+  margin: 0;
+  font-size: 12.2px;
+  line-height: 1.55;
+  color: var(--text-primary);
+}
+
+.qe-mini-kicker {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #3b82f6;
+}
+
+.qe-mini-kicker.why {
+  color: #10b981;
+}
+
+.qe-mini-kicker.edge {
+  color: #f59e0b;
+}
+
+.qe-edge-list {
+  margin: 2px 0 0;
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 11.8px;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+/* Main Line Explained Card (What happens & How/Why) */
+.qe-line-guide {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 10px 12px 0;
+  padding: 11px 13px;
+  border-radius: 11px;
+  border: 1px solid color-mix(in srgb, #10b981 36%, var(--border));
+  background: color-mix(in srgb, #10b981 8%, var(--bg));
+}
+
+.qe-line-guide-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.qe-line-step {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+.qe-guide-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-primary);
+}
+
+.qe-guide-row strong {
+  font-size: 11px;
+  color: #10b981;
+  font-weight: 700;
+}
+
+.qe-guide-row.how strong {
+  color: #f59e0b;
+}
+
+/* Inline Live 3D Animation Strip inside the Code Panel */
+.qe-code-mini-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 18px 12px 10px;
+  margin: 0;
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--bg) 78%, var(--surface));
+  overflow-x: auto;
+}
+
+.qe-mini-3d-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  flex-wrap: nowrap;
+  gap: 14px;
+  min-height: 48px;
+  padding: 10px 10px 0;
+}
+
+.qe-mini-cube {
+  position: relative;
+  min-width: 30px;
+  height: 30px;
+  padding: 0 5px;
+  background: #6c7ff2;
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 12px;
+  font-weight: 800;
+  transition: transform 0.35s ease, opacity 0.35s ease, background-color 0.25s ease;
+}
+
+.qe-mini-cube::before,
+.qe-mini-cube::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  transition: background-color 0.25s ease;
+}
+
+.qe-mini-cube::before {
+  left: 4px;
+  top: -8px;
+  width: 100%;
+  height: 8px;
+  background: #a9b5ff;
+  transform: skewX(-45deg);
+}
+
+.qe-mini-cube::after {
+  left: 100%;
+  top: -4px;
+  width: 8px;
+  height: 30px;
+  background: #4657c4;
+  transform: skewY(-45deg);
+}
+
+.qe-mini-cube.hot {
+  background: #f2a51c;
+  color: #17204a;
+  transform: translateY(-10px);
+  z-index: 3;
+}
+
+.qe-mini-cube.hot::before { background: #ffd47a; }
+.qe-mini-cube.hot::after { background: #b87708; }
+
+.qe-mini-cube.result {
+  background: #10b981;
+  color: #ffffff;
+  transform: translateY(-10px);
+  z-index: 4;
+}
+
+.qe-mini-cube.result::before { background: #6ee7b7; }
+.qe-mini-cube.result::after { background: #047857; }
+
+.qe-mini-cube.dim {
+  opacity: 0.3;
+}
+
+.qe-mini-formula {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 11px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.qe-code-text {
+  flex: 1;
+}
+
+.qe-inline-badge {
+  position: sticky;
+  right: 6px;
+  margin-left: auto;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #f2a51c;
+  color: #17204a;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 10px;
+  font-weight: 800;
+  white-space: nowrap;
+  flex-shrink: 0;
+  box-shadow: 0 0 0 2px var(--bg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qe-mini-cube {
+    transition: none !important;
   }
 }

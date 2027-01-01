@@ -749,30 +749,49 @@
   gap: 8px;
 }
 
-.inline-note-box {
-  padding: 12px 18px 14px;
-  border-top: 1px solid var(--border);
-  background: var(--bg);
-}
-
-.inline-note-box label {
-  display: block;
-  font-size: 11.5px;
-  font-weight: 600;
+.card-cta-meta {
+  margin: 4px 0 0;
+  font-size: 12.2px;
   color: var(--text-muted);
-  margin-bottom: 6px;
 }
 
-.inline-note-box textarea {
-  width: 100%;
-  padding: 9px 11px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--surface);
-  color: var(--text-primary);
-  font: inherit;
-  font-size: 13px;
-  resize: vertical;
+.card-cta-row {
+  margin-top: 10px;
+}
+
+.explain-cta-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 112px;
+  padding: 9px 20px;
+  border: 0;
+  border-radius: 10px;
+  background: #6c7ff2;
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(108, 127, 242, 0.28);
+  transition: background-color 0.16s ease, transform 0.12s ease, box-shadow 0.16s ease;
+}
+
+.explain-cta-btn:hover {
+  background: #5b6ee8;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(108, 127, 242, 0.36);
+}
+
+.explain-cta-btn.expanded {
+  background: #2f3349;
+  color: #c7d2fe;
+  border: 1px solid #4f5989;
+  box-shadow: none;
+}
+
+.explain-cta-btn.expanded:hover {
+  background: #393f5a;
 }
 
 .prep-card-body {
@@ -1515,5 +1534,296 @@
   .prep-toolbar {
     flex-direction: column;
     align-items: stretch;
+  }
+}
+
+/* Voice Narration Controls for SQL & CS Core */
+.voice-explain-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border));
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.voice-explain-btn:hover {
+  background: color-mix(in srgb, var(--accent) 22%, var(--surface));
+}
+
+.voice-explain-btn.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+.voice-explain-btn.speaking {
+  background: #10b981;
+  border-color: #10b981;
+  color: #ffffff;
+}
+
+.voice-mini-btn.active {
+  border-color: #10b981;
+  background: rgba(16, 185, 129, 0.18);
+  color: #10b981;
+}
+
+.prep-voice-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border));
+  background: color-mix(in srgb, var(--accent) 7%, var(--bg));
+}
+
+.prep-voice-left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.prep-voice-status {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.prep-voice-speeds {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.prep-voice-speeds button {
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 650;
+  padding: 4px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.prep-voice-speeds button.active {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.tip-callout-head,
+.qa-box-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.qa-voice-btn {
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--accent) 42%, var(--border));
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+  color: var(--text-primary);
+  font-size: 11px;
+  font-weight: 650;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.qa-voice-btn.speaking {
+  background: #10b981;
+  border-color: #10b981;
+  color: #ffffff;
+}
+
+@media (max-width: 640px) {
+  .prep-voice-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .prep-voice-left {
+    justify-content: space-between;
+  }
+}
+
+/* Free SQL Video Courses (matching Free DSA Video Courses) */
+.sql-video-studio {
+  margin-bottom: 18px;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.16);
+}
+
+.sql-video-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.sql-video-kicker {
+  margin: 0 0 4px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+}
+
+.sql-video-head h3 {
+  margin: 0;
+  font-size: 1.3rem;
+  color: var(--text-primary);
+}
+
+.sql-video-stay-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border));
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+  font-size: 11.5px;
+  font-weight: 650;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+.sql-video-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(280px, 0.65fr);
+  gap: 16px;
+  align-items: stretch;
+}
+
+.sql-video-stage {
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: #0b0d14;
+}
+
+.sql-video-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sql-video-option {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg);
+  overflow: hidden;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.sql-video-option:hover {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+}
+
+.sql-video-option.active {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.sql-video-select {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  width: 100%;
+  padding: 12px;
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.sql-video-badge {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: var(--surface-hover);
+  color: var(--text-muted);
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.sql-video-option.active .sql-video-badge {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.sql-video-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.sql-video-copy strong {
+  font-size: 13.5px;
+  line-height: 1.3;
+  color: var(--text-primary);
+}
+
+.sql-video-meta {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.sql-video-meta em {
+  font-style: normal;
+  color: var(--text-muted);
+}
+
+.sql-video-copy small {
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+.sql-video-yt-mini {
+  padding: 6px 12px 9px;
+  border-top: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+  font-size: 11.5px;
+  font-weight: 650;
+  color: var(--text-muted);
+  text-decoration: none;
+}
+
+.sql-video-yt-mini:hover {
+  color: var(--accent);
+}
+
+@media (max-width: 960px) {
+  .sql-video-grid {
+    grid-template-columns: 1fr;
   }
 }

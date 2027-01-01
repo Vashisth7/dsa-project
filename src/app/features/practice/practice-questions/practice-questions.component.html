@@ -158,33 +158,17 @@
                         >
                           {{ isTopicSpeaking(topic.id) ? '⏹ Stop Voice' : '▶ Explain Topic' }}
                         </button>
-                        <div class="pq-voice-lang" role="group" aria-label="Topic explanation language">
-                          <button
-                            type="button"
-                            [class.active]="narrator.lang() === 'en'"
-                            (click)="setTopicVoiceLang('en', topic)"
-                          >
-                            EN
-                          </button>
-                          <button
-                            type="button"
-                            [class.active]="narrator.lang() === 'hinglish'"
-                            (click)="setTopicVoiceLang('hinglish', topic)"
-                          >
-                            Hinglish
-                          </button>
-                        </div>
                       </div>
                     </div>
                     <strong>{{ concept.headline }}</strong>
                     <ul>
-                      @for (b of narrator.lang() === 'hinglish' ? concept.bulletsHinglish : concept.bulletsEn; track b.lead) {
+                      @for (b of concept.bulletsEn; track b.lead) {
                         <li><strong>{{ b.lead }}</strong> {{ b.text }}</li>
                       }
                     </ul>
                     <div class="pq-topic-example">
                       <div><span class="pq-ex-label">EX</span> <code>{{ concept.example.input }}</code></div>
-                      <p>{{ narrator.lang() === 'hinglish' ? concept.example.stepsHinglish : concept.example.steps }}</p>
+                      <p>{{ concept.example.steps }}</p>
                       <strong class="pq-ex-ans">→ {{ concept.example.output }}</strong>
                     </div>
                     <div class="pq-topic-concept-actions">
@@ -197,7 +181,11 @@
                     </div>
                   </div>
                   <div class="pq-topic-concept-anim">
-                    <dsa-topic-concept-visual [visualType]="concept.visualType" />
+                    @if (conceptPresetFor(topic.id); as preset) {
+                      <dsa-concept-visualizer [preset]="preset" />
+                    } @else {
+                      <dsa-topic-concept-visual [visualType]="concept.visualType" />
+                    }
                   </div>
                 </div>
               } @else {

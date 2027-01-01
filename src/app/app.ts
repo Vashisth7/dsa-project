@@ -529,6 +529,12 @@ export class App implements AfterViewInit {
     this.homeVideoCourseId.set(courseId);
   }
 
+  protected nextHomeVideoCourse(): void {
+    const idx = this.learningCourses.findIndex((c) => c.id === this.homeVideoCourseId());
+    const next = this.learningCourses[(idx + 1) % this.learningCourses.length];
+    if (next) this.homeVideoCourseId.set(next.id);
+  }
+
   protected setChallengeCategory(cat: 'All' | DailyChallengeItem['category']): void {
     this.challengeCategory.set(cat);
     this.challengeIndex.set(0);
@@ -603,8 +609,11 @@ export class App implements AfterViewInit {
     }
   }
 
-  private sectionFromHash(): 'learn' | 'companies' | 'aptitude' | 'entry' | 'sql' | 'cs' | 'quiz' {
+  private sectionFromHash(): 'learn' | 'dsa' | 'companies' | 'aptitude' | 'entry' | 'sql' | 'cs' | 'quiz' {
     const section = typeof window === 'undefined' ? '' : window.location.hash.slice(1);
+    if (section === 'dsa' || section === 'practice-questions') {
+      return 'dsa';
+    }
     if (
       section === 'companies' ||
       section === 'aptitude' ||
@@ -841,9 +850,26 @@ export class App implements AfterViewInit {
     return this.bookmarkedIds().has(id);
   }
 
-  protected openSection(id: string): void {
+  protected openSection(id: string, event?: Event): void {
+    event?.preventDefault();
     if (id === 'companies' || id === 'aptitude' || id === 'entry' || id === 'sql' || id === 'cs' || id === 'quiz') {
       this.openPrepHub(id);
+      return;
+    }
+    if (id === 'dsa') {
+      this.activeSection.set('dsa');
+      this.currentView.set('overview');
+      this.practiceStarted.set(false);
+      this.searchTerm.set('');
+      const scrollToDsa = (attempt = 0) => {
+        const el = document.getElementById('practice-questions');
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } else if (attempt < 6) {
+          setTimeout(() => scrollToDsa(attempt + 1), 80);
+        }
+      };
+      requestAnimationFrame(() => scrollToDsa());
       return;
     }
     this.activeSection.set('learn');

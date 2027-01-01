@@ -28,6 +28,15 @@
           </a>
           <a
             class="nav-link"
+            href="#practice-questions"
+            (click)="openSection('dsa', $event); closeMobileMenu()"
+            [class.active]="activeSection() === 'dsa' && currentView() === 'overview'"
+            [attr.aria-current]="activeSection() === 'dsa' && currentView() === 'overview' ? 'location' : null"
+          >
+            DSA
+          </a>
+          <a
+            class="nav-link"
             href="#companies"
             (click)="openPrepHub('companies', $event)"
             [class.active]="currentView() === 'prep' && activePrepTab() === 'companies'"
@@ -218,6 +227,7 @@
       @if (isMobileMenuOpen()) {
         <nav class="mobile-nav-menu" id="mobile-navigation" aria-label="Mobile navigation">
           <a href="#learn" (click)="openSection('learn'); closeMobileMenu()">Home</a>
+          <a href="#practice-questions" (click)="openSection('dsa', $event); closeMobileMenu()">DSA</a>
           <a href="#companies" (click)="openPrepHub('companies', $event)">Companies ({{ companiesCount }})</a>
           <a href="#aptitude" (click)="openPrepHub('aptitude', $event)">Aptitude ({{ aptitudeCount }})</a>
           <a href="#entry" (click)="openPrepHub('entry', $event)">Entry Coding ({{ entryCount }})</a>
@@ -338,6 +348,9 @@
                   <youtube-video-player
                     [videoId]="activeHomeVideoCourse().videoIds[0]"
                     [title]="activeHomeVideoCourse().title + ' preview'"
+                    [hasNext]="learningCourses.length > 1"
+                    [nextLabel]="'Next course →'"
+                    (nextRequested)="nextHomeVideoCourse()"
                   />
                 </div>
 
@@ -605,16 +618,6 @@
               </div>
             } @else {
               <div class="cpp-toolbar-actions single-video-actions">
-                @if (activeSeries(); as series) {
-                  <a
-                    class="cpp-watch-toggle"
-                    [href]="series.youtubeUrl"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    Open on YouTube ↗
-                  </a>
-                }
                 <button
                   type="button"
                   class="cpp-compiler-toggle-btn"

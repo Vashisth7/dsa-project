@@ -1,0 +1,399 @@
+:host {
+  display: block;
+  width: 100%;
+  --c3d-front: #6c7ff2;
+  --c3d-top: #a9b5ff;
+  --c3d-side: #4657c4;
+  --c3d-hot: #f2a51c;
+  --c3d-hot-top: #ffd47a;
+  --c3d-hot-side: #b87708;
+  --c3d-ok: #10b981;
+  --c3d-ok-top: #6ee7b7;
+  --c3d-ok-side: #047857;
+}
+
+.c3d-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+
+.c3d-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.c3d-head-left {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.c3d-kicker {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  color: var(--c3d-front);
+}
+
+.c3d-head-left strong {
+  font-size: 13.5px;
+  color: var(--text-primary);
+}
+
+.c3d-vars {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.c3d-var-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 11px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1.5px solid color-mix(in srgb, var(--c3d-front) 55%, var(--border));
+  background: var(--surface);
+  color: var(--text-primary);
+}
+
+.c3d-var-chip.result {
+  border-color: var(--c3d-ok);
+}
+
+.c3d-var-chip span {
+  color: var(--text-muted);
+}
+
+/* 3D Isometric Stage */
+.c3d-scroll {
+  overflow-x: auto;
+  background: color-mix(in srgb, var(--surface) 88%, var(--bg));
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 8px 6px;
+}
+
+.c3d-stage {
+  position: relative;
+  height: 218px;
+  margin: auto;
+  overflow: visible;
+}
+
+.c3d-eq {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 3px 12px;
+  border-radius: 999px;
+  border: 1.5px solid var(--c3d-hot);
+  background: var(--bg);
+  color: var(--text-primary);
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  z-index: 6;
+}
+
+.c3d-eq.result {
+  border-color: var(--c3d-ok);
+}
+
+/* Extruded 3D CSS Cube (pixel-flush geometry + proper z-index layering) */
+.c3d-block {
+  box-sizing: border-box;
+  position: absolute;
+  top: 94px;
+  width: 54px;
+  height: 54px;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  background: var(--c3d-front);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-weight: 800;
+  font-size: 16px;
+  cursor: pointer;
+  overflow: visible;
+  z-index: 2;
+  transition: left 0.6s ease, transform 0.4s ease, opacity 0.4s ease, background-color 0.3s ease;
+}
+
+.c3d-block::before,
+.c3d-block::after {
+  content: '';
+  position: absolute;
+  box-sizing: border-box;
+  pointer-events: none;
+  transition: background-color 0.3s ease;
+}
+
+.c3d-block::before {
+  left: 7px;
+  top: -14px;
+  width: 54px;
+  height: 14px;
+  background: var(--c3d-top);
+  transform: skewX(-45deg);
+}
+
+.c3d-block::after {
+  left: 54px;
+  top: -7px;
+  width: 14px;
+  height: 54px;
+  background: var(--c3d-side);
+  transform: skewY(-45deg);
+}
+
+.c3d-block.compact {
+  width: 46px;
+  height: 46px;
+  font-size: 15px;
+}
+
+.c3d-block.compact::before {
+  left: 6px;
+  top: -12px;
+  width: 46px;
+  height: 12px;
+}
+
+.c3d-block.compact::after {
+  left: 46px;
+  top: -6px;
+  width: 12px;
+  height: 46px;
+}
+
+.c3d-idx.compact,
+.c3d-ptr.compact {
+  width: 46px;
+}
+
+.c3d-block.hot {
+  background: var(--c3d-hot);
+  color: #17204a;
+  z-index: 4;
+}
+
+.c3d-block.hot::before {
+  background: var(--c3d-hot-top);
+}
+
+.c3d-block.hot::after {
+  background: var(--c3d-hot-side);
+}
+
+.c3d-block.result {
+  background: var(--c3d-ok);
+  color: #ffffff;
+  z-index: 5;
+}
+
+.c3d-block.result::before {
+  background: var(--c3d-ok-top);
+}
+
+.c3d-block.result::after {
+  background: var(--c3d-ok-side);
+}
+
+.c3d-block.lift {
+  transform: translateY(-22px);
+}
+
+.c3d-block.dim {
+  opacity: 0.3;
+  z-index: 1;
+}
+
+.c3d-idx {
+  position: absolute;
+  top: 162px;
+  width: 54px;
+  text-align: center;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 11.5px;
+  color: var(--text-muted);
+  z-index: 1;
+  transition: left 0.6s ease;
+}
+
+.c3d-ptr {
+  position: absolute;
+  top: 186px;
+  width: 54px;
+  text-align: center;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--c3d-hot);
+  white-space: nowrap;
+  z-index: 1;
+  transition: left 0.6s ease;
+}
+
+/* Explanation Message Box (thick amber left border matching reference) */
+.c3d-msg {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 5px solid var(--c3d-hot);
+  border-radius: 8px;
+  padding: 10px 14px;
+  min-height: 64px;
+}
+
+.c3d-msg.result {
+  border-left-color: var(--c3d-ok);
+}
+
+.c3d-msg-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.c3d-step-pill {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--c3d-hot) 20%, transparent);
+  color: var(--c3d-hot);
+}
+
+.c3d-step-pill.result {
+  background: color-mix(in srgb, var(--c3d-ok) 20%, transparent);
+  color: var(--c3d-ok);
+}
+
+.c3d-banner {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.c3d-narration {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.c3d-word {
+  display: inline-block;
+  margin-right: 4px;
+  padding: 0 2px;
+  border-radius: 4px;
+}
+
+.c3d-word.active {
+  background: color-mix(in srgb, var(--c3d-hot) 26%, transparent);
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+/* Operation Buttons (matching reference button style) */
+.c3d-ops {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+}
+
+.c3d-btn {
+  font-size: 11.5px;
+  font-weight: 650;
+  border: 2px solid var(--c3d-front);
+  background: var(--surface);
+  color: var(--text-primary);
+  border-radius: 8px;
+  padding: 5px 11px;
+  cursor: pointer;
+}
+
+.c3d-btn.primary,
+.c3d-btn[aria-pressed='true'] {
+  background: var(--c3d-side);
+  border-color: var(--c3d-side);
+  color: #ffffff;
+}
+
+.c3d-speed {
+  padding: 5px 7px;
+  border-radius: 8px;
+  border: 1.5px solid var(--c3d-front);
+  background: var(--surface);
+  color: var(--text-primary);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.c3d-time {
+  margin-left: auto;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.c3d-segments {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 6px;
+}
+
+.c3d-seg {
+  height: 22px;
+  border-radius: 8px;
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 10.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.c3d-seg.reached {
+  border-color: var(--c3d-hot);
+  color: var(--text-primary);
+}
+
+.c3d-seg.active {
+  background: var(--c3d-side);
+  border-color: var(--c3d-side);
+  color: #ffffff;
+}
+
+.c3d-seg.result {
+  background: var(--c3d-ok);
+  border-color: var(--c3d-ok);
+  color: #ffffff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .c3d-block,
+  .c3d-idx,
+  .c3d-ptr {
+    transition: none !important;
+  }
+}

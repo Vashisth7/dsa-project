@@ -371,6 +371,16 @@
                     <small>{{ q.difficulty }}</small>
                   </div>
                   <div class="compact-actions">
+                    <button
+                      type="button"
+                      class="icon-btn voice-mini-btn"
+                      [class.active]="isSpeakingKey('sql:' + q.id)"
+                      (click)="toggleSqlVoice(q, $event)"
+                      [attr.aria-label]="isSpeakingKey('sql:' + q.id) ? 'Stop voice for ' + q.title : 'Listen to ' + q.title"
+                      [title]="isSpeakingKey('sql:' + q.id) ? 'Stop voice' : 'Explain by voice'"
+                    >
+                      {{ isSpeakingKey('sql:' + q.id) ? '⏹' : '🔊' }}
+                    </button>
                     <button type="button" class="icon-btn" [class.active]="isBookmarked(q.id)" (click)="toggleBookmarkRequested.emit(q.id)" [attr.aria-label]="'Bookmark ' + q.title">
                       {{ isBookmarked(q.id) ? '★' : '☆' }}
                     </button>
@@ -400,6 +410,18 @@
                     <strong>{{ c.title }}</strong>
                   </div>
                   <div class="compact-actions">
+                    @if (c.subject !== 'oop') {
+                      <button
+                        type="button"
+                        class="icon-btn voice-mini-btn"
+                        [class.active]="isSpeakingKey('cs:' + c.id)"
+                        (click)="toggleCsVoice(c, $event)"
+                        [attr.aria-label]="isSpeakingKey('cs:' + c.id) ? 'Stop voice for ' + c.title : 'Listen to ' + c.title"
+                        [title]="isSpeakingKey('cs:' + c.id) ? 'Stop voice' : 'Explain by voice'"
+                      >
+                        {{ isSpeakingKey('cs:' + c.id) ? '⏹' : '🔊' }}
+                      </button>
+                    }
                     <button type="button" class="icon-btn" [class.active]="isBookmarked(c.id)" (click)="toggleBookmarkRequested.emit(c.id)" [attr.aria-label]="'Bookmark ' + c.title">
                       {{ isBookmarked(c.id) ? '★' : '☆' }}
                     </button>
@@ -567,40 +589,33 @@
                 <span class="meta-complexity">{{ problem.complexity }}</span>
               </div>
               <h4>{{ problem.title }}</h4>
+              <p class="card-cta-meta">Step-by-step approach &amp; code (C++ / Java / Python)</p>
               <div class="company-tag-row">
                 @for (cid of problem.companies.slice(0, 6); track cid) {
                   <span class="company-mini-tag">{{ companyShortBadge(cid) }}</span>
                 }
+              </div>
+              <div class="card-cta-row">
+                <button
+                  type="button"
+                  class="explain-cta-btn"
+                  [class.expanded]="expandedId() === problem.id"
+                  (click)="toggleExpand(problem.id)"
+                  [attr.aria-expanded]="expandedId() === problem.id"
+                >
+                  {{ expandedId() === problem.id ? 'Hide Explain' : 'Explain' }}
+                </button>
               </div>
             </div>
             <div class="prep-card-actions">
               <button type="button" class="icon-btn" [class.active]="isBookmarked(problem.id)" (click)="toggleBookmarkRequested.emit(problem.id)" [attr.aria-label]="'Bookmark ' + problem.title">
                 {{ isBookmarked(problem.id) ? '★' : '☆' }}
               </button>
-              <button type="button" class="icon-btn" [class.active]="openNoteId() === problem.id || !!notes()[problem.id]" (click)="toggleNote(problem.id)" [attr.aria-label]="'Notes for ' + problem.title">
-                ✎
-              </button>
-              <button type="button" class="solution-button" (click)="toggleExpand(problem.id)">
-                {{ expandedId() === problem.id ? 'Hide' : 'Solution' }}
-              </button>
               <button type="button" class="complete-button" [class.done]="isDone(problem.id)" (click)="toggleCompleteRequested.emit(problem.id)" [attr.aria-label]="'Mark complete ' + problem.title">
                 {{ isDone(problem.id) ? '✓' : '' }}
               </button>
             </div>
           </div>
-
-          @if (openNoteId() === problem.id) {
-            <div class="inline-note-box">
-              <label [attr.for]="'note-' + problem.id">Personal revision note (saved locally)</label>
-              <textarea
-                [id]="'note-' + problem.id"
-                rows="2"
-                [value]="notes()[problem.id] || ''"
-                (input)="saveNote(problem.id, $event)"
-                placeholder="Write edge cases, mistakes to avoid, or quick hints..."
-              ></textarea>
-            </div>
-          }
 
           @if (expandedId() === problem.id) {
             <div class="prep-card-body">
@@ -641,6 +656,50 @@
 
   <!-- ================= SQL MASTERY TAB ================= -->
   @if (activeTab() === 'sql') {
+    <!-- Free SQL Video Courses (matches Free DSA Video Courses) -->
+    <div class="sql-video-studio" aria-labelledby="sql-video-title">
+      <div class="sql-video-head">
+        <div>
+          <p class="sql-video-kicker">WATCH &amp; LEARN · 3 FULL COURSES</p>
+          <h3 id="sql-video-title">Free SQL Video Courses</h3>
+        </div>
+        <span class="sql-video-stay-pill">Play all courses right here</span>
+      </div>
+
+      <div class="sql-video-grid">
+        <div class="sql-video-stage">
+          <youtube-video-player
+            [videoId]="activeSqlVideo().videoId"
+            [title]="activeSqlVideo().title"
+            [hasNext]="sqlVideoIndex() < sqlVideos.length - 1"
+            [nextLabel]="'Next course →'"
+            (nextRequested)="nextSqlVideo()"
+          />
+        </div>
+
+        <div class="sql-video-list" role="tablist" aria-label="Select SQL video course">
+          @for (vid of sqlVideos; track vid.videoId; let vi = $index) {
+            <div class="sql-video-option" [class.active]="sqlVideoIndex() === vi">
+              <button
+                type="button"
+                role="tab"
+                class="sql-video-select"
+                [attr.aria-selected]="sqlVideoIndex() === vi"
+                (click)="selectSqlVideo(vi)"
+              >
+                <span class="sql-video-badge" aria-hidden="true">{{ vid.badge }}</span>
+                <span class="sql-video-copy">
+                  <strong>{{ vid.title }}</strong>
+                  <span class="sql-video-meta">{{ vid.provider }} · <em>{{ vid.language }}</em></span>
+                  <small>{{ vid.detail }}</small>
+                </span>
+              </button>
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+
     <div class="chip-filter-row" role="tablist" aria-label="SQL categories">
       @for (cat of sqlCategories; track cat) {
         <button
@@ -666,16 +725,22 @@
               </div>
               <h4>{{ q.title }}</h4>
               <p class="card-preview">{{ q.shortAnswer }}</p>
+              <p class="card-cta-meta">Step-by-step SQL Server simulator with voice &amp; visuals</p>
+              <div class="card-cta-row">
+                <button
+                  type="button"
+                  class="explain-cta-btn"
+                  [class.expanded]="expandedId() === q.id"
+                  (click)="toggleExpand(q.id)"
+                  [attr.aria-expanded]="expandedId() === q.id"
+                >
+                  {{ expandedId() === q.id ? 'Hide Explain' : 'Explain' }}
+                </button>
+              </div>
             </div>
             <div class="prep-card-actions">
               <button type="button" class="icon-btn" [class.active]="isBookmarked(q.id)" (click)="toggleBookmarkRequested.emit(q.id)" [attr.aria-label]="'Bookmark ' + q.title">
                 {{ isBookmarked(q.id) ? '★' : '☆' }}
-              </button>
-              <button type="button" class="icon-btn" [class.active]="openNoteId() === q.id || !!notes()[q.id]" (click)="toggleNote(q.id)" [attr.aria-label]="'Notes for ' + q.title">
-                ✎
-              </button>
-              <button type="button" class="solution-button" (click)="toggleExpand(q.id)">
-                {{ expandedId() === q.id ? 'Hide' : 'Query' }}
               </button>
               <button type="button" class="complete-button" [class.done]="isDone(q.id)" (click)="toggleCompleteRequested.emit(q.id)" [attr.aria-label]="'Mark complete ' + q.title">
                 {{ isDone(q.id) ? '✓' : '' }}
@@ -683,22 +748,36 @@
             </div>
           </div>
 
-          @if (openNoteId() === q.id) {
-            <div class="inline-note-box">
-              <label [attr.for]="'note-' + q.id">Personal SQL note (saved locally)</label>
-              <textarea
-                [id]="'note-' + q.id"
-                rows="2"
-                [value]="notes()[q.id] || ''"
-                (input)="saveNote(q.id, $event)"
-                placeholder="Save MySQL / PostgreSQL syntax notes..."
-              ></textarea>
-            </div>
-          }
-
           @if (expandedId() === q.id) {
             <div class="prep-card-body">
+              <div class="prep-voice-bar" role="region" aria-label="Voice explanation controls">
+                <div class="prep-voice-left">
+                  <button
+                    type="button"
+                    class="voice-explain-btn primary"
+                    [class.speaking]="isSpeakingKey('sql:' + q.id)"
+                    (click)="toggleSqlVoice(q, $event)"
+                  >
+                    {{ isSpeakingKey('sql:' + q.id) ? '⏹ Stop Explanation' : '▶ Listen to Full Explanation' }}
+                  </button>
+                  <span class="prep-voice-status">{{ narrator.statusText() }}</span>
+                </div>
+                <div class="prep-voice-speeds" role="group" aria-label="Voice speed">
+                  @for (s of voiceSpeeds; track s) {
+                    <button
+                      type="button"
+                      [class.active]="narrator.speed() === s"
+                      (click)="setVoiceSpeed(s)"
+                    >
+                      {{ s }}x
+                    </button>
+                  }
+                </div>
+              </div>
+
               <p class="prompt-text"><strong>Question:</strong> {{ q.question }}</p>
+
+              <dsa-sql-ssms-player [question]="q" />
 
               <div class="prep-code-window">
                 <div class="prep-code-bar">
@@ -750,7 +829,17 @@
 
               @if (q.gotchas.length) {
                 <div class="tip-callout">
-                  <strong>Interview Gotchas:</strong>
+                  <div class="tip-callout-head">
+                    <strong>Interview Gotchas:</strong>
+                    <button
+                      type="button"
+                      class="qa-voice-btn"
+                      [class.speaking]="isSpeakingKey('sql-gotcha:' + q.id)"
+                      (click)="toggleSqlGotchasVoice(q, $event)"
+                    >
+                      {{ isSpeakingKey('sql-gotcha:' + q.id) ? '⏹ Stop' : '🔊 Read tips' }}
+                    </button>
+                  </div>
                   <ul>
                     @for (g of q.gotchas; track g) {
                       <li>{{ g }}</li>
@@ -777,7 +866,7 @@
           class="cs-subject-tab"
           [class.active]="activeCsSubject() === subj.id"
           [attr.aria-selected]="activeCsSubject() === subj.id"
-          (click)="activeCsSubject.set(subj.id); expandedId.set(null)"
+          (click)="stopVoice(); activeCsSubject.set(subj.id); expandedId.set(null)"
         >
           <span aria-hidden="true">{{ subj.icon }}</span>
           <strong>{{ subj.shortLabel }} <em class="subj-count">{{ csSubjectCounts()[subj.id] }}</em></strong>
@@ -799,16 +888,30 @@
               </div>
               <h4>{{ concept.title }}</h4>
               <p class="card-preview">{{ concept.summary }}</p>
+              <p class="card-cta-meta">
+                @if (concept.subject === 'oop') {
+                  Detailed theory notes, code example &amp; interview Q&amp;A
+                } @else if (concept.subject === 'dbms' || concept.subject === 'networks') {
+                  Real-world background guide with step-by-step voice &amp; interview Q&amp;A
+                } @else {
+                  Interactive walkthrough with voice &amp; interview Q&amp;A
+                }
+              </p>
+              <div class="card-cta-row">
+                <button
+                  type="button"
+                  class="explain-cta-btn"
+                  [class.expanded]="expandedId() === concept.id"
+                  (click)="toggleExpand(concept.id)"
+                  [attr.aria-expanded]="expandedId() === concept.id"
+                >
+                  {{ expandedId() === concept.id ? 'Hide Explain' : 'Explain' }}
+                </button>
+              </div>
             </div>
             <div class="prep-card-actions">
               <button type="button" class="icon-btn" [class.active]="isBookmarked(concept.id)" (click)="toggleBookmarkRequested.emit(concept.id)" [attr.aria-label]="'Bookmark ' + concept.title">
                 {{ isBookmarked(concept.id) ? '★' : '☆' }}
-              </button>
-              <button type="button" class="icon-btn" [class.active]="openNoteId() === concept.id || !!notes()[concept.id]" (click)="toggleNote(concept.id)" [attr.aria-label]="'Notes for ' + concept.title">
-                ✎
-              </button>
-              <button type="button" class="solution-button" (click)="toggleExpand(concept.id)">
-                {{ expandedId() === concept.id ? 'Hide' : 'Revise' }}
               </button>
               <button type="button" class="complete-button" [class.done]="isDone(concept.id)" (click)="toggleCompleteRequested.emit(concept.id)" [attr.aria-label]="'Mark learned ' + concept.title">
                 {{ isDone(concept.id) ? '✓' : '' }}
@@ -816,21 +919,37 @@
             </div>
           </div>
 
-          @if (openNoteId() === concept.id) {
-            <div class="inline-note-box">
-              <label [attr.for]="'note-' + concept.id">Personal revision note (saved locally)</label>
-              <textarea
-                [id]="'note-' + concept.id"
-                rows="2"
-                [value]="notes()[concept.id] || ''"
-                (input)="saveNote(concept.id, $event)"
-                placeholder="Summarize this topic in your own words..."
-              ></textarea>
-            </div>
-          }
-
           @if (expandedId() === concept.id) {
             <div class="prep-card-body">
+              @if (concept.subject !== 'oop') {
+                <div class="prep-voice-bar" role="region" aria-label="Voice explanation controls">
+                  <div class="prep-voice-left">
+                    <button
+                      type="button"
+                      class="voice-explain-btn primary"
+                      [class.speaking]="isSpeakingKey('cs:' + concept.id)"
+                      (click)="toggleCsVoice(concept, $event)"
+                    >
+                      {{ isSpeakingKey('cs:' + concept.id) ? '⏹ Stop Explanation' : '▶ Listen to Full Explanation' }}
+                    </button>
+                    <span class="prep-voice-status">{{ narrator.statusText() }}</span>
+                  </div>
+                  <div class="prep-voice-speeds" role="group" aria-label="Voice speed">
+                    @for (s of voiceSpeeds; track s) {
+                      <button
+                        type="button"
+                        [class.active]="narrator.speed() === s"
+                        (click)="setVoiceSpeed(s)"
+                      >
+                        {{ s }}x
+                      </button>
+                    }
+                  </div>
+                </div>
+
+                <dsa-cs-visual-simulator [concept]="concept" />
+              }
+
               <div class="logic-block">
                 <strong>Key Points:</strong>
                 <ul>
@@ -876,9 +995,22 @@
                 </div>
               }
 
-              @for (qa of concept.interviewQA; track qa.q) {
+              @for (qa of concept.interviewQA; track qa.q; let qi = $index) {
                 <div class="qa-box">
-                  <strong>Q: {{ qa.q }}</strong>
+                  <div class="qa-box-head">
+                    <strong>Q: {{ qa.q }}</strong>
+                    @if (concept.subject !== 'oop') {
+                      <button
+                        type="button"
+                        class="qa-voice-btn"
+                        [class.speaking]="isSpeakingKey('cs-qa:' + concept.id + ':' + qi)"
+                        (click)="toggleCsQaVoice(concept.id, qi, qa.q, qa.a, $event)"
+                        [attr.aria-label]="isSpeakingKey('cs-qa:' + concept.id + ':' + qi) ? 'Stop answer voice' : 'Listen to answer'"
+                      >
+                        {{ isSpeakingKey('cs-qa:' + concept.id + ':' + qi) ? '⏹ Stop' : '🔊 Listen' }}
+                      </button>
+                    }
+                  </div>
                   <p>A: {{ qa.a }}</p>
                 </div>
               }

@@ -55,7 +55,7 @@ export type VideoPlaybackState = 'idle' | 'playing' | 'paused' | 'ended';
           <span class="poster-title">{{ title() }}</span>
         </button>
       } @else {
-        @if (showIframe()) {
+        @if (showIframe() && playbackState() !== 'ended') {
           <iframe
             #playerIframe
             [src]="embedUrl()"
@@ -64,6 +64,7 @@ export type VideoPlaybackState = 'idle' | 'playing' | 'paused' | 'ended';
             height="315"
             loading="eager"
             referrerpolicy="strict-origin-when-cross-origin"
+            sandbox="allow-scripts allow-same-origin allow-presentation"
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
             allowfullscreen
             (load)="onIframeLoad()"
@@ -87,7 +88,7 @@ export type VideoPlaybackState = 'idle' | 'playing' | 'paused' | 'ended';
               <button type="button" (click)="replay()">↺ Replay video</button>
               @if (hasNext()) {
                 <button type="button" class="primary-ended-btn" (click)="nextRequested.emit()">
-                  Next video →
+                  {{ nextLabel() }}
                 </button>
               }
             </div>
@@ -379,6 +380,7 @@ export class YoutubeVideoPlayerComponent implements OnChanges, OnDestroy {
   readonly playlistId = input<string>('');
   readonly title = input.required<string>();
   readonly hasNext = input<boolean>(false);
+  readonly nextLabel = input<string>('Next video →');
 
   readonly playbackStateChange = output<VideoPlaybackState>();
   readonly nextRequested = output<void>();

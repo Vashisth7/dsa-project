@@ -2,16 +2,19 @@ import { Component, computed, effect, inject, input, signal } from '@angular/cor
 import { PRACTICE_TOPICS, TOTAL_PRACTICE_QUESTIONS } from '../../../data/practice-questions';
 import { PracticeDifficulty, PracticeLanguage, PracticeQuestion, PracticeTopicGroup } from '../../../data/practice-questions/types';
 import { getTopicConcept, TopicConcept } from '../../../data/topic-concepts';
+import { getConceptPreset } from '../../../data/concept-cues';
+import { ConceptPreset } from '../../../core/services/cue-engine';
 import { NarrationLang, VoiceNarratorService } from '../../../core/services/voice-narrator.service';
 import { QuestionExplainerComponent } from '../question-explainer/question-explainer.component';
 import { TopicConceptVisualComponent } from '../topic-concept-visual/topic-concept-visual.component';
+import { ConceptVisualizerComponent } from '../concept-visualizer/concept-visualizer.component';
 
 const SOLVED_STORAGE_KEY = 'pattern-prep-practice-solved';
 
 @Component({
   selector: 'dsa-practice-questions',
   standalone: true,
-  imports: [QuestionExplainerComponent, TopicConceptVisualComponent],
+  imports: [QuestionExplainerComponent, TopicConceptVisualComponent, ConceptVisualizerComponent],
   templateUrl: './practice-questions.component.html',
   styleUrl: './practice-questions.component.css',
 })
@@ -194,6 +197,10 @@ export class PracticeQuestionsComponent {
     return getTopicConcept(topicId);
   }
 
+  protected conceptPresetFor(topicId: string): ConceptPreset | null {
+    return getConceptPreset(topicId);
+  }
+
   protected isTopicConceptVisible(topicId: string): boolean {
     return !this.hiddenTopicConceptIds().has(topicId);
   }
@@ -224,10 +231,12 @@ export class PracticeQuestionsComponent {
       this.speakingTopicId.set(null);
       return;
     }
+    if (!this.narrator.voiceOn()) {
+      this.narrator.toggleVoice();
+    }
     const concept = this.conceptFor(topic.id);
-    const text = this.narrator.lang() === 'hinglish' ? concept.voiceHinglish : concept.voiceEn;
     this.speakingTopicId.set(topic.id);
-    this.narrator.speak(text, () => {
+    this.narrator.speak(concept.voiceEn, () => {
       if (this.speakingTopicId() === topic.id) {
         this.speakingTopicId.set(null);
       }

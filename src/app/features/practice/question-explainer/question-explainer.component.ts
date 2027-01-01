@@ -1,14 +1,19 @@
-import { Component, OnDestroy, computed, effect, inject, input, output, signal } from '@angular/core';
+import { Component, OnDestroy, computed, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
 import { PracticeLanguage, PracticeQuestion, PracticeTopicGroup } from '../../../data/practice-questions/types';
 import { getTopicConcept } from '../../../data/topic-concepts';
-import { NarrationLang, VoiceNarratorService } from '../../../core/services/voice-narrator.service';
+import { getConceptPreset, getQuestionCuePreset } from '../../../data/concept-cues';
+import { ConceptCue, ConceptPreset } from '../../../core/services/cue-engine';
+import { VoiceNarratorService } from '../../../core/services/voice-narrator.service';
 import { TopicConceptVisualComponent } from '../topic-concept-visual/topic-concept-visual.component';
+import { ConceptVisualizerComponent } from '../concept-visualizer/concept-visualizer.component';
 
 interface QuestionStep {
   label: string;
   formula: string;
   voiceEn: string;
   voiceHinglish: string;
+  codeWhat: string;
+  codeHow: string;
   activeIndex: number | null;
   secondaryIndex: number | null;
   dimmedIndices: number[];
@@ -25,11 +30,11 @@ interface ParsedSample {
 @Component({
   selector: 'dsa-question-explainer',
   standalone: true,
-  imports: [TopicConceptVisualComponent],
+  imports: [TopicConceptVisualComponent, ConceptVisualizerComponent],
   styleUrl: './question-explainer.component.css',
   template: `
     <div class="qe-wrap">
-      <!-- Global Voice Bar: NO dropdown — only English (IN) & Hinglish (IN) 1st-language auto voice -->
+      <!-- Global Voice Bar (English only — natural human narration) -->
       <div class="qe-voice-bar">
         <div class="qe-eq" [class.paused]="!narrator.isSpeaking()" aria-hidden="true">
           <span></span><span></span><span></span><span></span>
@@ -49,18 +54,9 @@ interface ParsedSample {
             {{ narrator.voiceOn() ? 'Voice On' : 'Muted' }}
           </button>
 
-          <div class="qe-seg" role="group" aria-label="Narration language">
-            <button type="button" [class.active]="narrator.lang() === 'en'" (click)="switchLang('en')">
-              EN
-            </button>
-            <button type="button" [class.active]="narrator.lang() === 'hinglish'" (click)="switchLang('hinglish')">
-              Hinglish
-            </button>
-          </div>
-
           <div class="qe-seg" role="group" aria-label="Voice speed">
             @for (s of speeds; track s) {
-              <button type="button" [class.active]="narrator.speed() === s" (click)="narrator.setSpeed(s)">
+              <button type="button" [class.active]="narrator.speed() === s" (click)="setSpeed(s)">
                 {{ s }}x
               </button>
             }
@@ -109,7 +105,17 @@ interface ParsedSample {
             </div>
 
             <div class="qe-stage-box">
-              @if (parsed().mode === 'array' || parsed().mode === 'string') {
+              @if (cuePreset(); as preset) {
+                <dsa-concept-visualizer
+                  style="width: 100%;"
+                  [preset]="preset"
+                  [hideTransport]="true"
+                  [kicker]="'CUE-DRIVEN VISUALIZER'"
+                  (cueStart)="onCueStart($event)"
+                  (playingChange)="onCuePlayingChange($event)"
+                  (completed)="onCueComplete()"
+                />
+              } @else if (parsed().mode === 'array' || parsed().mode === 'string') {
                 <div class="qe-tiles">
                   @for (item of parsed().items; track $index) {
                     <div class="qe-tile-col">
@@ -132,6 +138,13 @@ interface ParsedSample {
                     </div>
                   }
                 </div>
+              } @else if (fallback3dPreset(); as topicPreset) {
+                <dsa-concept-visualizer
+                  style="width: 100%;"
+                  [preset]="topicPreset"
+                  [hideTransport]="true"
+                  [kicker]="'3D CONCEPT PREVIEW'"
+                />
               } @else {
                 <dsa-topic-concept-visual [visualType]="concept().visualType" />
               }
@@ -154,6 +167,29 @@ interface ParsedSample {
               <span class="qe-meta-pill"><strong>Time</strong>{{ question().timeComplexity }}</span>
               <span class="qe-meta-pill"><strong>Space</strong>{{ question().spaceComplexity }}</span>
             </div>
+
+            @if (activeApproach(); as info) {
+              <div class="qe-approach-card">
+                <div class="qe-approach-block">
+                  <span class="qe-mini-kicker">APPROACH</span>
+                  <p>{{ info.approach }}</p>
+                </div>
+                <div class="qe-approach-block">
+                  <span class="qe-mini-kicker why">WHY IT WORKS</span>
+                  <p>{{ info.whyItWorks }}</p>
+                </div>
+                @if (info.edgeCases.length) {
+                  <div class="qe-approach-block">
+                    <span class="qe-mini-kicker edge">EDGE CASES</span>
+                    <ul class="qe-edge-list">
+                      @for (ec of info.edgeCases; track ec) {
+                        <li>{{ ec }}</li>
+                      }
+                    </ul>
+                  </div>
+                }
+              </div>
+            }
           </div>
 
           <!-- RIGHT: Synced Code + Execution Trace (Equal Height, Zero Blank Space) -->
@@ -176,14 +212,51 @@ interface ParsedSample {
               </button>
             </div>
 
+            <!-- Inline Live 3D Animation Strip right inside the Code panel -->
+            <div class="qe-code-mini-stage" aria-label="Live 3D state synced with highlighted code">
+              <div class="qe-mini-3d-row">
+                @for (item of codeMiniBlocks(); track $index) {
+                  <span
+                    class="qe-mini-cube"
+                    [class.hot]="item.state === 'active'"
+                    [class.result]="item.state === 'found'"
+                    [class.dim]="item.state === 'dim'"
+                  >
+                    {{ item.val }}
+                  </span>
+                }
+              </div>
+              <span class="qe-mini-formula">{{ currentStep().formula }}</span>
+            </div>
+
             <div class="qe-code-body">
               @for (line of codeLines(); track $index) {
                 <div class="qe-code-line" [class.active]="isHighlightedLine($index)">
                   <span class="qe-ln">{{ $index + 1 }}</span>
-                  <span>{{ line }}</span>
+                  <span class="qe-code-text">{{ line }}</span>
+                  @if (isHighlightedLine($index)) {
+                    <span class="qe-inline-badge">◀ Step {{ stepIndex() + 1 }}</span>
+                  }
                 </div>
               }
             </div>
+
+            @if (currentLineGuide(); as guide) {
+              <div class="qe-line-guide" role="region" aria-label="Highlighted line explanation">
+                <div class="qe-line-guide-head">
+                  <span class="qe-mini-kicker">MAIN LINE EXPLAINED</span>
+                  <span class="qe-line-step">Step {{ stepIndex() + 1 }} / {{ steps().length }}</span>
+                </div>
+                <div class="qe-guide-row">
+                  <strong>What happens:</strong>
+                  <span>{{ guide.what }}</span>
+                </div>
+                <div class="qe-guide-row how">
+                  <strong>How &amp; why:</strong>
+                  <span>{{ guide.how }}</span>
+                </div>
+              </div>
+            }
 
             <div class="qe-trace">
               <span class="qe-trace-title">Execution Trace · Click to jump</span>
@@ -217,11 +290,14 @@ export class QuestionExplainerComponent implements OnDestroy {
   readonly langChange = output<PracticeLanguage>();
   readonly copyClick = output<void>();
 
+  private readonly conceptViz = viewChild(ConceptVisualizerComponent);
+
   protected readonly narrator = inject(VoiceNarratorService);
   protected readonly stepIndex = signal<number>(0);
   protected readonly isPlaying = signal<boolean>(false);
+  protected readonly activeCue = signal<ConceptCue | null>(null);
 
-  protected readonly speeds = [0.75, 1, 1.2, 1.45];
+  protected readonly speeds = [0.75, 1, 1.25];
   protected readonly langs: ReadonlyArray<{ id: PracticeLanguage; label: string }> = [
     { id: 'cpp', label: 'C++' },
     { id: 'java', label: 'Java' },
@@ -229,46 +305,137 @@ export class QuestionExplainerComponent implements OnDestroy {
   ];
 
   protected readonly concept = computed(() => getTopicConcept(this.topic().id));
+  protected readonly cuePreset = computed<ConceptPreset | null>(() =>
+    getQuestionCuePreset(this.question().id),
+  );
+  protected readonly fallback3dPreset = computed<ConceptPreset | null>(() =>
+    getConceptPreset(this.topic().id),
+  );
   protected readonly parsed = computed<ParsedSample>(() => this.parseSampleInput(this.question().sampleInput));
   protected readonly steps = computed<QuestionStep[]>(() => this.buildSteps());
   protected readonly currentStep = computed(() => this.steps()[this.stepIndex()] ?? this.steps()[0]);
   protected readonly codeLines = computed(() => this.question().solutions[this.activeLang()].split('\n'));
+
+  protected readonly codeMiniBlocks = computed(() => {
+    const cuePreset = this.cuePreset();
+    const p = this.parsed();
+    const cue = this.activeCue();
+    if (cuePreset) {
+      const activeSet = new Set<number>();
+      if (cue?.target !== undefined) activeSet.add(cue.target);
+      if (cue?.targets) cue.targets.forEach((ti) => activeSet.add(ti));
+      const dim = Boolean(cue?.dimNonActive || cue?.action === 'compare');
+      const winLo = cue?.pointers?.['lo'];
+      const winHi = cue?.pointers?.['hi'];
+      const hasWindow = typeof winLo === 'number' && typeof winHi === 'number';
+      return cuePreset.data.array.map((val, idx) => ({
+        val,
+        state:
+          cue?.action === 'showFinal' && activeSet.has(idx)
+            ? 'found'
+            : activeSet.has(idx)
+              ? 'active'
+              : (hasWindow && (idx < winLo || idx > winHi)) || dim
+                ? 'dim'
+                : 'idle',
+      }));
+    }
+    const items = p.items.length > 0 ? p.items : (this.fallback3dPreset()?.data.array ?? []);
+    const st = this.currentStep();
+    return items.map((val, idx) => ({
+      val,
+      state:
+        st.isFound && (st.activeIndex === idx || st.secondaryIndex === idx)
+          ? 'found'
+          : st.activeIndex === idx || st.secondaryIndex === idx
+            ? 'active'
+            : st.dimmedIndices.includes(idx)
+              ? 'dim'
+              : 'idle',
+    }));
+  });
 
   protected readonly captionTitle = computed(() =>
     `${this.question().title} · ${this.currentStep().label}`,
   );
 
   protected readonly captionText = computed(() =>
-    this.narrator.lang() === 'hinglish'
-      ? this.currentStep().voiceHinglish
-      : this.currentStep().voiceEn,
+    this.activeCue()?.narration ?? this.currentStep().voiceEn,
   );
 
-  private activeLineIndex = computed<number>(() => {
+  protected readonly activeApproach = computed(() => {
+    const preset = this.cuePreset();
+    if (preset?.approach) {
+      return {
+        approach: preset.approach,
+        whyItWorks: preset.whyItWorks ?? this.concept().takeawayEn,
+        edgeCases: preset.edgeCases ?? [],
+      };
+    }
+    const q = this.question();
+    const c = this.concept();
+    return {
+      approach: `${q.explanation} We use the ${this.topic().title} pattern (${c.headline}) to reach ${q.sampleOutput} cleanly.`,
+      whyItWorks: `${c.takeawayEn} On this problem that keeps runtime at ${q.timeComplexity} and extra memory at ${q.spaceComplexity}.`,
+      edgeCases: [
+        'Check empty, single-element, or boundary inputs first.',
+        `Verify negative values, duplicates, or zero values match ${q.sampleOutput}.`,
+        c.bulletsEn[c.bulletsEn.length - 1]?.text ?? `Keep complexity within ${q.timeComplexity} time.`,
+      ],
+    };
+  });
+
+  protected readonly currentLineGuide = computed(() => {
+    const cue = this.activeCue();
+    if (this.cuePreset() && (cue?.codeWhat || cue?.codeHow)) {
+      return {
+        what: cue.codeWhat ?? '',
+        how: cue.codeHow ?? '',
+      };
+    }
+    const step = this.currentStep();
+    return {
+      what: step.codeWhat,
+      how: step.codeHow,
+    };
+  });
+
+  private activeLineIndices = computed<number[]>(() => {
+    const cue = this.activeCue();
+    if (this.cuePreset() && cue?.codeLines) {
+      const langLines = cue.codeLines[this.activeLang()];
+      if (langLines && langLines.length > 0) return langLines;
+    }
+
     const lines = this.codeLines();
     const hint = this.currentStep().codeHint;
     if (hint === 'setup') {
       const idx = lines.findIndex((l) => /def |static |vector<|int\[|class |Map<|unordered_map|while |for /.test(l));
-      return idx >= 0 ? idx : 0;
+      return [idx >= 0 ? idx : 0];
     }
     if (hint === 'loop') {
       const idx = lines.findIndex((l) => /\b(for|while)\b/.test(l));
-      return idx >= 0 ? idx : Math.min(2, lines.length - 1);
+      return [idx >= 0 ? idx : Math.min(2, lines.length - 1)];
     }
     if (hint === 'check') {
       const idx = lines.findIndex((l) => /\bif\b|swap|mid|minVal|maxVal|put\(|append\(/.test(l));
-      return idx >= 0 ? idx : Math.min(4, lines.length - 1);
+      return [idx >= 0 ? idx : Math.min(4, lines.length - 1)];
     }
     const idx = lines.findIndex((l) => /\breturn\b|\bprint\b|cout|System\.out/.test(l));
-    return idx >= 0 ? idx : lines.length - 1;
+    return [idx >= 0 ? idx : lines.length - 1];
   });
 
   constructor() {
+    this.narrator.setLang('en');
     effect(() => {
-      // Reset to step 0 whenever question changes
+      // Reset to step 0 whenever question changes (only track question/preset, never side-effect signals)
       this.question();
-      this.stopAll();
-      this.stepIndex.set(0);
+      const initialCue = this.cuePreset()?.cues[0] ?? null;
+      untracked(() => {
+        this.stopAll();
+        this.stepIndex.set(0);
+        this.activeCue.set(initialCue);
+      });
     });
   }
 
@@ -277,17 +444,33 @@ export class QuestionExplainerComponent implements OnDestroy {
   }
 
   protected isHighlightedLine(index: number): boolean {
-    return index === this.activeLineIndex();
+    return this.activeLineIndices().includes(index);
   }
 
-  protected switchLang(lang: NarrationLang): void {
-    this.narrator.setLang(lang);
-    if (this.isPlaying()) {
-      this.runCurrentStep();
-    }
+  protected onCueStart(ev: { cue: ConceptCue; index: number }): void {
+    this.stepIndex.set(ev.index);
+    this.activeCue.set(ev.cue);
+  }
+
+  protected onCuePlayingChange(playing: boolean): void {
+    this.isPlaying.set(playing);
+  }
+
+  protected onCueComplete(): void {
+    this.isPlaying.set(false);
+  }
+
+  protected setSpeed(rate: number): void {
+    this.narrator.setSpeed(rate);
+    this.conceptViz()?.setSpeedRate(rate);
   }
 
   protected togglePlay(): void {
+    const viz = this.conceptViz();
+    if (this.cuePreset() && viz) {
+      viz.togglePlay();
+      return;
+    }
     if (this.isPlaying()) {
       this.stopAll();
       return;
@@ -300,16 +483,34 @@ export class QuestionExplainerComponent implements OnDestroy {
   }
 
   protected prev(): void {
+    const target = Math.max(0, this.stepIndex() - 1);
+    const viz = this.conceptViz();
+    if (this.cuePreset() && viz) {
+      viz.jumpToCue(target, false);
+      return;
+    }
     this.stopAll();
-    this.stepIndex.update((i) => Math.max(0, i - 1));
+    this.stepIndex.set(target);
   }
 
   protected next(): void {
+    const target = Math.min(this.steps().length - 1, this.stepIndex() + 1);
+    const viz = this.conceptViz();
+    if (this.cuePreset() && viz) {
+      viz.jumpToCue(target, false);
+      return;
+    }
     this.stopAll();
-    this.stepIndex.update((i) => Math.min(this.steps().length - 1, i + 1));
+    this.stepIndex.set(target);
   }
 
   protected jumpTo(idx: number): void {
+    const viz = this.conceptViz();
+    if (this.cuePreset() && viz) {
+      // Seek cleanly and restart English narration immediately
+      viz.jumpToCue(idx, this.isPlaying());
+      return;
+    }
     const wasPlaying = this.isPlaying();
     this.stopAll();
     this.stepIndex.set(idx);
@@ -327,14 +528,14 @@ export class QuestionExplainerComponent implements OnDestroy {
   }
 
   private stopAll(): void {
+    this.conceptViz()?.pause();
     this.narrator.stop();
     this.isPlaying.set(false);
   }
 
   private runCurrentStep(): void {
     const step = this.currentStep();
-    const text = this.narrator.lang() === 'hinglish' ? step.voiceHinglish : step.voiceEn;
-    this.narrator.speak(text, () => {
+    this.narrator.speak(step.voiceEn, () => {
       if (!this.isPlaying()) return;
       if (this.stepIndex() < this.steps().length - 1) {
         this.stepIndex.update((i) => i + 1);
@@ -364,6 +565,23 @@ export class QuestionExplainerComponent implements OnDestroy {
   }
 
   private buildSteps(): QuestionStep[] {
+    const cuePreset = this.cuePreset();
+    if (cuePreset) {
+      return cuePreset.cues.map((c) => ({
+        label: c.label ?? c.action,
+        formula: c.equation ?? c.label ?? '',
+        voiceEn: c.narration,
+        voiceHinglish: c.narration,
+        codeWhat: c.codeWhat ?? c.label ?? '',
+        codeHow: c.codeHow ?? c.narration,
+        activeIndex: c.target ?? c.targets?.[0] ?? null,
+        secondaryIndex: c.targets?.[1] ?? null,
+        dimmedIndices: [],
+        isFound: c.action === 'showFinal',
+        codeHint: c.action === 'showFinal' ? 'done' : c.action === 'compare' ? 'check' : 'setup',
+      }));
+    }
+
     const q = this.question();
     const t = this.topic();
     const p = this.parsed();
@@ -378,8 +596,10 @@ export class QuestionExplainerComponent implements OnDestroy {
       steps.push({
         label: `Understand goal & set range [0..${high}]`,
         formula: `Input: [${nums.join(', ')}] · target = ${p.target} · range [${low}..${high}]`,
-        voiceEn: `Now let's solve ${q.title}. Set low to 0 and high to ${high} for target ${p.target}.`,
-        voiceHinglish: `Ab question dekhte hain: ${q.title}. Target ${p.target} dhoondhne ke liye low ko 0 aur high ko ${high} par rakhte hain.`,
+        voiceEn: `Let us solve ${q.title}. Because the input is ordered, we can use binary search instead of checking every element one by one. Place low at index 0 and high at index ${high} so our starting window covers the entire array for target ${p.target}.`,
+        voiceHinglish: '',
+        codeWhat: `Set search bounds low = 0 and high = ${high} for target ${p.target}.`,
+        codeHow: `Covering the full array ensures we never skip a candidate. Every check cuts this active window roughly in half.`,
         activeIndex: low,
         secondaryIndex: high,
         dimmedIndices: [],
@@ -397,8 +617,10 @@ export class QuestionExplainerComponent implements OnDestroy {
           steps.push({
             label: `Match at mid = ${mid} (${val})`,
             formula: `nums[${mid}] (${val}) == target (${p.target}) → ${q.sampleOutput}`,
-            voiceEn: `Found it! The middle value at index ${mid} equals ${p.target}. Output is ${q.sampleOutput}.`,
-            voiceHinglish: `Mil gaya! Middle index ${mid} par value ${val} exact target ${p.target} se match ho gayi. Final output: ${q.sampleOutput}.`,
+            voiceEn: `We checked the middle index ${mid} and found ${val}, which matches target ${p.target} exactly! We stop right here and return ${q.sampleOutput}, finishing in logarithmic O of log n time.`,
+            voiceHinglish: '',
+            codeWhat: `Verify nums[${mid}] == ${p.target} and return immediately.`,
+            codeHow: `Matching at mid ends the search early without scanning the remaining elements.`,
             activeIndex: mid,
             secondaryIndex: null,
             dimmedIndices: dimmed,
@@ -411,8 +633,10 @@ export class QuestionExplainerComponent implements OnDestroy {
           steps.push({
             label: `mid=${mid} (${val} < ${p.target}) → discard left`,
             formula: `${val} < ${p.target} → move low to ${mid + 1}`,
-            voiceEn: `At index ${mid}, ${val} is smaller than ${p.target}, so discard the left half and search right.`,
-            voiceHinglish: `Index ${mid} par ${val} chhota hai ${p.target} se, isliye left half chhod kar right half mein search karte hain.`,
+            voiceEn: `At middle index ${mid}, the value ${val} is smaller than our target ${p.target}. Since everything to the left is even smaller, we safely discard the entire left half and move low to ${mid + 1}.`,
+            voiceHinglish: '',
+            codeWhat: `Move low forward to mid + 1 (${mid + 1}).`,
+            codeHow: `Using mid + 1 skips index ${mid} itself because we already proved ${val} is too small.`,
             activeIndex: mid,
             secondaryIndex: high,
             dimmedIndices: nums.map((_, i) => i).filter((i) => i <= mid || i > high),
@@ -424,8 +648,10 @@ export class QuestionExplainerComponent implements OnDestroy {
           steps.push({
             label: `mid=${mid} (${val} > ${p.target}) → discard right`,
             formula: `${val} > ${p.target} → move high to ${mid - 1}`,
-            voiceEn: `At index ${mid}, ${val} is bigger than ${p.target}, so discard the right half and search left.`,
-            voiceHinglish: `Index ${mid} par ${val} bada hai ${p.target} se, isliye right half chhod kar left half mein search karte hain.`,
+            voiceEn: `At middle index ${mid}, the value ${val} is greater than target ${p.target}. Everything to the right is even larger, so we discard the right half completely and move high to ${mid - 1}.`,
+            voiceHinglish: '',
+            codeWhat: `Move high inward to mid - 1 (${mid - 1}).`,
+            codeHow: `Using mid - 1 skips index ${mid} itself because ${val} is strictly larger than ${p.target}.`,
             activeIndex: mid,
             secondaryIndex: low,
             dimmedIndices: nums.map((_, i) => i).filter((i) => i < low || i >= mid),
@@ -438,8 +664,10 @@ export class QuestionExplainerComponent implements OnDestroy {
       steps.push({
         label: 'Finish & return result',
         formula: `Output: ${q.sampleOutput}`,
-        voiceEn: `Search finished with output ${q.sampleOutput}. Time complexity is ${q.timeComplexity}.`,
-        voiceHinglish: `Search poori ho gayi! Output hai ${q.sampleOutput}, aur time complexity ${q.timeComplexity}.`,
+        voiceEn: `Our search window closed cleanly with output ${q.sampleOutput}. Cutting the search space in half each iteration gives ${q.timeComplexity} time and ${q.spaceComplexity} extra space.`,
+        voiceHinglish: '',
+        codeWhat: `Return final result: ${q.sampleOutput}.`,
+        codeHow: `Loop termination guarantees no unchecked candidate remains inside the original bounds.`,
         activeIndex: null,
         secondaryIndex: null,
         dimmedIndices: nums.map((_, i) => i),
@@ -449,60 +677,107 @@ export class QuestionExplainerComponent implements OnDestroy {
       return steps;
     }
 
-    // Universal 4-step animated walkthrough for every other question (all 245+ covered!)
+    // Rich 6-step mentor-style walkthrough for EVERY remaining question (all 245 covered!)
     const firstIdx = n > 0 ? 0 : null;
-    const midIdx = n > 2 ? Math.floor(n / 2) : n > 1 ? 1 : firstIdx;
+    const secondIdx = n > 1 ? 1 : firstIdx;
+    const midIdx = n > 2 ? Math.floor(n / 2) : secondIdx;
     const lastIdx = n > 1 ? n - 1 : firstIdx;
+    const c = this.concept();
+    const lines = this.codeLines();
+    const mainSetupLine = lines.find((l) => /int |vector<|map|set|deque|queue|stack|low|left|ans|res|max|min|sum|dp/i.test(l))?.trim() ?? 'Initialize variables';
+    const mainLoopLine = lines.find((l) => /\b(for|while)\b/.test(l))?.trim() ?? 'Traverse the input';
+    const mainCheckLine = lines.find((l) => /\b(if|else|swap|push|append|put)\b/.test(l))?.trim() ?? 'Apply core update rule';
+    const mainReturnLine = lines.find((l) => /\b(return|print|cout|println)\b/.test(l))?.trim() ?? 'Return final answer';
+    const isDualPtr = t.id === 'two-pointers' || t.id === 'strings';
 
     return [
       {
-        label: 'Understand the goal & input',
+        label: '1. Understand the Goal & Intuition',
         formula: `Goal: ${q.title} · Input: ${q.sampleInput}`,
-        voiceEn: `Now let's solve ${q.title}. ${q.explanation}`,
-        voiceHinglish: `Ab question dekhte hain: ${q.title}. Iska main idea ye hai — ${q.explanation}`,
+        voiceEn: `Let us break down ${q.title}. ${q.explanation} Before jumping straight into code, look at our sample input: ${q.sampleInput}. Our target output is ${q.sampleOutput}.`,
+        voiceHinglish: '',
+        codeWhat: `Read the goal carefully and note what ${q.sampleInput} should produce.`,
+        codeHow: `Defining the exact input-output contract first prevents off-by-one bugs and ensures we pick the optimal pattern before typing a single line.`,
         activeIndex: firstIdx,
-        secondaryIndex: t.id === 'two-pointers' || t.id === 'strings' ? lastIdx : null,
+        secondaryIndex: isDualPtr ? lastIdx : null,
         dimmedIndices: [],
         isFound: false,
         codeHint: 'setup',
       },
       {
-        label: `Apply ${t.title} pattern`,
+        label: `2. Why ${t.title} Works Here`,
+        formula: `${c.headline} → target ${q.timeComplexity}`,
+        voiceEn: `Why use ${t.title} for this problem? ${c.takeawayEn} Instead of doing redundant nested work, this pattern organizes our traversal cleanly so we reach ${q.sampleOutput} in ${q.timeComplexity} time.`,
+        voiceHinglish: '',
+        codeWhat: `Choose the ${t.title} strategy (${q.timeComplexity} time, ${q.spaceComplexity} space).`,
+        codeHow: c.bulletsEn[0]?.text ?? `${c.takeawayEn}`,
+        activeIndex: firstIdx,
+        secondaryIndex: isDualPtr ? lastIdx : null,
+        dimmedIndices: [],
+        isFound: false,
+        codeHint: 'setup',
+      },
+      {
+        label: '3. Initialize State & Variables',
         formula:
-          p.mode === 'array'
-            ? `Inspecting elements starting at index 0 (${p.items[0]})`
-            : p.mode === 'string'
-              ? `Scanning characters "${p.items.join('')}" using ${t.title}`
-              : `Step into the core ${t.title} logic`,
-        voiceEn: `We initialize our variables and start iterating with the ${t.title} pattern.`,
-        voiceHinglish: `Ab hum variables set karke ${t.title} pattern ke saath loop ya main logic shuru karte hain.`,
+          p.mode === 'array' && firstIdx !== null
+            ? `Setup state starting at index 0 (value ${p.items[0]})`
+            : p.mode === 'string' && firstIdx !== null
+              ? `Setup pointers on "${p.items.join('')}"`
+              : `Setup initial variables before traversal`,
+        voiceEn: `Next, we initialize the variables we need to track progress: ${mainSetupLine}. Initializing properly up front protects us against empty inputs, negative values, and starting boundary bugs.`,
+        voiceHinglish: '',
+        codeWhat: `Set up starting variables: ${mainSetupLine}`,
+        codeHow: `Good initial values guarantee our very first comparison or update is valid, even on negative numbers or single-element edge cases.`,
         activeIndex: firstIdx,
         secondaryIndex: null,
+        dimmedIndices: [],
+        isFound: false,
+        codeHint: 'setup',
+      },
+      {
+        label: '4. Step Through the Main Loop',
+        formula:
+          p.mode === 'array' && secondIdx !== null
+            ? `Loop visits elements (${p.items[0]} → ${p.items[secondIdx]} → …)`
+            : p.mode === 'string'
+              ? `Loop scans characters of "${p.items.join('')}"`
+              : `Loop processes each step of ${t.title}`,
+        voiceEn: `Now we enter the core loop: ${mainLoopLine}. Notice how we move through the data step by step instead of restarting from scratch, which keeps our runtime predictable at ${q.timeComplexity}.`,
+        voiceHinglish: '',
+        codeWhat: `Repeatedly drive the traversal using: ${mainLoopLine}`,
+        codeHow: `Each iteration makes strict progress toward termination, ensuring the algorithm finishes cleanly without infinite loops.`,
+        activeIndex: secondIdx,
+        secondaryIndex: isDualPtr ? lastIdx : null,
         dimmedIndices: [],
         isFound: false,
         codeHint: 'loop',
       },
       {
-        label: 'Process & update state',
+        label: '5. Key Decision & State Update',
         formula:
           p.mode === 'array' && midIdx !== null
-            ? `Update state around index ${midIdx} (value ${p.items[midIdx]})`
+            ? `Core check around index ${midIdx} (value ${p.items[midIdx]})`
             : p.mode === 'string' && midIdx !== null
               ? `Compare / update around '${p.items[midIdx]}'`
-              : `Core operation updates answer toward ${q.sampleOutput}`,
-        voiceEn: `At each step we update our state carefully while checking edge cases, keeping time at ${q.timeComplexity}.`,
-        voiceHinglish: `Har step par hum state aur condition update karte jaate hain. Time complexity rehti hai ${q.timeComplexity}.`,
+              : `Core check updates state toward ${q.sampleOutput}`,
+        voiceEn: `Here is the most important line in the entire solution: ${mainCheckLine}. At each element, this condition decides whether to update our best answer, move a pointer, or store state for later.`,
+        voiceHinglish: '',
+        codeWhat: `Execute the core rule: ${mainCheckLine}`,
+        codeHow: `This single decision maintains the problem invariant at every step so when the loop finishes, our tracked state holds the exact right answer.`,
         activeIndex: midIdx,
-        secondaryIndex: t.id === 'two-pointers' || t.id === 'strings' ? lastIdx : null,
-        dimmedIndices: [],
+        secondaryIndex: isDualPtr ? lastIdx : null,
+        dimmedIndices: n > 3 ? p.items.map((_, i) => i).filter((i) => i !== midIdx && (!isDualPtr || i !== lastIdx)) : [],
         isFound: false,
         codeHint: 'check',
       },
       {
-        label: `Final result: ${q.sampleOutput}`,
-        formula: `Done ✓ Output: ${q.sampleOutput} · ${q.timeComplexity} · ${q.spaceComplexity}`,
-        voiceEn: `All done! Expected output is ${q.sampleOutput}. Time complexity is ${q.timeComplexity}, and space is ${q.spaceComplexity}.`,
-        voiceHinglish: `Bas ho gaya! Final output hai ${q.sampleOutput}. Time complexity ${q.timeComplexity} aur space complexity ${q.spaceComplexity}.`,
+        label: `6. Final Output & Complexity`,
+        formula: `Done ✓ Output: ${q.sampleOutput} · Time ${q.timeComplexity} · Space ${q.spaceComplexity}`,
+        voiceEn: `Finally, return the answer: ${q.sampleOutput}. Why is this solution interview-ready? It runs in ${q.timeComplexity} time and uses ${q.spaceComplexity} extra space, cleanly handling boundary cases like empty inputs, single items, and extreme values.`,
+        voiceHinglish: '',
+        codeWhat: `Emit the final result with: ${mainReturnLine} → ${q.sampleOutput}`,
+        codeHow: `Time complexity is ${q.timeComplexity} from the traversal pattern, and extra space is ${q.spaceComplexity} for the helper variables or structures used.`,
         activeIndex: lastIdx,
         secondaryIndex: null,
         dimmedIndices: [],
