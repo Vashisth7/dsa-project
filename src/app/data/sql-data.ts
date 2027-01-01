@@ -544,14 +544,24 @@ FROM Users
 GROUP BY email
 HAVING COUNT(*) > 1;
 
--- 2. Delete duplicates keeping the lowest user_id (PostgreSQL / MySQL 8+)
+-- 2. Delete duplicates keeping the lowest user_id (PostgreSQL / SQL Server)
 WITH RankedUsers AS (
     SELECT user_id,
            ROW_NUMBER() OVER (PARTITION BY email ORDER BY user_id) AS rn
     FROM Users
 )
 DELETE FROM Users
-WHERE user_id IN (SELECT user_id FROM RankedUsers WHERE rn > 1);`,
+WHERE user_id IN (SELECT user_id FROM RankedUsers WHERE rn > 1);
+
+-- MySQL 8+ CTE syntax uses multi-table DELETE:
+-- WITH RankedUsers AS (
+--     SELECT user_id,
+--            ROW_NUMBER() OVER (PARTITION BY email ORDER BY user_id) AS rn
+--     FROM Users
+-- )
+-- DELETE u FROM Users u
+-- INNER JOIN RankedUsers r ON u.user_id = r.user_id
+-- WHERE r.rn > 1;`,
     altSqlLabel: 'MySQL Self-Join DELETE',
     altSql: `DELETE u1
 FROM Users u1
@@ -1356,7 +1366,10 @@ SELECT COALESCE(s.account_id, t.account_id) AS account_id,
        CASE
            WHEN s.account_id IS NULL THEN 'Missing in Source'
            WHEN t.account_id IS NULL THEN 'Missing in Target'
-           WHEN s.balance <> t.balance THEN 'Amount Mismatch'
+           WHEN s.balance <> t.balance
+                OR (s.balance IS NULL AND t.balance IS NOT NULL)
+                OR (s.balance IS NOT NULL AND t.balance IS NULL)
+               THEN 'Amount Mismatch'
            ELSE 'Matched'
        END AS recon_status
 FROM SourceAccounts s
@@ -1364,12 +1377,14 @@ FULL OUTER JOIN TargetAccounts t
     ON s.account_id = t.account_id
 WHERE s.account_id IS NULL
    OR t.account_id IS NULL
-   OR COALESCE(s.balance, -1) <> COALESCE(t.balance, -1);`,
+   OR s.balance <> t.balance
+   OR (s.balance IS NULL AND t.balance IS NOT NULL)
+   OR (s.balance IS NOT NULL AND t.balance IS NULL);`,
     altSqlLabel: 'MySQL Emulation (LEFT JOIN UNION RIGHT JOIN)',
     altSql: `SELECT s.account_id, s.balance AS source_balance, t.balance AS target_balance
 FROM SourceAccounts s
 LEFT JOIN TargetAccounts t ON s.account_id = t.account_id
-WHERE t.account_id IS NULL OR s.balance <> t.balance
+WHERE t.account_id IS NULL OR NOT (s.balance <=> t.balance)
 
 UNION
 

@@ -16,6 +16,21 @@ export interface ConceptArrow {
   label?: string;
 }
 
+export interface ConceptWordTrigger {
+  /** Case-insensitive word/phrase match (e.g. 'swap', 'inward', '34') */
+  match?: string;
+  /** Optional 0-based word index inside cue.narration */
+  wordIndex?: number;
+  action: 'highlight' | 'compare' | 'swap' | 'pulse' | 'showFinal' | 'movePointers';
+  target?: number;
+  targets?: number[];
+  color?: ConceptCueColor;
+  pointers?: Record<string, number>;
+  vars?: Record<string, string | number>;
+  equation?: string;
+  label?: string;
+}
+
 export interface ConceptCue {
   t: number;
   end?: number;
@@ -33,6 +48,7 @@ export interface ConceptCue {
   codeLines?: Partial<Record<'cpp' | 'java' | 'python', number[]>>;
   codeWhat?: string;
   codeHow?: string;
+  wordTriggers?: ConceptWordTrigger[];
   narration: string;
 }
 
@@ -71,6 +87,7 @@ export interface CueEngineEvents {
   onCueEnd: (cue: ConceptCue, index: number) => void;
   onComplete: () => void;
   onWord: (word: string, wordIndex: number, cue: ConceptCue) => void;
+  onTrigger: (trigger: ConceptWordTrigger, cue: ConceptCue, cueIndex: number) => void;
   onTick: (time: number, duration: number) => void;
   onStateChange: (state: CueEngineStateEvent) => void;
 }
@@ -104,14 +121,18 @@ export class CueEngine {
   private lastTs = 0;
   private wordFallbackTimer: ReturnType<typeof setInterval> | null = null;
 
+  private mutedWordTimer: ReturnType<typeof setInterval> | null = null;
   private readonly listeners: { [K in keyof CueEngineEvents]: Set<CueEngineEvents[K]> } = {
     onCueStart: new Set(),
     onCueEnd: new Set(),
     onComplete: new Set(),
     onWord: new Set(),
+    onTrigger: new Set(),
     onTick: new Set(),
     onStateChange: new Set(),
   };
+
+  private firedTriggerKeys = new Set<string>();
 
   constructor(presets: Record<string, ConceptPreset> = {}, speech: CueSpeechAdapter | null = null) {
     this.presets = presets;
@@ -182,6 +203,8 @@ export class CueEngine {
     if (!this.muted && this.speech) {
       // Voice-driven continuous chaining: NEVER cut off a sentence mid-word!
       this.speakCue(this.config.cues[startIdx], true);
+    } else {
+      this.startMutedWordTrack(this.config.cues[startIdx], startIdx);
     }
 
     this.rafId = requestAnimationFrame((now) => this.tick(now));
@@ -305,6 +328,9 @@ export class CueEngine {
       this.activeCueIndex = nextIdx;
       if (nextIdx !== -1) {
         this.emit('onCueStart', this.config.cues[nextIdx], nextIdx, { seek: false });
+        if (this.muted || !this.speech) {
+          this.startMutedWordTrack(this.config.cues[nextIdx], nextIdx);
+        }
       }
     }
 
@@ -348,7 +374,98 @@ export class CueEngine {
       clearInterval(this.wordFallbackTimer);
       this.wordFallbackTimer = null;
     }
+    if (this.mutedWordTimer !== null) {
+      clearInterval(this.mutedWordTimer);
+      this.mutedWordTimer = null;
+    }
     this.speech?.stop();
+  }
+
+  private startMutedWordTrack(cue: ConceptCue | undefined, cueIdx: number): void {
+    if (this.mutedWordTimer !== null) {
+      clearInterval(this.mutedWordTimer);
+      this.mutedWordTimer = null;
+    }
+    if (!cue) return;
+    const text = this.getNarrationText(cue);
+    if (!text) return;
+    const words = text.split(/\s+/).filter(Boolean);
+    if (!words.length) return;
+    this.firedTriggerKeys.clear();
+    const cueDurMs = Math.max(1200, ((cue.end ?? cue.t + 2.8) - cue.t) * 1000) / Math.max(0.75, this.speed);
+    const stepMs = Math.max(140, Math.floor((cueDurMs * 0.86) / words.length));
+    let wIdx = 0;
+    this.mutedWordTimer = setInterval(() => {
+      if (!this.playing || wIdx >= words.length) {
+        if (this.mutedWordTimer !== null) {
+          clearInterval(this.mutedWordTimer);
+          this.mutedWordTimer = null;
+        }
+        return;
+      }
+      this.dispatchWordAndTriggers(words[wIdx], wIdx, cue, cueIdx);
+      wIdx++;
+    }, stepMs);
+  }
+
+  private dispatchWordAndTriggers(word: string, wordIndex: number, cue: ConceptCue, cueIdx: number): void {
+    this.emit('onWord', word, wordIndex, cue);
+    const triggers = cue.wordTriggers?.length
+      ? cue.wordTriggers
+      : this.deriveAutoTriggers(cue);
+    if (!triggers.length) return;
+    const clean = word.toLowerCase().replace(/[^a-z0-9]/g, '');
+    triggers.forEach((tr, ti) => {
+      const key = `${cueIdx}:${ti}`;
+      if (this.firedTriggerKeys.has(key)) return;
+      const idxHit = typeof tr.wordIndex === 'number' && tr.wordIndex === wordIndex;
+      const matchToken = tr.match?.toLowerCase().replace(/[^a-z0-9]/g, '') ?? '';
+      const textHit = Boolean(matchToken && (clean === matchToken || clean.includes(matchToken)));
+      if (idxHit || textHit) {
+        this.firedTriggerKeys.add(key);
+        this.emit('onTrigger', tr, cue, cueIdx);
+      }
+    });
+  }
+
+  /**
+   * Automatically attaches word-synced visual motion to any cue that didn't
+   * specify explicit wordTriggers, ensuring every one of the 19 topic presets
+   * reacts live as its narration speaks.
+   */
+  private deriveAutoTriggers(cue: ConceptCue): ConceptWordTrigger[] {
+    if (cue.action === 'swap' && cue.targets && cue.targets.length >= 2) {
+      return [
+        {
+          match: 'swap',
+          action: 'swap',
+          targets: [cue.targets[0], cue.targets[1]],
+        },
+      ];
+    }
+    if (cue.action === 'compare' && cue.targets && cue.targets.length >= 2) {
+      return [
+        { match: 'compare', action: 'compare', targets: [cue.targets[0], cue.targets[1]], color: 'amber' },
+        { match: 'with', action: 'compare', targets: [cue.targets[0], cue.targets[1]], color: 'amber' },
+      ];
+    }
+    if (cue.action === 'highlight' && cue.target !== undefined) {
+      return [
+        { match: 'index', action: 'pulse', target: cue.target, color: cue.color ?? 'amber' },
+      ];
+    }
+    if (cue.action === 'showFinal') {
+      return [
+        {
+          match: 'return',
+          action: 'showFinal',
+          target: cue.target,
+          targets: cue.targets,
+          color: 'green',
+        },
+      ];
+    }
+    return [];
   }
 
   private speakCue(cue: ConceptCue, autoAdvance: boolean): void {
@@ -361,7 +478,13 @@ export class CueEngine {
 
     const words = text.split(/\s+/).filter(Boolean);
     const estMs = Math.max(2400, Math.round((text.length * 52) / this.speed));
+    const cueIdx = this.activeCueIndex;
+    this.firedTriggerKeys.clear();
     let sawBoundary = false;
+
+    const handleWord = (word: string, wordIndex: number) => {
+      this.dispatchWordAndTriggers(word, wordIndex, cue, cueIdx);
+    };
 
     const stepMs = Math.max(150, Math.floor((estMs * 0.9) / Math.max(words.length, 1)));
     let wIdx = 0;
@@ -374,7 +497,7 @@ export class CueEngine {
         }
         return;
       }
-      this.emit('onWord', words[wIdx], wIdx, cue);
+      handleWord(words[wIdx], wIdx);
       wIdx++;
     }, stepMs);
 
@@ -391,7 +514,7 @@ export class CueEngine {
       },
       (word, wordIndex) => {
         sawBoundary = true;
-        this.emit('onWord', word, wordIndex, cue);
+        handleWord(word, wordIndex);
       },
     );
   }

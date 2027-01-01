@@ -47,13 +47,13 @@ public class Main {
     static void arrayBasics() {
         int[] fixedArr = {1, 2, 3, 4, 5};      // initialized array
         int[] zeroed = new int[5];             // defaults to 0
-        List<Integer> dyn = new ArrayList<>(); // dynamic list
-        dyn.add(10);
-        dyn.add(20);
+        int[] filled = new int[5];
+        Arrays.fill(filled, -1);               // 5 copies of -1
+        List<Integer> dyn = new ArrayList<>(Arrays.asList(10, 20, 30)); // dynamic list
+        dyn.add(40);
 
-        System.out.println("fixedArr: " + Arrays.toString(fixedArr));
-        System.out.println("zeroed: " + Arrays.toString(zeroed));
-        System.out.println("dyn: " + dyn);
+        System.out.println("fixedArr[0]=" + fixedArr[0] + ", zeroed[0]=" + zeroed[0]);
+        System.out.println("filled[0]=" + filled[0] + ", dyn=" + dyn);
     }
 
     public static void main(String[] args) {
@@ -61,14 +61,14 @@ public class Main {
     }
 }`,
           python: `def array_basics():
-    arr = [1, 2, 3, 4, 5]      # dynamic list
-    zeroed = [0] * 5           # 5 zeros
-    filled = [-1] * 5          # 5 copies of -1
-    arr.append(6)
+    fixed_arr = [1, 2, 3, 4, 5]  # initialized list
+    zeroed = [0] * 5             # 5 zeros
+    filled = [-1] * 5            # 5 copies of -1
+    dyn = [10, 20, 30]           # dynamic list
+    dyn.append(40)
 
-    print("arr:", arr)
-    print("zeroed:", zeroed)
-    print("filled:", filled)
+    print(f"fixedArr[0]={fixed_arr[0]}, zeroed[0]={zeroed[0]}")
+    print(f"filled[0]={filled[0]}, dyn={dyn}")
 
 if __name__ == "__main__":
     array_basics()`,

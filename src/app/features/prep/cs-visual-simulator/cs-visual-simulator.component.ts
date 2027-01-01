@@ -71,7 +71,7 @@ interface CsSimStep {
           </div>
           <div class="cs-win-controls">
             <button type="button" class="cs-ctrl primary" [class.running]="isPlaying()" (click)="togglePlay()">
-              {{ isPlaying() ? '⏸ Pause' : '▶ Play + Voice' }}
+              {{ isPlaying() ? '⏸ Pause' : '▶ Play' }}
             </button>
             <div class="cs-speed-group" role="group" aria-label="Voice narration speed">
               @for (s of voiceSpeeds; track s) {
@@ -711,7 +711,7 @@ interface CsSimStep {
             (click)="next()"
             [disabled]="stepIndex() >= steps().length - 1"
           >
-            {{ stepIndex() >= steps().length - 1 ? 'Done ✓' : 'Next step' }}
+            {{ stepIndex() >= steps().length - 1 ? 'Done ✓' : 'Next' }}
           </button>
           <span class="cs-step-ratio">{{ stepIndex() + 1 }} / {{ steps().length }}</span>
         </div>

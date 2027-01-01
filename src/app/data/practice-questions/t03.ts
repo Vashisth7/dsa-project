@@ -1244,13 +1244,16 @@ public class Main {
         System.out.println("Most frequent: " + mostFrequentChar(s));
     }
 }`,
-          python: `from collections import Counter
-
-
-def most_frequent_char(s):
-    if not s:
-        return ''
-    return Counter(s).most_common(1)[0][0]
+          python: `def most_frequent_char(s):
+    freq = {}
+    best = ''
+    max_cnt = 0
+    for c in s:
+        freq[c] = freq.get(c, 0) + 1
+        if freq[c] > max_cnt:
+            max_cnt = freq[c]
+            best = c
+    return best
 
 
 if __name__ == "__main__":

@@ -191,8 +191,10 @@ export class VoiceNarratorService {
 
         if (onWord) {
           utter.onboundary = (ev) => {
-            if (settled || currentToken !== this.token || ev.name !== 'word') return;
-            const prefix = cleanText.slice(0, ev.charIndex).trim();
+            if (settled || currentToken !== this.token) return;
+            if (ev.name && ev.name !== 'word') return;
+            const charIdx = Math.max(0, Math.min(cleanText.length, ev.charIndex || 0));
+            const prefix = cleanText.slice(0, charIdx).trim();
             const idx = Math.min(words.length - 1, prefix ? prefix.split(/\s+/).length : 0);
             onWord(words[idx] ?? '', idx);
           };
@@ -293,9 +295,9 @@ export class VoiceNarratorService {
     if (this.cachedVoice) {
       this.statusText.set(`Voice ready · ${this.shortVoiceName(this.cachedVoice)}`);
     } else if (this.voices.length > 0) {
-      this.statusText.set('No female English voice on device — timed captions mode');
+      this.statusText.set('No English voice on device — timed captions mode');
     } else {
-      this.statusText.set('Ready · Female English voice auto-selected');
+      this.statusText.set('Ready · English voice auto-selected');
     }
   }
 
@@ -325,12 +327,6 @@ export class VoiceNarratorService {
   }
 
   private pickBestFemaleEnglishVoice(): SpeechSynthesisVoice | null {
-    const english = this.voices.filter(
-      (v) => this.isEnglishVoice(v) && !this.isKnownMaleVoice(v),
-    );
-    const femaleOnly = english.filter((v) => this.isKnownFemaleVoice(v));
-    if (!femaleOnly.length) return null;
-
     const score = (v: SpeechSynthesisVoice): number => {
       let s = 0;
       if (/en[-_]IN/i.test(v.lang)) s += 120;
@@ -344,7 +340,18 @@ export class VoiceNarratorService {
       return s;
     };
 
-    return [...femaleOnly].sort((a, b) => score(b) - score(a))[0] ?? null;
+    const allEnglish = this.voices.filter((v) => this.isEnglishVoice(v));
+    const nonMaleEnglish = allEnglish.filter((v) => !this.isKnownMaleVoice(v));
+    const femaleOnly = nonMaleEnglish.filter((v) => this.isKnownFemaleVoice(v));
+
+    // Prefer known female English voices first, then neutral/unknown English,
+    // and only fall back to any English voice so speech never silently fails.
+    const pool = femaleOnly.length
+      ? femaleOnly
+      : nonMaleEnglish.length
+        ? nonMaleEnglish
+        : allEnglish;
+    return [...pool].sort((a, b) => score(b) - score(a))[0] ?? null;
   }
 
   private loadEnabled(): boolean {
@@ -359,7 +366,7 @@ export class VoiceNarratorService {
   private loadSpeed(): number {
     try {
       const saved = Number(localStorage.getItem(SPEED_KEY));
-      return [0.75, 1, 1.25, 1.2, 1.45].includes(saved) ? saved : 1;
+      return [0.75, 1, 1.25].includes(saved) ? saved : 1;
     } catch {
       return 1;
     }

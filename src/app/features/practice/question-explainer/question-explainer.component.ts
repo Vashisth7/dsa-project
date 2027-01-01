@@ -1,11 +1,17 @@
 import { Component, OnDestroy, computed, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
 import { PracticeLanguage, PracticeQuestion, PracticeTopicGroup } from '../../../data/practice-questions/types';
 import { getTopicConcept } from '../../../data/topic-concepts';
-import { getConceptPreset, getQuestionCuePreset } from '../../../data/concept-cues';
+import { getQuestionCuePreset } from '../../../data/concept-cues';
+import { getTreeVisualPreset, TreeVisualPreset, TreeVisualStep } from '../../../data/tree-visuals';
+import { getSqVisualPreset, SqVisualPreset, SqVisualStep } from '../../../data/stack-queue-visuals';
 import { ConceptCue, ConceptPreset } from '../../../core/services/cue-engine';
 import { VoiceNarratorService } from '../../../core/services/voice-narrator.service';
-import { TopicConceptVisualComponent } from '../topic-concept-visual/topic-concept-visual.component';
-import { ConceptVisualizerComponent } from '../concept-visualizer/concept-visualizer.component';
+import {
+  ConceptVisualizerComponent,
+  VisualizerBlockSnapshot,
+} from '../concept-visualizer/concept-visualizer.component';
+import { TreeVisualizerComponent } from '../tree-visualizer/tree-visualizer.component';
+import { StackQueueVisualizerComponent } from '../stack-queue-visualizer/stack-queue-visualizer.component';
 
 interface QuestionStep {
   label: string;
@@ -22,15 +28,16 @@ interface QuestionStep {
 }
 
 interface ParsedSample {
-  mode: 'array' | 'string' | 'topic';
+  mode: 'array' | 'string' | 'tokens' | 'none';
   items: string[];
   target: number | null;
+  kindLabel: string;
 }
 
 @Component({
   selector: 'dsa-question-explainer',
   standalone: true,
-  imports: [TopicConceptVisualComponent, ConceptVisualizerComponent],
+  imports: [ConceptVisualizerComponent, TreeVisualizerComponent, StackQueueVisualizerComponent],
   styleUrl: './question-explainer.component.css',
   template: `
     <div class="qe-wrap">
@@ -45,7 +52,15 @@ interface ParsedSample {
             <strong>{{ captionTitle() }}</strong>
             <span>{{ narrator.statusText() }}</span>
           </div>
-          <p>{{ captionText() }}</p>
+          <p>
+            @if (!cuePreset() && liveWords().length > 0 && isPlaying()) {
+              @for (w of liveWords(); track $index) {
+                <span class="qe-cap-word" [class.active]="liveWordIdx() === $index">{{ w }}</span>{{ ' ' }}
+              }
+            } @else {
+              {{ captionText() }}
+            }
+          </p>
         </div>
 
         <div class="qe-voice-controls">
@@ -105,7 +120,19 @@ interface ParsedSample {
             </div>
 
             <div class="qe-stage-box">
-              @if (cuePreset(); as preset) {
+              @if (treePreset(); as tp) {
+                <dsa-tree-visualizer
+                  style="width: 100%;"
+                  [preset]="tp"
+                  [step]="activeTreeStep()!"
+                />
+              } @else if (sqPreset(); as sqp) {
+                <dsa-stack-queue-visualizer
+                  style="width: 100%;"
+                  [preset]="sqp"
+                  [step]="activeSqStep()!"
+                />
+              } @else if (cuePreset(); as preset) {
                 <dsa-concept-visualizer
                   style="width: 100%;"
                   [preset]="preset"
@@ -113,23 +140,37 @@ interface ParsedSample {
                   [kicker]="'CUE-DRIVEN VISUALIZER'"
                   (cueStart)="onCueStart($event)"
                   (playingChange)="onCuePlayingChange($event)"
+                  (blocksChange)="onVizBlocksChange($event)"
                   (completed)="onCueComplete()"
                 />
-              } @else if (parsed().mode === 'array' || parsed().mode === 'string') {
-                <div class="qe-tiles">
-                  @for (item of parsed().items; track $index) {
+              } @else if (parsed().mode !== 'none' && displayItems().length > 0) {
+                <div class="qe-q-visual-head">
+                  <span class="qe-q-kicker">{{ parsed().kindLabel }}</span>
+                  <strong class="qe-q-title">{{ visualTitle() }}</strong>
+                </div>
+                <div
+                  class="qe-tiles"
+                  [class.compact]="displayItems().length >= 7"
+                  [class.dense]="displayItems().length >= 9"
+                  [class.xdense]="displayItems().length >= 11"
+                  [class.wide-tok]="parsed().mode === 'tokens' && displayItems().some((x) => x.length > 3)"
+                >
+                  @for (item of displayItems(); track $index) {
                     <div class="qe-tile-col">
-                      @if (currentStep().activeIndex === $index) {
+                      @if (effectiveActiveIndex() === $index) {
                         <span class="qe-ptr">{{ pointerLabel($index, 'primary') }}</span>
-                      } @else if (currentStep().secondaryIndex === $index) {
+                      } @else if (effectiveSecondaryIndex() === $index) {
                         <span class="qe-ptr">{{ pointerLabel($index, 'secondary') }}</span>
                       } @else {
                         <span class="qe-ptr-spacer"></span>
                       }
                       <div
                         class="qe-tile"
-                        [class.active]="!currentStep().isFound && (currentStep().activeIndex === $index || currentStep().secondaryIndex === $index)"
-                        [class.found]="currentStep().isFound && (currentStep().activeIndex === $index || currentStep().secondaryIndex === $index)"
+                        [class.active]="!currentStep().isFound && (effectiveActiveIndex() === $index || effectiveSecondaryIndex() === $index)"
+                        [class.found]="currentStep().isFound && (effectiveActiveIndex() === $index || effectiveSecondaryIndex() === $index)"
+                        [class.swap-up]="liveSwapUp() === $index"
+                        [class.swap-down]="liveSwapDown() === $index"
+                        [class.pulse]="livePulseIdx() === $index"
                         [class.dim]="currentStep().dimmedIndices.includes($index)"
                       >
                         {{ item }}
@@ -138,19 +179,19 @@ interface ParsedSample {
                     </div>
                   }
                 </div>
-              } @else if (fallback3dPreset(); as topicPreset) {
-                <dsa-concept-visualizer
-                  style="width: 100%;"
-                  [preset]="topicPreset"
-                  [hideTransport]="true"
-                  [kicker]="'3D CONCEPT PREVIEW'"
-                />
               } @else {
-                <dsa-topic-concept-visual [visualType]="concept().visualType" />
+                <div class="qe-q-visual-head">
+                  <span class="qe-q-kicker">{{ topic().title.toUpperCase() }}</span>
+                  <strong class="qe-q-title">{{ visualTitle() }}</strong>
+                </div>
+                <div class="qe-concept-summary-box">
+                  <div class="qe-summary-row"><span>Input</span><code>{{ question().sampleInput }}</code></div>
+                  <div class="qe-summary-row out"><span>Output</span><code>{{ question().sampleOutput }}</code></div>
+                </div>
               }
             </div>
 
-            <div class="qe-formula">{{ currentStep().formula }}</div>
+            <div class="qe-formula" [class.motion-pop]="liveStatusPulse()">{{ liveFormula() }}</div>
 
             <div class="qe-io-grid">
               <div class="qe-io-card">
@@ -296,6 +337,23 @@ export class QuestionExplainerComponent implements OnDestroy {
   protected readonly stepIndex = signal<number>(0);
   protected readonly isPlaying = signal<boolean>(false);
   protected readonly activeCue = signal<ConceptCue | null>(null);
+  protected readonly vizBlocks = signal<VisualizerBlockSnapshot[] | null>(null);
+
+  // Live word-triggered motion state for ALL 245 fallback questions
+  protected readonly liveItems = signal<string[] | null>(null);
+  protected readonly liveActiveIdx = signal<number | null>(null);
+  protected readonly liveSecondaryIdx = signal<number | null>(null);
+  protected readonly liveSwapUp = signal<number | null>(null);
+  protected readonly liveSwapDown = signal<number | null>(null);
+  protected readonly livePulseIdx = signal<number | null>(null);
+  protected readonly liveWordIdx = signal<number>(-1);
+  protected readonly liveStatusNote = signal<string | null>(null);
+  protected readonly liveStatusPulse = signal<boolean>(false);
+
+  private fallbackWordTimer: ReturnType<typeof setInterval> | null = null;
+  private swapClearTimer: ReturnType<typeof setTimeout> | null = null;
+  private pulseClearTimer: ReturnType<typeof setTimeout> | null = null;
+  private swapStepCursor = 0;
 
   protected readonly speeds = [0.75, 1, 1.25];
   protected readonly langs: ReadonlyArray<{ id: PracticeLanguage; label: string }> = [
@@ -305,20 +363,90 @@ export class QuestionExplainerComponent implements OnDestroy {
   ];
 
   protected readonly concept = computed(() => getTopicConcept(this.topic().id));
-  protected readonly cuePreset = computed<ConceptPreset | null>(() =>
-    getQuestionCuePreset(this.question().id),
+  protected readonly treePreset = computed<TreeVisualPreset | null>(() =>
+    getTreeVisualPreset(this.question().id),
   );
-  protected readonly fallback3dPreset = computed<ConceptPreset | null>(() =>
-    getConceptPreset(this.topic().id),
+  protected readonly activeTreeStep = computed<TreeVisualStep | null>(() => {
+    const tp = this.treePreset();
+    if (!tp) return null;
+    return tp.steps[this.stepIndex()] ?? tp.steps[0];
+  });
+  protected readonly sqPreset = computed<SqVisualPreset | null>(() =>
+    getSqVisualPreset(this.question().id),
+  );
+  protected readonly activeSqStep = computed<SqVisualStep | null>(() => {
+    const sqp = this.sqPreset();
+    if (!sqp) return null;
+    return sqp.steps[this.stepIndex()] ?? sqp.steps[0];
+  });
+  protected readonly cuePreset = computed<ConceptPreset | null>(() =>
+    this.treePreset() || this.sqPreset() ? null : getQuestionCuePreset(this.question().id),
   );
   protected readonly parsed = computed<ParsedSample>(() => this.parseSampleInput(this.question().sampleInput));
   protected readonly steps = computed<QuestionStep[]>(() => this.buildSteps());
   protected readonly currentStep = computed(() => this.steps()[this.stepIndex()] ?? this.steps()[0]);
   protected readonly codeLines = computed(() => this.question().solutions[this.activeLang()].split('\n'));
 
+  protected readonly displayItems = computed<string[]>(() => this.liveItems() ?? this.parsed().items);
+  protected readonly effectiveActiveIndex = computed<number | null>(() =>
+    this.liveActiveIdx() !== null ? this.liveActiveIdx() : this.currentStep().activeIndex,
+  );
+  protected readonly effectiveSecondaryIndex = computed<number | null>(() =>
+    this.liveSecondaryIdx() !== null ? this.liveSecondaryIdx() : this.currentStep().secondaryIndex,
+  );
+  protected readonly liveWords = computed<string[]>(() =>
+    this.currentStep().voiceEn.split(/\s+/).filter(Boolean),
+  );
+  protected readonly liveFormula = computed<string>(
+    () => this.liveStatusNote() ?? this.currentStep().formula,
+  );
+
+  protected readonly visualTitle = computed<string>(() => {
+    const q = this.question();
+    const shortTitle = q.title.replace(/\.$/, '');
+    return `${shortTitle} · ${q.sampleInput.split('\n')[0]}`;
+  });
+
   protected readonly codeMiniBlocks = computed(() => {
+    const sqp = this.sqPreset();
+    const sqs = this.activeSqStep();
+    if (sqp && sqs) {
+      if (sqp.layout === 'circular-queue' && sqs.ring) {
+        return sqs.ring.map((r) => ({
+          val: r.value ?? '—',
+          state: r.state === 'found' ? 'found' : r.state === 'active' ? 'active' : r.value === null ? 'dim' : 'idle',
+        }));
+      }
+      const src = sqs.items?.length ? sqs.items : (sqs.items2 ?? []);
+      return src.slice(0, 6).map((it) => ({
+        val: it.value,
+        state: it.state === 'found' ? 'found' : it.state === 'active' ? 'active' : 'idle',
+      }));
+    }
+    const tp = this.treePreset();
+    const ts = this.activeTreeStep();
+    if (tp && ts) {
+      const panel = tp.panels[0];
+      const ps = ts.panelStates?.[0];
+      const found = new Set(ps?.foundNodes ?? ts.foundNodes ?? []);
+      const active = new Set(ps?.activeNodes ?? ts.activeNodes ?? []);
+      const visited = new Set(ps?.visitedNodes ?? ts.visitedNodes ?? []);
+      return panel.nodes.map((n) => ({
+        val: n.label,
+        state: found.has(n.id)
+          ? 'found'
+          : active.has(n.id)
+            ? 'active'
+            : visited.has(n.id)
+              ? 'idle'
+              : 'dim',
+      }));
+    }
     const cuePreset = this.cuePreset();
-    const p = this.parsed();
+    const vizSnap = this.vizBlocks();
+    if (cuePreset && vizSnap && vizSnap.length > 0) {
+      return vizSnap;
+    }
     const cue = this.activeCue();
     if (cuePreset) {
       const activeSet = new Set<number>();
@@ -340,14 +468,17 @@ export class QuestionExplainerComponent implements OnDestroy {
                 : 'idle',
       }));
     }
-    const items = p.items.length > 0 ? p.items : (this.fallback3dPreset()?.data.array ?? []);
+    // NEVER leak another topic's generic demo array (e.g. "radar") into a question's strip!
+    const items = this.displayItems();
     const st = this.currentStep();
+    const aIdx = this.effectiveActiveIndex();
+    const sIdx = this.effectiveSecondaryIndex();
     return items.map((val, idx) => ({
       val,
       state:
-        st.isFound && (st.activeIndex === idx || st.secondaryIndex === idx)
+        st.isFound && (aIdx === idx || sIdx === idx)
           ? 'found'
-          : st.activeIndex === idx || st.secondaryIndex === idx
+          : aIdx === idx || sIdx === idx
             ? 'active'
             : st.dimmedIndices.includes(idx)
               ? 'dim'
@@ -364,6 +495,22 @@ export class QuestionExplainerComponent implements OnDestroy {
   );
 
   protected readonly activeApproach = computed(() => {
+    const sqp = this.sqPreset();
+    if (sqp) {
+      return {
+        approach: sqp.approach,
+        whyItWorks: sqp.whyItWorks,
+        edgeCases: sqp.edgeCases,
+      };
+    }
+    const tp = this.treePreset();
+    if (tp) {
+      return {
+        approach: tp.approach,
+        whyItWorks: tp.whyItWorks,
+        edgeCases: tp.edgeCases,
+      };
+    }
     const preset = this.cuePreset();
     if (preset?.approach) {
       return {
@@ -401,6 +548,16 @@ export class QuestionExplainerComponent implements OnDestroy {
   });
 
   private activeLineIndices = computed<number[]>(() => {
+    const sqs = this.activeSqStep();
+    if (sqs) {
+      const langLines = sqs.codeLines[this.activeLang()];
+      if (langLines && langLines.length > 0) return langLines;
+    }
+    const ts = this.activeTreeStep();
+    if (ts) {
+      const langLines = ts.codeLines[this.activeLang()];
+      if (langLines && langLines.length > 0) return langLines;
+    }
     const cue = this.activeCue();
     if (this.cuePreset() && cue?.codeLines) {
       const langLines = cue.codeLines[this.activeLang()];
@@ -433,6 +590,8 @@ export class QuestionExplainerComponent implements OnDestroy {
       const initialCue = this.cuePreset()?.cues[0] ?? null;
       untracked(() => {
         this.stopAll();
+        this.vizBlocks.set(null);
+        this.resetLiveMotion();
         this.stepIndex.set(0);
         this.activeCue.set(initialCue);
       });
@@ -454,6 +613,10 @@ export class QuestionExplainerComponent implements OnDestroy {
 
   protected onCuePlayingChange(playing: boolean): void {
     this.isPlaying.set(playing);
+  }
+
+  protected onVizBlocksChange(blocks: VisualizerBlockSnapshot[]): void {
+    this.vizBlocks.set(blocks);
   }
 
   protected onCueComplete(): void {
@@ -490,6 +653,7 @@ export class QuestionExplainerComponent implements OnDestroy {
       return;
     }
     this.stopAll();
+    this.resetLiveMotion();
     this.stepIndex.set(target);
   }
 
@@ -501,6 +665,7 @@ export class QuestionExplainerComponent implements OnDestroy {
       return;
     }
     this.stopAll();
+    this.resetLiveMotion();
     this.stepIndex.set(target);
   }
 
@@ -513,6 +678,7 @@ export class QuestionExplainerComponent implements OnDestroy {
     }
     const wasPlaying = this.isPlaying();
     this.stopAll();
+    this.resetLiveMotion();
     this.stepIndex.set(idx);
     if (wasPlaying) {
       this.isPlaying.set(true);
@@ -528,43 +694,340 @@ export class QuestionExplainerComponent implements OnDestroy {
   }
 
   private stopAll(): void {
+    this.clearLiveTimers();
     this.conceptViz()?.pause();
     this.narrator.stop();
     this.isPlaying.set(false);
   }
 
+  private clearLiveTimers(): void {
+    if (this.fallbackWordTimer !== null) {
+      clearInterval(this.fallbackWordTimer);
+      this.fallbackWordTimer = null;
+    }
+    if (this.swapClearTimer !== null) {
+      clearTimeout(this.swapClearTimer);
+      this.swapClearTimer = null;
+    }
+    if (this.pulseClearTimer !== null) {
+      clearTimeout(this.pulseClearTimer);
+      this.pulseClearTimer = null;
+    }
+  }
+
+  private resetLiveMotion(): void {
+    this.clearLiveTimers();
+    this.liveItems.set(null);
+    this.liveActiveIdx.set(null);
+    this.liveSecondaryIdx.set(null);
+    this.liveSwapUp.set(null);
+    this.liveSwapDown.set(null);
+    this.livePulseIdx.set(null);
+    this.liveWordIdx.set(-1);
+    this.liveStatusNote.set(null);
+    this.liveStatusPulse.set(false);
+    this.swapStepCursor = 0;
+  }
+
   private runCurrentStep(): void {
     const step = this.currentStep();
-    this.narrator.speak(step.voiceEn, () => {
+    const words = step.voiceEn.split(/\s+/).filter(Boolean);
+    const rate = Math.max(0.75, this.narrator.speed());
+    const estMs = Math.max(2400, Math.round((step.voiceEn.length * 52) / rate));
+    const stepMs = Math.max(170, Math.floor((estMs * 0.9) / Math.max(words.length, 1)));
+    let sawBoundary = false;
+    let cursor = 0;
+    let sweepIdx = 0;
+
+    // Reset per-step motion markers (especially liveActiveIdx/liveSecondaryIdx so Step 6
+    // never inherits a stale highlight from Step 5!).
+    this.liveActiveIdx.set(null);
+    this.liveSecondaryIdx.set(null);
+    this.liveSwapUp.set(null);
+    this.liveSwapDown.set(null);
+    this.livePulseIdx.set(null);
+    this.liveWordIdx.set(-1);
+    this.liveStatusNote.set(null);
+    if (this.stepIndex() === 0) {
+      this.liveItems.set(null);
+      this.swapStepCursor = 0;
+    }
+
+    const onSpoken = (word: string, wordIdx: number) => {
       if (!this.isPlaying()) return;
-      if (this.stepIndex() < this.steps().length - 1) {
-        this.stepIndex.update((i) => i + 1);
-        this.runCurrentStep();
-      } else {
-        this.isPlaying.set(false);
+      this.liveWordIdx.set(wordIdx);
+      sweepIdx = this.driveMotionFromWord(word, wordIdx, words.length, sweepIdx);
+    };
+
+    this.fallbackWordTimer = setInterval(() => {
+      if (sawBoundary || !this.isPlaying() || cursor >= words.length) {
+        if (this.fallbackWordTimer !== null) {
+          clearInterval(this.fallbackWordTimer);
+          this.fallbackWordTimer = null;
+        }
+        return;
       }
-    });
+      onSpoken(words[cursor], cursor);
+      cursor++;
+    }, stepMs);
+
+    this.narrator.speak(
+      step.voiceEn,
+      () => {
+        if (this.fallbackWordTimer !== null) {
+          clearInterval(this.fallbackWordTimer);
+          this.fallbackWordTimer = null;
+        }
+        if (!this.isPlaying()) return;
+        if (this.stepIndex() < this.steps().length - 1) {
+          this.stepIndex.update((i) => i + 1);
+          this.runCurrentStep();
+        } else {
+          this.liveWordIdx.set(-1);
+          this.isPlaying.set(false);
+        }
+      },
+      (word, wordIdx) => {
+        sawBoundary = true;
+        onSpoken(word, wordIdx);
+      },
+    );
+  }
+
+  /**
+   * Drives live cube movement across ALL 245 fallback questions as each
+   * explanation word is spoken (with zero false result highlights).
+   */
+  private driveMotionFromWord(word: string, wordIdx: number, totalWords: number, sweepIdx: number): number {
+    const p = this.parsed();
+    const n = p.items.length;
+    const clean = word.toLowerCase().replace(/[^a-z0-9]/g, '');
+    const titleLower = this.question().title.toLowerCase();
+    const isReverseLike = /\b(reverse|palindrome|mirror|rotate|swap)\b/.test(titleLower);
+
+    // Non-array/string conceptual questions: pulse the formula card on key words
+    if (n === 0 || (p.mode !== 'array' && p.mode !== 'string')) {
+      if (/\b(start|loop|check|update|compare|swap|push|pop|result|return|output|done)\b/.test(clean)) {
+        this.triggerStatusPulse();
+      }
+      return sweepIdx;
+    }
+
+    const st = this.currentStep();
+
+    // Step 6 (final result): never hijack highlights with positional/comparison words!
+    if (st.isFound) {
+      if (/\b(return|output|answer|result|done|finally)\b/.test(clean)) {
+        this.triggerStatusPulse();
+      }
+      return sweepIdx;
+    }
+
+    // Reverse / Swap motion: physically swap mirror pairs when action words are spoken!
+    if (
+      isReverseLike &&
+      /\b(swap|swapping|exchange|flip|reverse|reversed|trade|mirror|symmetric|symmetrically)\b/.test(clean) &&
+      n >= 2 &&
+      !st.isFound
+    ) {
+      const pairCount = Math.floor(n / 2);
+      if (this.swapStepCursor < pairCount) {
+        const l = this.swapStepCursor;
+        const r = n - 1 - this.swapStepCursor;
+        const arr = [...(this.liveItems() ?? p.items)];
+        const tmp = arr[l];
+        arr[l] = arr[r];
+        arr[r] = tmp;
+        this.liveItems.set(arr);
+        this.liveActiveIdx.set(l);
+        this.liveSecondaryIdx.set(r);
+        this.liveSwapUp.set(l);
+        this.liveSwapDown.set(r);
+        this.liveStatusNote.set(
+          p.mode === 'string'
+            ? `⚡ swap('${tmp}', '${arr[l]}') → "${arr.join('')}"`
+            : `⚡ swap(${tmp}, ${arr[l]}) → [${arr.join(', ')}]`,
+        );
+        this.triggerStatusPulse();
+        this.swapStepCursor++;
+        if (this.swapClearTimer) clearTimeout(this.swapClearTimer);
+        this.swapClearTimer = setTimeout(() => {
+          this.liveSwapUp.set(null);
+          this.liveSwapDown.set(null);
+        }, 620);
+        return sweepIdx;
+      }
+    }
+
+    // Step 4 (Main loop): smoothly sweep active pointer across every element!
+    if (st.codeHint === 'loop' && n >= 2) {
+      const bucket = Math.min(n - 1, Math.floor((wordIdx / Math.max(1, totalWords)) * n));
+      if (bucket !== sweepIdx || wordIdx === 0) {
+        this.liveActiveIdx.set(bucket);
+        this.liveSecondaryIdx.set(null);
+        this.livePulseIdx.set(bucket);
+        this.liveStatusNote.set(`Scanning index ${bucket} (value ${this.displayItems()[bucket]})`);
+        this.clearPulseSoon();
+        return bucket;
+      }
+      return sweepIdx;
+    }
+
+    // Positional/action cue words move pointers immediately
+    if (/\b(left|first|start|begin|low|front)\b/.test(clean)) {
+      this.liveActiveIdx.set(0);
+      this.livePulseIdx.set(0);
+      this.clearPulseSoon();
+    } else if (/\b(right|last|end|high|back)\b/.test(clean)) {
+      this.liveActiveIdx.set(n - 1);
+      this.livePulseIdx.set(n - 1);
+      this.clearPulseSoon();
+    } else if (/\b(mid|middle|center|half)\b/.test(clean)) {
+      const mid = Math.floor(n / 2);
+      this.liveActiveIdx.set(mid);
+      this.livePulseIdx.set(mid);
+      this.clearPulseSoon();
+    } else if (/\b(compare|check|greater|smaller|less|equal|match|condition|update|max|min)\b/.test(clean)) {
+      const a = Math.min(n - 1, Math.max(0, this.effectiveActiveIndex() ?? 0));
+      const b = n > 1 ? Math.min(n - 1, (a + 1) % n) : null;
+      this.liveActiveIdx.set(a);
+      this.liveSecondaryIdx.set(b);
+      this.livePulseIdx.set(a);
+      this.clearPulseSoon();
+    } else if (/\b(return|output|answer|result|done|finally)\b/.test(clean)) {
+      if (st.isFound) {
+        this.liveActiveIdx.set(st.activeIndex);
+        this.liveSecondaryIdx.set(null);
+        this.triggerStatusPulse();
+      }
+    }
+
+    return sweepIdx;
+  }
+
+  private clearPulseSoon(): void {
+    if (this.pulseClearTimer) clearTimeout(this.pulseClearTimer);
+    this.pulseClearTimer = setTimeout(() => {
+      this.livePulseIdx.set(null);
+    }, 420);
+  }
+
+  private triggerStatusPulse(): void {
+    this.liveStatusPulse.set(true);
+    setTimeout(() => this.liveStatusPulse.set(false), 380);
   }
 
   private parseSampleInput(raw: string): ParsedSample {
     const targetMatch = raw.match(/target\s*=\s*(-?\d+)/i);
     const target = targetMatch ? Number(targetMatch[1]) : null;
+    const firstLine = raw.split('\n')[0];
 
-    const arrMatch = raw.match(/\[\s*(-?\d+(?:\s*,\s*-?\d+){1,10})\s*\]/);
+    // 1. Numeric / decimal / null arrays (up to 16 items!)
+    const arrMatch = raw.match(/\[\s*(-?\d+(?:\.\d+)?|null)(?:\s*,\s*(-?\d+(?:\.\d+)?|null)){1,15}\s*\]/i);
     if (arrMatch) {
-      const items = arrMatch[1].split(',').map((s) => s.trim());
-      return { mode: 'array', items, target };
+      const items = arrMatch[0]
+        .slice(1, -1)
+        .split(',')
+        .map((s) => s.trim());
+      return { mode: 'array', items, target, kindLabel: 'ARRAY TRACE' };
     }
 
-    const strMatch = raw.match(/["']([^"']{2,10})["']/);
+    // 2. Binary strings in bit-manipulation questions (e.g. "binary: 11101" or "(1001)")
+    const binMatch = raw.match(/(?:binary:\s*|\()([01]{3,12})\)?/i);
+    if (binMatch && /\b(bit|binary|xor|set|flip|palindrome)\b/i.test(this.question().title)) {
+      return { mode: 'string', items: binMatch[1].split(''), target, kindLabel: 'BINARY BITS' };
+    }
+
+    // 3. Quoted strings (up to 16 chars kept in full; longer trimmed cleanly with "…")
+    const strMatch = firstLine.match(/["']([^"']{2,})["']/);
     if (strMatch) {
-      return { mode: 'string', items: strMatch[1].split(''), target };
+      const s = strMatch[1];
+      const items = s.length <= 12 ? s.split('') : [...s.slice(0, 11).split(''), '…'];
+      return {
+        mode: 'string',
+        items: items.map((ch) => (ch === ' ' ? '␣' : ch)),
+        target,
+        kindLabel: 'STRING TRACE',
+      };
     }
 
-    return { mode: 'topic', items: [], target };
+    // 4. Linked-list arrow sequences (e.g. "3 -> 2 -> 0 -> -4")
+    const llMatch = firstLine.match(/(-?\d+(?:\s*(?:->|→|<->)\s*-?\d+){1,7})/);
+    if (llMatch) {
+      const items = llMatch[1].split(/\s*(?:->|→|<->)\s*/).map((s) => s.trim());
+      return { mode: 'tokens', items, target, kindLabel: 'LINKED LIST NODES' };
+    }
+
+    // 5. Stack / Queue / Heap / List operation sequences (keep max 5 so it always fits inside the box!)
+    const ops = firstLine.match(/\b(?:push|pop|enqueue|enQueue|dequeue|insertHead|insertTail|insert|addNum|put|get|peek|top|front|Rear|getMin|findMedian)\([^)]*\)/g);
+    if (ops && ops.length >= 2) {
+      return { mode: 'tokens', items: ops.slice(0, 5), target, kindLabel: 'OPERATIONS' };
+    }
+
+    // 6. Digit-focused problems (sum of digits, reverse a number, Armstrong, addDigits)
+    const digitNum = firstLine.match(/\bn\s*=\s*-?(\d{2,9})\b/i);
+    if (digitNum && /\b(digit|reverse a number|armstrong|palindrome)\b/i.test(this.question().title)) {
+      return { mode: 'string', items: digitNum[1].split(''), target, kindLabel: 'DIGITS TRACE' };
+    }
+
+    // 7. Sequence / DP / Recursion single parameter n (e.g. n = 5 → 1..5 or 0..5)
+    const nMatch = firstLine.match(/^\s*n\s*=\s*(\d+)\s*$/i);
+    if (nMatch) {
+      const nVal = Number(nMatch[1]);
+      if (nVal >= 2 && nVal <= 10) {
+        const items = Array.from({ length: nVal }, (_, i) => String(i + 1));
+        return { mode: 'tokens', items, target, kindLabel: `STEPS (n = ${nVal})` };
+      }
+    }
+
+    // 8. Tuple / pair lists (e.g. [(0, 1), (0, 2), (1, 2), (2, 3)])
+    const pairs = firstLine.match(/\(\s*-?\d+\s*,\s*-?\d+\s*\)/g);
+    if (pairs && pairs.length >= 2) {
+      return { mode: 'tokens', items: pairs.slice(0, 7).map((p) => p.replace(/\s+/g, '')), target, kindLabel: 'PAIRS / EDGES' };
+    }
+
+    // 9. Numeric arguments (e.g. "a = 48, b = 18", "n = 29, 25", "x = 16; x = 27")
+    const nums = firstLine.match(/-?\d+(?:\.\d+)?/g);
+    if (nums && nums.length >= 1) {
+      return { mode: 'tokens', items: nums.slice(0, 8), target, kindLabel: 'VALUES TRACE' };
+    }
+
+    return { mode: 'none', items: [], target, kindLabel: this.topic().title.toUpperCase() };
   }
 
   private buildSteps(): QuestionStep[] {
+    const sqp = this.sqPreset();
+    if (sqp) {
+      return sqp.steps.map((s) => ({
+        label: s.label,
+        formula: s.formula,
+        voiceEn: s.narration,
+        voiceHinglish: s.narration,
+        codeWhat: s.codeWhat,
+        codeHow: s.codeHow,
+        activeIndex: null,
+        secondaryIndex: null,
+        dimmedIndices: [],
+        isFound: Boolean(s.isFinal),
+        codeHint: s.isFinal ? 'done' : 'check',
+      }));
+    }
+    const tp = this.treePreset();
+    if (tp) {
+      return tp.steps.map((s) => ({
+        label: s.label,
+        formula: s.formula,
+        voiceEn: s.narration,
+        voiceHinglish: s.narration,
+        codeWhat: s.codeWhat,
+        codeHow: s.codeHow,
+        activeIndex: null,
+        secondaryIndex: null,
+        dimmedIndices: [],
+        isFound: Boolean(s.isFinal),
+        codeHint: s.isFinal ? 'done' : 'check',
+      }));
+    }
     const cuePreset = this.cuePreset();
     if (cuePreset) {
       return cuePreset.cues.map((c) => ({
@@ -677,11 +1140,12 @@ export class QuestionExplainerComponent implements OnDestroy {
       return steps;
     }
 
-    // Rich 6-step mentor-style walkthrough for EVERY remaining question (all 245 covered!)
+    // Honest 6-step mentor-style walkthrough for remaining questions:
+    // NEVER highlight an arbitrary index (like lastIdx or midIdx) as the answer!
     const firstIdx = n > 0 ? 0 : null;
     const secondIdx = n > 1 ? 1 : firstIdx;
-    const midIdx = n > 2 ? Math.floor(n / 2) : secondIdx;
     const lastIdx = n > 1 ? n - 1 : firstIdx;
+    const resultIdx = this.resolveExactResultIndex(p, q.title, q.sampleOutput);
     const c = this.concept();
     const lines = this.codeLines();
     const mainSetupLine = lines.find((l) => /int |vector<|map|set|deque|queue|stack|low|left|ans|res|max|min|sum|dp/i.test(l))?.trim() ?? 'Initialize variables';
@@ -692,12 +1156,20 @@ export class QuestionExplainerComponent implements OnDestroy {
 
     return [
       {
-        label: '1. Understand the Goal & Intuition',
-        formula: `Goal: ${q.title} · Input: ${q.sampleInput}`,
-        voiceEn: `Let us break down ${q.title}. ${q.explanation} Before jumping straight into code, look at our sample input: ${q.sampleInput}. Our target output is ${q.sampleOutput}.`,
+        label: '1. Real Example & Target Output',
+        formula:
+          p.mode === 'array' && p.items.length > 0
+            ? `arr = [${p.items.join(', ')}] → ${q.sampleOutput}`
+            : p.mode === 'string' && p.items.length > 0
+              ? `s = "${p.items.join('')}" → ${q.sampleOutput}`
+              : `${q.sampleInput} → ${q.sampleOutput}`,
+        voiceEn: `Start with our real example: ${q.sampleInput}. The answer we want is ${q.sampleOutput}. ${q.explanation}`,
         voiceHinglish: '',
-        codeWhat: `Read the goal carefully and note what ${q.sampleInput} should produce.`,
-        codeHow: `Defining the exact input-output contract first prevents off-by-one bugs and ensures we pick the optimal pattern before typing a single line.`,
+        codeWhat:
+          p.mode === 'array' && p.items.length > 0
+            ? `Input: arr = [${p.items.join(', ')}]. Target output: ${q.sampleOutput}.`
+            : `Input: ${q.sampleInput}. Target output: ${q.sampleOutput}.`,
+        codeHow: `Tracing concrete values like ${p.items.length ? p.items[0] : q.sampleInput} keeps every index and edge case clear before writing code.`,
         activeIndex: firstIdx,
         secondaryIndex: isDualPtr ? lastIdx : null,
         dimmedIndices: [],
@@ -755,19 +1227,14 @@ export class QuestionExplainerComponent implements OnDestroy {
       },
       {
         label: '5. Key Decision & State Update',
-        formula:
-          p.mode === 'array' && midIdx !== null
-            ? `Core check around index ${midIdx} (value ${p.items[midIdx]})`
-            : p.mode === 'string' && midIdx !== null
-              ? `Compare / update around '${p.items[midIdx]}'`
-              : `Core check updates state toward ${q.sampleOutput}`,
+        formula: `Core check: ${mainCheckLine}`,
         voiceEn: `Here is the most important line in the entire solution: ${mainCheckLine}. At each element, this condition decides whether to update our best answer, move a pointer, or store state for later.`,
         voiceHinglish: '',
         codeWhat: `Execute the core rule: ${mainCheckLine}`,
         codeHow: `This single decision maintains the problem invariant at every step so when the loop finishes, our tracked state holds the exact right answer.`,
-        activeIndex: midIdx,
-        secondaryIndex: isDualPtr ? lastIdx : null,
-        dimmedIndices: n > 3 ? p.items.map((_, i) => i).filter((i) => i !== midIdx && (!isDualPtr || i !== lastIdx)) : [],
+        activeIndex: null,
+        secondaryIndex: null,
+        dimmedIndices: [],
         isFound: false,
         codeHint: 'check',
       },
@@ -778,12 +1245,47 @@ export class QuestionExplainerComponent implements OnDestroy {
         voiceHinglish: '',
         codeWhat: `Emit the final result with: ${mainReturnLine} → ${q.sampleOutput}`,
         codeHow: `Time complexity is ${q.timeComplexity} from the traversal pattern, and extra space is ${q.spaceComplexity} for the helper variables or structures used.`,
-        activeIndex: lastIdx,
+        activeIndex: resultIdx,
         secondaryIndex: null,
         dimmedIndices: [],
         isFound: true,
         codeHint: 'done',
       },
     ];
+  }
+
+  /**
+   * Returns a result index ONLY when the output unambiguously identifies a single element
+   * in the parsed input array (prevents highlighting wrong elements like the last index).
+   */
+  private resolveExactResultIndex(p: ParsedSample, title: string, sampleOutput: string): number | null {
+    if (p.mode !== 'array' || p.items.length === 0) return null;
+    const trimmed = sampleOutput.trim();
+    const numMatch = trimmed.match(/^-?\d+$/);
+    if (!numMatch) return null;
+    const val = numMatch[0];
+    const t = title.toLowerCase();
+
+    // Never treat aggregate counts/sums/lengths/distances as an element value.
+    if (/\b(count|sum|product|length|size|distance|steps|ways|profit|area|difference|xor|avg|average|total|number of|how many|frequency|depth|height|diameter|perimeter|missing|moves|swaps|operations|cost|water)\b/.test(t)) {
+      return null;
+    }
+
+    // Direct value-selection problems: highlight only when that value occurs uniquely.
+    if (/\b(second largest|second smallest|largest|smallest|maximum|minimum|max element|min element|majority element|single number|unique element|kth largest|kth smallest|duplicate)\b/.test(t)) {
+      const matches: number[] = [];
+      p.items.forEach((item, idx) => {
+        if (item.trim() === val) matches.push(idx);
+      });
+      return matches.length === 1 ? matches[0] : null;
+    }
+
+    // Index-returning search problems: validate bounds.
+    if (/\b(index of|find the index|binary search|search insert|peak element)\b/.test(t)) {
+      const idx = Number(val);
+      return Number.isInteger(idx) && idx >= 0 && idx < p.items.length ? idx : null;
+    }
+
+    return null;
   }
 }

@@ -14,10 +14,16 @@ import {
   ConceptCue,
   ConceptCueColor,
   ConceptPreset,
+  ConceptWordTrigger,
   CueEngine,
   CueSpeechAdapter,
 } from '../../../core/services/cue-engine';
 import { VoiceNarratorService } from '../../../core/services/voice-narrator.service';
+
+export interface VisualizerBlockSnapshot {
+  val: number | string;
+  state: 'idle' | 'active' | 'found' | 'dim';
+}
 
 interface Block3DItem {
   id: number;
@@ -26,6 +32,7 @@ interface Block3DItem {
   color: ConceptCueColor;
   dimmed: boolean;
   lift: boolean;
+  arc?: 'up' | 'down' | null;
 }
 
 @Component({
@@ -62,6 +69,24 @@ interface Block3DItem {
             <div class="c3d-eq" [class.result]="isComplete()">{{ eq }}</div>
           }
 
+          @if (activeArrow(); as arr) {
+            <svg
+              class="c3d-arcs"
+              [attr.width]="stageWidth()"
+              height="218"
+              aria-hidden="true"
+            >
+              <path
+                class="c3d-arc-path"
+                [attr.d]="swapArcPath(arr.from, arr.to, true)"
+              />
+              <path
+                class="c3d-arc-path lower"
+                [attr.d]="swapArcPath(arr.from, arr.to, false)"
+              />
+            </svg>
+          }
+
           @for (block of blocks(); track block.id) {
             <button
               type="button"
@@ -70,6 +95,8 @@ interface Block3DItem {
               [class.hot]="block.color === 'amber' || block.color === 'blue'"
               [class.result]="block.color === 'green'"
               [class.lift]="block.lift"
+              [class.arc-up]="block.arc === 'up'"
+              [class.arc-down]="block.arc === 'down'"
               [class.dim]="block.dimmed"
               [style.left.px]="xOf(block.slot)"
               (click)="inspectCell(block.slot)"
@@ -162,6 +189,10 @@ export class ConceptVisualizerComponent implements OnDestroy {
   readonly cueEnd = output<{ cue: ConceptCue; index: number }>();
   readonly completed = output<void>();
   readonly playingChange = output<boolean>();
+  readonly blocksChange = output<VisualizerBlockSnapshot[]>();
+
+  private arcTimer: ReturnType<typeof setTimeout> | null = null;
+  private cueSwapDone = new Set<number>();
 
   private readonly narrator = inject(VoiceNarratorService);
 
@@ -256,6 +287,10 @@ export class ConceptVisualizerComponent implements OnDestroy {
       this.activeWordIdx.set(wordIndex);
     });
 
+    this.engine.on('onTrigger', (trigger, _cue, cueIdx) => {
+      this.applyWordTrigger(trigger, cueIdx);
+    });
+
     this.engine.on('onComplete', () => {
       this.completed.emit();
     });
@@ -278,7 +313,18 @@ export class ConceptVisualizerComponent implements OnDestroy {
   }
 
   ngOnDestroy(): void {
+    if (this.arcTimer) clearTimeout(this.arcTimer);
     this.engine.destroy();
+  }
+
+  protected swapArcPath(fromSlot: number, toSlot: number, top: boolean): string {
+    const half = this.cubeSize() / 2;
+    const ax = this.xOf(fromSlot) + half;
+    const bx = this.xOf(toSlot) + half;
+    const mid = (ax + bx) / 2;
+    const base = top ? 88 : 148;
+    const ctrl = top ? 34 : 196;
+    return `M ${ax} ${base} Q ${mid} ${ctrl} ${bx} ${base}`;
   }
 
   protected xOf(index: number): number {
@@ -361,6 +407,11 @@ export class ConceptVisualizerComponent implements OnDestroy {
   }
 
   private resetVisuals(config: ConceptPreset): void {
+    this.cueSwapDone.clear();
+    if (this.arcTimer) {
+      clearTimeout(this.arcTimer);
+      this.arcTimer = null;
+    }
     this.arrayValues.set([...config.data.array]);
     this.blocks.set(
       config.data.array.map((val, i) => ({
@@ -403,6 +454,15 @@ export class ConceptVisualizerComponent implements OnDestroy {
       }));
       for (let i = 0; i <= idx; i++) {
         const c = cfg.cues[i];
+        const isCurrentWithWordSwap =
+          i === idx && Boolean(c.wordTriggers?.some((wt) => wt.action === 'swap'));
+        if (i === idx) {
+          // Clear current cue's word-swap keys so replays & seeks re-trigger cleanly.
+          for (const k of Array.from(this.cueSwapDone)) {
+            if (Math.floor(k / 100) === idx) this.cueSwapDone.delete(k);
+          }
+        }
+        if (isCurrentWithWordSwap && !isSeek) continue;
         if (c.action === 'swap' && c.targets && c.targets.length >= 2) {
           const [a, b] = c.targets;
           const ba = nextBlocks.find((x) => x.slot === a);
@@ -414,8 +474,9 @@ export class ConceptVisualizerComponent implements OnDestroy {
         }
       }
     } else {
-      nextBlocks = this.blocks().map((b) => ({ ...b, color: 'neutral', dimmed: false, lift: false }));
-      if (cue.action === 'swap' && cue.targets && cue.targets.length >= 2) {
+      nextBlocks = this.blocks().map((b) => ({ ...b, color: 'neutral', dimmed: false, lift: false, arc: null }));
+      const hasWordSwap = Boolean(cue.wordTriggers?.some((wt) => wt.action === 'swap'));
+      if (cue.action === 'swap' && cue.targets && cue.targets.length >= 2 && !hasWordSwap) {
         const [a, b] = cue.targets;
         const ba = nextBlocks.find((x) => x.slot === a);
         const bb = nextBlocks.find((x) => x.slot === b);
@@ -475,8 +536,121 @@ export class ConceptVisualizerComponent implements OnDestroy {
     this.activeActionLabel.set(`Step ${idx + 1} · ${cue.action}`);
     this.bannerText.set(cue.label ?? '');
 
+    // If this is a live (non-seek) swap cue without a word-trigger swap, animate arcs cleanly!
+    const hasWordSwap = Boolean(cue.wordTriggers?.some((wt) => wt.action === 'swap'));
+    if (!isSeek && cue.action === 'swap' && cue.targets && cue.targets.length >= 2 && !hasWordSwap) {
+      this.markArcPair(nextBlocks, cue.targets[0], cue.targets[1]);
+      this.activeArrow.set({ from: cue.targets[0], to: cue.targets[1] });
+    }
+
+    this.emitBlocksSnapshot(nextBlocks);
+
     const text = this.engine.getNarrationText(cue);
     this.captionWords.set(text.split(/\s+/).filter(Boolean));
     this.activeWordIdx.set(-1);
+  }
+
+  private applyWordTrigger(trigger: ConceptWordTrigger, cueIdx: number): void {
+    let cur = this.blocks().map((b) => ({ ...b }));
+    if (trigger.action === 'swap' && trigger.targets && trigger.targets.length >= 2) {
+      const [slotA, slotB] = trigger.targets;
+      const ba = cur.find((x) => x.slot === slotA);
+      const bb = cur.find((x) => x.slot === slotB);
+      if (ba && bb && !this.cueSwapDone.has(cueIdx * 100 + slotA * 10 + slotB)) {
+        this.cueSwapDone.add(cueIdx * 100 + slotA * 10 + slotB);
+        ba.arc = 'up';
+        bb.arc = 'down';
+        ba.color = 'amber';
+        bb.color = 'amber';
+        ba.lift = false;
+        bb.lift = false;
+        ba.dimmed = false;
+        bb.dimmed = false;
+        ba.slot = slotB;
+        bb.slot = slotA;
+        this.activeArrow.set({ from: slotA, to: slotB });
+        if (this.arcTimer) clearTimeout(this.arcTimer);
+        this.arcTimer = setTimeout(() => {
+          this.blocks.set(
+            this.blocks().map((x) =>
+              x.arc ? { ...x, arc: null, color: 'green', lift: false } : x,
+            ),
+          );
+          this.activeArrow.set(null);
+          this.emitBlocksSnapshot(this.blocks());
+        }, 640);
+      }
+    } else if (trigger.action === 'highlight' && trigger.target !== undefined) {
+      cur = cur.map((b) =>
+        b.slot === trigger.target
+          ? { ...b, color: trigger.color ?? 'amber', dimmed: false, lift: true, arc: null }
+          : { ...b, color: 'neutral', lift: false, arc: null },
+      );
+    } else if (trigger.action === 'compare' && trigger.targets?.length) {
+      const set = new Set(trigger.targets);
+      cur = cur.map((b) => ({
+        ...b,
+        color: set.has(b.slot) ? trigger.color ?? 'amber' : 'neutral',
+        dimmed: !set.has(b.slot),
+        lift: set.has(b.slot),
+        arc: null,
+      }));
+    } else if (trigger.action === 'pulse') {
+      const set = new Set<number>(trigger.targets ?? []);
+      if (trigger.target !== undefined) set.add(trigger.target);
+      cur = cur.map((b) =>
+        set.has(b.slot)
+          ? { ...b, color: trigger.color ?? 'amber', lift: true, dimmed: false }
+          : b,
+      );
+    } else if (trigger.action === 'showFinal') {
+      const set = new Set<number>(trigger.targets ?? []);
+      if (trigger.target !== undefined) set.add(trigger.target);
+      cur = cur.map((b) => ({
+        ...b,
+        color: set.size === 0 || set.has(b.slot) ? 'green' : 'neutral',
+        dimmed: set.size > 0 && !set.has(b.slot),
+        lift: set.size === 0 || set.has(b.slot),
+        arc: null,
+      }));
+      this.isComplete.set(true);
+    }
+
+    this.blocks.set(cur);
+    this.arrayValues.set([...cur].sort((a, b) => a.slot - b.slot).map((b) => b.val));
+    if (trigger.pointers) this.pointers.set({ ...trigger.pointers });
+    if (trigger.vars) this.vars.set({ ...this.vars(), ...trigger.vars });
+    if (trigger.equation) this.equationText.set(trigger.equation);
+    if (trigger.label) this.bannerText.set(trigger.label);
+    this.emitBlocksSnapshot(cur);
+  }
+
+  private markArcPair(blocks: Block3DItem[], slotA: number, slotB: number): void {
+    const ba = blocks.find((b) => b.slot === slotB); // already swapped
+    const bb = blocks.find((b) => b.slot === slotA);
+    if (ba) ba.arc = 'up';
+    if (bb) bb.arc = 'down';
+    if (this.arcTimer) clearTimeout(this.arcTimer);
+    this.arcTimer = setTimeout(() => {
+      this.blocks.set(this.blocks().map((x) => (x.arc ? { ...x, arc: null } : x)));
+      this.activeArrow.set(null);
+    }, 640);
+  }
+
+  private emitBlocksSnapshot(blocks: Block3DItem[]): void {
+    const ordered = [...blocks].sort((a, b) => a.slot - b.slot);
+    this.blocksChange.emit(
+      ordered.map((b) => ({
+        val: b.val,
+        state:
+          b.color === 'green'
+            ? 'found'
+            : b.color === 'amber' || b.color === 'blue'
+              ? 'active'
+              : b.dimmed
+                ? 'dim'
+                : 'idle',
+      })),
+    );
   }
 }

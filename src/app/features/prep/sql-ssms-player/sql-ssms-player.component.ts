@@ -92,7 +92,7 @@ const SQL_FUNCTIONS = new Set([
             [class.running]="isPlaying()"
             (click)="toggleRun()"
           >
-            {{ isPlaying() ? '⏸ Pause' : '▶ Execute + Voice (F5)' }}
+            {{ isPlaying() ? '⏸ Pause' : '▶ Play (F5)' }}
           </button>
           <button
             type="button"
@@ -101,7 +101,7 @@ const SQL_FUNCTIONS = new Set([
             [disabled]="stepIndex() <= 0 && !isTyping()"
             title="Previous execution step"
           >
-            ← Prev
+            Back
           </button>
           <button
             type="button"
@@ -110,7 +110,7 @@ const SQL_FUNCTIONS = new Set([
             [disabled]="stepIndex() >= steps().length - 1 && !isTyping()"
             title="Next execution step"
           >
-            Next →
+            Next
           </button>
           <button
             type="button"
@@ -415,7 +415,7 @@ export class SqlSsmsPlayerComponent implements OnDestroy {
           title: 'WHERE filters individual rows',
           clauseSnippet: whereSnippet,
           explanation:
-            'Each row is tested against your WHERE condition. Non-matching rows are dropped (shown crossed out in red below). Column aliases from SELECT cannot be used here yet!',
+            'Each row is tested against your WHERE condition and non-matching rows are dropped before grouping or SELECT. Column aliases from SELECT cannot be used here yet!',
           narration: `Next is WHERE. SQL Server checks every row against ${this.humanizeSql(whereSnippet)} and drops rows that do not match. Because SELECT has not run yet, column aliases are not available here.`,
           lineIndices: whereLines,
           rowMode: 'filter',
@@ -599,7 +599,30 @@ export class SqlSsmsPlayerComponent implements OnDestroy {
     if (this.hasStartedStepping() && this.currentStep().phase !== 'done') {
       return `Paused at Step ${this.stepIndex() + 1} of ${this.steps().length} (${this.currentStep().badge}). Click Next → or Execute + Voice (F5).`;
     }
-    return 'Query executed successfully.';
+    return this.resultTable()
+      ? 'Expected result table shown below (conceptual walkthrough).'
+      : this.hasCustomInputTable()
+        ? 'Sample table preview (conceptual walkthrough — not live DB execution).'
+        : 'Illustrative preview table (conceptual walkthrough — not live DB execution).';
+  });
+
+  private readonly hasCustomInputTable = computed(() => {
+    const tbl = this.question().tables?.[0];
+    return Boolean(tbl && tbl.headers.length > 0 && tbl.rows.length > 0);
+  });
+
+  private readonly resultTable = computed(() => {
+    const tables = this.question().tables;
+    if (!tables || tables.length < 2) return null;
+    const candidate = tables[1];
+    if (
+      candidate.headers.length > 0 &&
+      candidate.rows.length > 0 &&
+      /result|output/i.test(candidate.title)
+    ) {
+      return { headers: candidate.headers, rows: candidate.rows };
+    }
+    return null;
   });
 
   private readonly baseGrid = computed(() => {
@@ -618,19 +641,29 @@ export class SqlSsmsPlayerComponent implements OnDestroy {
     };
   });
 
-  protected readonly gridHeaders = computed(() => this.baseGrid().headers);
+  protected readonly gridHeaders = computed(() => {
+    const res = this.resultTable();
+    if (this.currentStep().rowMode === 'final' && res) return res.headers;
+    return this.baseGrid().headers;
+  });
 
   protected readonly gridRows = computed<GridRow[]>(() => {
     const step = this.currentStep();
+    const res = this.resultTable();
+    if (step.rowMode === 'final' && res) {
+      return res.rows.map((cells) => ({ cells, state: 'match' }));
+    }
+
     const raw = this.baseGrid().rows;
     const hidden = new Set(step.hiddenRows ?? []);
 
     if (step.rowMode === 'sort') {
+      const desc = this.isOrderDesc();
       const sorted = [...raw].sort((a, b) => {
         const na = Number(a[a.length - 1]);
         const nb = Number(b[b.length - 1]);
-        if (!Number.isNaN(na) && !Number.isNaN(nb)) return nb - na;
-        return b[0].localeCompare(a[0]);
+        if (!Number.isNaN(na) && !Number.isNaN(nb)) return desc ? nb - na : na - nb;
+        return desc ? b[0].localeCompare(a[0]) : a[0].localeCompare(b[0]);
       });
       return sorted.map((cells) => ({ cells, state: 'sorted' }));
     }
@@ -644,7 +677,7 @@ export class SqlSsmsPlayerComponent implements OnDestroy {
     if (step.rowMode === 'filter') {
       return raw.map((cells, idx) => ({
         cells,
-        state: hidden.has(idx) ? 'filtered' : 'match',
+        state: hidden.has(idx) ? 'filtered' : 'normal',
       }));
     }
 
@@ -963,19 +996,63 @@ export class SqlSsmsPlayerComponent implements OnDestroy {
   }
 
   private filterIndices(): number[] {
-    const count = this.baseGrid().rows.length;
-    return count >= 3 ? [1] : [];
+    // Do NOT fabricate dropped rows (e.g. never cross out row index 1 blindly when
+    // we have not evaluated the WHERE predicate against real data).
+    return [];
   }
 
   private limitIndices(): number[] {
-    const count = this.baseGrid().rows.length;
-    return count >= 4 ? [2, 3] : count >= 3 ? [2] : [];
+    const raw = this.baseGrid().rows;
+    const range = this.primaryStatementRange();
+    const primaryCode = this.sqlLines()
+      .slice(range.start, range.end + 1)
+      .map((l) => this.stripInlineComment(l))
+      .join(' ');
+    const limitMatch =
+      primaryCode.match(/\bLIMIT\s+(\d+)(?:\s+OFFSET\s+(\d+))?/i) ??
+      primaryCode.match(/\bTOP\s+(\d+)/i) ??
+      primaryCode.match(/\bFETCH\s+NEXT\s+(\d+)\s+ROWS?/i);
+    if (!limitMatch) return [];
+    const n = Number(limitMatch[1]);
+    const offset = limitMatch[2] ? Number(limitMatch[2]) : 0;
+    if (Number.isNaN(n) || n < 0) return [];
+    const hidden: number[] = [];
+    for (let i = 0; i < raw.length; i++) {
+      if (i < offset || i >= offset + n) hidden.push(i);
+    }
+    return hidden;
+  }
+
+  private isOrderDesc(): boolean {
+    const range = this.primaryStatementRange();
+    const primaryCode = this.sqlLines()
+      .slice(range.start, range.end + 1)
+      .map((l) => this.stripInlineComment(l))
+      .join(' ');
+    const orderMatch = primaryCode.match(/\bORDER\s+BY\s+[^;]+/i);
+    if (!orderMatch) return false;
+    return /\bDESC\b/i.test(orderMatch[0]);
   }
 
   private selectedColIndices(): number[] {
-    const len = this.baseGrid().headers.length;
-    if (len <= 2) return [0, 1].slice(0, len);
-    return [1, len - 1];
+    const headers = this.baseGrid().headers;
+    const range = this.primaryStatementRange();
+    const selectLines = this.findSelectLines(range);
+    const selectText = selectLines
+      .map((i) => this.stripInlineComment(this.sqlLines()[i] ?? ''))
+      .join(' ');
+    if (/\bSELECT\s+\*/i.test(selectText)) {
+      return headers.map((_, idx) => idx);
+    }
+    const lowerSelect = selectText.toLowerCase();
+    const matched: number[] = [];
+    headers.forEach((h, idx) => {
+      const token = h.toLowerCase();
+      if (token && new RegExp(`\\b${token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(lowerSelect)) {
+        matched.push(idx);
+      }
+    });
+    return matched;
   }
 
   private titleCase(raw: string): string {

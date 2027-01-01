@@ -27,6 +27,10 @@ export const CONCEPT_PRESETS: Record<string, ConceptPreset> = {
         vars: { max: 7, i: 0 },
         narration:
           'We begin at the very first element, index 0, which holds 7. Without seeing anything else yet, 7 is our best guess for the maximum.',
+        wordTriggers: [
+          { match: 'first', action: 'pulse', target: 0, color: 'blue', pointers: { i: 0, max: 0 } },
+          { match: '7', action: 'highlight', target: 0, color: 'amber', vars: { max: 7, i: 0 } },
+        ],
       },
       {
         t: 2.8,
@@ -55,6 +59,10 @@ export const CONCEPT_PRESETS: Record<string, ConceptPreset> = {
         vars: { max: 9, i: 2 },
         narration:
           'Now we reach index 2 and find 9. Because 9 beats 7, we immediately update our maximum to 9.',
+        wordTriggers: [
+          { match: '9', action: 'highlight', target: 2, color: 'amber', pointers: { i: 2, max: 2 }, vars: { max: 9, i: 2 } },
+          { match: 'update', action: 'pulse', target: 2, color: 'green', pointers: { i: 2, max: 2 }, vars: { max: 9, i: 2 } },
+        ],
       },
       {
         t: 8.5,
@@ -185,8 +193,8 @@ export const CONCEPT_PRESETS: Record<string, ConceptPreset> = {
         arrow: { from: 3, to: 5, label: 'right half' },
         equation: 'lo = mid + 1 = 3',
         label: 'Eliminate left half',
-        pointers: { lo: 3, mid: 4, hi: 5 },
-        vars: { lo: 3, mid: 4, hi: 5 },
+        pointers: { lo: 3, hi: 5 },
+        vars: { lo: 3, mid: '—', hi: 5 },
         narration:
           'Because the array is sorted, nothing on the left can be 23. We slide lo to index 3 and cut the search space in half.',
       },
@@ -255,6 +263,9 @@ export const CONCEPT_PRESETS: Record<string, ConceptPreset> = {
         vars: { swaps: 1, status: 'swapping' },
         narration:
           'Swapping index 0 and index 1 puts 1 neatly at the front of the array.',
+        wordTriggers: [
+          { match: 'swapping', action: 'swap', targets: [0, 1], vars: { swaps: 1, status: 'swapped' } },
+        ],
       },
       {
         t: 6.0,
@@ -267,6 +278,9 @@ export const CONCEPT_PRESETS: Record<string, ConceptPreset> = {
         vars: { swaps: 2, status: 'swapping' },
         narration:
           'Next, trading 5 with 2 moves 2 toward the front and places 5 securely at the end.',
+        wordTriggers: [
+          { match: 'trading', action: 'swap', targets: [1, 3], vars: { swaps: 2, status: 'swapped' } },
+        ],
       },
       {
         t: 9.0,
@@ -286,12 +300,12 @@ export const CONCEPT_PRESETS: Record<string, ConceptPreset> = {
 
   'two-pointers': {
     id: 'two-pointers',
-    title: 'Two Pointers: Pair Sum = 9',
+    title: 'Two Pointers: Pair Sum = 10',
     duration: 12.0,
     data: {
-      array: [1, 3, 4, 6, 8],
+      array: [1, 3, 4, 7, 10],
       pointers: { lo: 0, hi: 4 },
-      vars: { target: 9, sum: '—' },
+      vars: { target: 10, sum: '—' },
       bars: true,
     },
     cues: [
@@ -301,27 +315,30 @@ export const CONCEPT_PRESETS: Record<string, ConceptPreset> = {
         action: 'compare',
         targets: [0, 4],
         dimNonActive: true,
-        arrow: { from: 0, to: 4, label: '1 + 8 = 9' },
-        equation: 'arr[0]+arr[4] = 9',
-        label: 'Check both outer ends',
+        arrow: { from: 0, to: 4, label: '1 + 10 = 11' },
+        equation: '1 + 10 = 11 > 10 → hi--',
+        label: 'Sum too big — move right pointer in',
         pointers: { lo: 0, hi: 4 },
-        vars: { target: 9, sum: 9 },
+        vars: { target: 10, sum: 11 },
         narration:
-          'With a sorted array, start one pointer on the smallest number and another on the largest number.',
+          'With a sorted array, start one pointer on the smallest number and another on the largest. Here 1 plus 10 is 11, which is greater than 10, so move the right pointer inward.',
       },
       {
         t: 3.0,
         end: 6.0,
         action: 'compare',
-        targets: [1, 4],
+        targets: [0, 3],
         dimNonActive: true,
-        arrow: { from: 1, to: 4, label: '3 + 8 = 11' },
-        equation: '3 + 8 = 11 > 9 → hi--',
-        label: 'Too big — move right pointer in',
-        pointers: { lo: 1, hi: 4 },
-        vars: { target: 9, sum: 11 },
+        arrow: { from: 0, to: 3, label: '1 + 7 = 8' },
+        equation: '1 + 7 = 8 < 10 → lo++',
+        label: 'Sum too small — move left pointer in',
+        pointers: { lo: 0, hi: 3 },
+        vars: { target: 10, sum: 8 },
         narration:
-          'Whenever the sum overshoots our target of 9, moving the right pointer inward always lowers the sum.',
+          'Now 1 plus 7 equals 8, which is smaller than 10. Moving the left pointer one step right always increases the sum.',
+        wordTriggers: [
+          { match: 'left', action: 'compare', targets: [1, 3], pointers: { lo: 1, hi: 3 }, vars: { sum: '8 → next' } },
+        ],
       },
       {
         t: 6.0,
@@ -329,13 +346,16 @@ export const CONCEPT_PRESETS: Record<string, ConceptPreset> = {
         action: 'compare',
         targets: [1, 3],
         dimNonActive: true,
-        arrow: { from: 1, to: 3, label: '3 + 6 = 9' },
-        equation: 'arr[1]+arr[3] = 9 ✓',
+        arrow: { from: 1, to: 3, label: '3 + 7 = 10' },
+        equation: 'arr[1] + arr[3] = 10 ✓',
         label: 'Exact pair found!',
         pointers: { lo: 1, hi: 3 },
-        vars: { target: 9, sum: '9 ✓' },
+        vars: { target: 10, sum: '10 ✓' },
         narration:
-          'At indices 1 and 3, 3 plus 6 equals exactly 9. We found a valid pair without checking every combination.',
+          'At indices 1 and 3, 3 plus 7 equals exactly 10. We found a valid pair without checking every combination.',
+        wordTriggers: [
+          { match: '10', action: 'pulse', targets: [1, 3], color: 'green', pointers: { lo: 1, hi: 3 }, vars: { sum: '10 ✓' } },
+        ],
       },
       {
         t: 9.0,
@@ -345,7 +365,7 @@ export const CONCEPT_PRESETS: Record<string, ConceptPreset> = {
         color: 'green',
         label: 'Pair = [1, 3]',
         pointers: { lo: 1, hi: 3 },
-        vars: { target: 9, sum: '9 ✓' },
+        vars: { target: 10, sum: '10 ✓' },
         reveal: 'Linear scan O(n) time, O(1) extra space',
         narration:
           'Return indices 1 and 3. Two converging pointers turn a slow nested loop into a clean single pass.',
@@ -411,10 +431,10 @@ export const CONCEPT_PRESETS: Record<string, ConceptPreset> = {
         color: 'green',
         label: 'Best sum = 9',
         pointers: { lo: 2, hi: 4 },
-        vars: { k: 3, sum: 9, best: '9 ✓' },
-        reveal: 'Subarray [5, 1, 3] → O(n) without re-summing',
+        vars: { k: 3, sum: 6, best: '9 ✓' },
+        reveal: 'Last window [1, 3, 2] = 6; best stays [5, 1, 3] = 9',
         narration:
-          'The highest three-element window is 5, 1, and 3, giving a maximum sum of 9 in linear time.',
+          'Sliding to the last window drops 5 and adds 2 for sum 6, so our highest three-element window stays 5, 1, and 3 with sum 9.',
       },
     ],
   },
@@ -575,7 +595,7 @@ export const CONCEPT_PRESETS: Record<string, ConceptPreset> = {
     cues: [
       { t: 0.0, end: 3.2, action: 'compare', targets: [0, 1, 2], dimNonActive: true, equation: 'push {, [, (', label: 'Push openers onto stack', pointers: { i: 2 }, vars: { stack: '{[(' }, narration: 'Push each opening bracket onto the stack so the newest one waits right on top.' },
       { t: 3.2, end: 6.2, action: 'compare', targets: [2, 3], dimNonActive: true, equation: ') pops ( ✓', label: 'Innermost pair matches', pointers: { i: 3 }, vars: { stack: '{[' }, narration: 'Closing parenthesis arrives and pops its matching open parenthesis off the top.' },
-      { t: 6.2, end: 9.2, action: 'compare', targets: [1, 4], dimNonActive: true, equation: '] pops [ ✓ · } pops { ✓', label: 'Remaining pairs pop', pointers: { i: 5 }, vars: { stack: 'empty' }, narration: 'Square bracket pops square bracket, then curly brace pops curly brace.' },
+      { t: 6.2, end: 9.2, action: 'compare', targets: [0, 1, 4, 5], dimNonActive: true, equation: '] pops [ ✓ · } pops { ✓', label: 'Remaining pairs pop', pointers: { i: 5 }, vars: { stack: 'empty' }, narration: 'Square bracket pops square bracket, then curly brace pops curly brace.' },
       { t: 9.2, end: 12.0, action: 'showFinal', targets: [0, 5], color: 'green', equation: 'stack empty → valid ✓', label: 'Valid brackets!', pointers: { i: 5 }, vars: { stack: '0 ✓' }, narration: 'The stack is completely empty at the end, confirming valid nested brackets.' },
     ],
   },
@@ -651,6 +671,510 @@ export const CONCEPT_PRESETS: Record<string, ConceptPreset> = {
  * Keyed by PracticeQuestion.id (e.g. 'srch-5' = Find the peak element in an array).
  */
 export const QUESTION_CUE_PRESETS: Record<string, ConceptPreset> = {
+  'str-1': {
+    id: 'reverse-string',
+    title: 'Reverse String: "hello" → "olleh"',
+    duration: 24.0,
+    approach:
+      'Use two pointers starting at both ends (l = 0, r = n - 1). Swap s[l] and s[r] and step inward until the pointers meet in the middle.',
+    whyItWorks:
+      'Every swap places both characters into their exact final mirror positions at once, completing the full reversal in n/2 swaps and O(1) extra space (for mutable buffers/C++).',
+    edgeCases: [
+      'Empty string "" or single character "a" → loop does not run, returned unchanged.',
+      'Even length "abcd" → l and r cross (l > r) after 2 swaps → "dcba".',
+      'Python & Java Strings are immutable → use a char[] / list or slicing s[::-1].',
+    ],
+    data: {
+      array: ['h', 'e', 'l', 'l', 'o'],
+      pointers: { l: 0, r: 4 },
+      vars: { l: 0, r: 4, str: '"hello"' },
+      bars: false,
+    },
+    cues: [
+      {
+        t: 0.0,
+        end: 4.5,
+        action: 'highlight',
+        targets: [0, 4],
+        color: 'blue',
+        label: 'Setup: l = 0 ("h"), r = 4 ("o")',
+        equation: 's = "hello"  ·  l = 0, r = 4',
+        pointers: { l: 0, r: 4 },
+        vars: { l: 0, r: 4, str: '"hello"' },
+        codeLines: { cpp: [6], java: [3], python: [0] },
+        codeWhat: 'Place left pointer l at index 0 and right pointer r at index 4.',
+        codeHow: 'Working from both ends inward avoids allocating a second copy in C++ (and swaps in-place on Java char[]).',
+        wordTriggers: [
+          { match: 'left', action: 'highlight', target: 0, color: 'amber', pointers: { l: 0, r: 4 } },
+          { match: 'right', action: 'compare', targets: [0, 4], color: 'amber', pointers: { l: 0, r: 4 } },
+        ],
+        narration:
+          'Start with hello. Place the left pointer on h at index 0, and the right pointer on o at index 4.',
+      },
+      {
+        t: 4.5,
+        end: 9.8,
+        action: 'swap',
+        targets: [0, 4],
+        label: 'Swap s[0] ("h") and s[4] ("o")',
+        equation: 'swap("h", "o")  →  "oellh"',
+        pointers: { l: 0, r: 4 },
+        vars: { l: 0, r: 4, str: '"oellh"' },
+        codeLines: { cpp: [7], java: [4, 5, 6, 7], python: [1] },
+        codeWhat: 'Exchange the outer characters h and o across both ends.',
+        codeHow: 'In one swap, both outer letters land in their final reversed spots simultaneously.',
+        wordTriggers: [
+          { match: 'swap', action: 'swap', targets: [0, 4], equation: 'swap("h", "o") → "oellh"', vars: { str: '"oellh"' } },
+        ],
+        narration:
+          'Since l is less than r, we swap h and o right across! Now the string reads oellh.',
+      },
+      {
+        t: 9.8,
+        end: 15.2,
+        action: 'swap',
+        targets: [1, 3],
+        label: 'Move inward & swap s[1] ("e") and s[3] ("l")',
+        equation: 'l = 1, r = 3  ·  swap("e", "l")  →  "olleh"',
+        pointers: { l: 1, r: 3 },
+        vars: { l: 1, r: 3, str: '"olleh"' },
+        codeLines: { cpp: [7], java: [4, 5, 6, 7], python: [1] },
+        codeWhat: 'Advance l to 1 and pull r back to 3, then swap e and l.',
+        codeHow: 'Each iteration moves both pointers one step closer, shrinking the untouched middle by two characters.',
+        wordTriggers: [
+          { match: 'inward', action: 'compare', targets: [1, 3], pointers: { l: 1, r: 3 }, vars: { l: 1, r: 3 } },
+          { match: 'swap', action: 'swap', targets: [1, 3], equation: 'swap("e", "l") → "olleh"', vars: { str: '"olleh"' } },
+        ],
+        narration:
+          'Move both pointers inward to e and l, then swap them too! Now the characters read olleh.',
+      },
+      {
+        t: 15.2,
+        end: 19.6,
+        action: 'highlight',
+        target: 2,
+        color: 'blue',
+        label: 'Pointers meet at middle "l" (l == r)',
+        equation: 'l = 2, r = 2  →  while (l < r) stops',
+        pointers: { l: 2, r: 2 },
+        vars: { l: 2, r: 2, str: '"olleh"' },
+        codeLines: { cpp: [7], java: [4], python: [1] },
+        codeWhat: 'When l and r meet at index 2, the loop ends cleanly.',
+        codeHow: 'A single middle character is its own mirror image, so swapping it is unnecessary.',
+        wordTriggers: [
+          { match: 'center', action: 'pulse', target: 2, color: 'amber', pointers: { l: 2, r: 2 } },
+        ],
+        narration:
+          'Both pointers now meet at the center index 2, so the loop stops cleanly.',
+      },
+      {
+        t: 19.6,
+        end: 24.0,
+        action: 'showFinal',
+        targets: [0, 1, 2, 3, 4],
+        color: 'green',
+        label: 'Reversed = "olleh"',
+        equation: 'return "olleh"  ·  O(n) time, O(1) space',
+        pointers: { l: 2, r: 2 },
+        vars: { str: '"olleh" ✓' },
+        codeLines: { cpp: [8], java: [9], python: [1] },
+        codeWhat: 'Return the reversed string "olleh".',
+        codeHow: 'Total work is n/2 swaps → O(n) time and O(1) extra space for mutable buffers.',
+        reveal: 'Reversed "hello" → "olleh" in 2 swaps · O(n) time',
+        wordTriggers: [
+          { match: 'olleh', action: 'showFinal', targets: [0, 1, 2, 3, 4], color: 'green', vars: { str: '"olleh" ✓' } },
+        ],
+        narration:
+          'Done! Our reversed string is olleh, completed in just two swaps.',
+      },
+    ],
+  },
+  'arr-3': {
+    id: 'reverse-array',
+    title: 'Reverse Array: [1, 2, 3, 4, 5] → [5, 4, 3, 2, 1]',
+    duration: 24.0,
+    approach:
+      'Keep two pointers at the first and last indices (l = 0, r = n - 1). Swap a[l] and a[r] in place, moving both inward until they meet.',
+    whyItWorks:
+      'No second array is allocated: each swap locks two elements into their final reversed indices in O(1) extra space.',
+    edgeCases: [
+      'Empty or 1-element array → l < r is false immediately, unchanged.',
+      'Even length [1, 2, 3, 4] → pointers cross after 2 swaps → [4, 3, 2, 1].',
+    ],
+    data: {
+      array: [1, 2, 3, 4, 5],
+      pointers: { l: 0, r: 4 },
+      vars: { l: 0, r: 4, arr: '[1,2,3,4,5]' },
+      bars: true,
+    },
+    cues: [
+      {
+        t: 0.0,
+        end: 4.5,
+        action: 'highlight',
+        targets: [0, 4],
+        color: 'blue',
+        label: 'Setup: l = 0 (1), r = 4 (5)',
+        equation: 'arr = [1, 2, 3, 4, 5]  ·  l = 0, r = 4',
+        pointers: { l: 0, r: 4 },
+        vars: { l: 0, r: 4, arr: '[1,2,3,4,5]' },
+        codeLines: { cpp: [6], java: [2], python: [1] },
+        codeWhat: 'Initialize l at the start (index 0) and r at the end (index 4).',
+        codeHow: 'In-place reversal avoids allocating a duplicate array, keeping extra space at O(1).',
+        wordTriggers: [
+          { match: 'first', action: 'highlight', target: 0, color: 'amber', pointers: { l: 0, r: 4 } },
+          { match: 'last', action: 'compare', targets: [0, 4], color: 'amber', pointers: { l: 0, r: 4 } },
+        ],
+        narration:
+          'Start with the first element 1 at index 0, and the last element 5 at index 4.',
+      },
+      {
+        t: 4.5,
+        end: 9.8,
+        action: 'swap',
+        targets: [0, 4],
+        label: 'Swap a[0] (1) and a[4] (5)',
+        equation: 'swap(1, 5)  →  [5, 2, 3, 4, 1]',
+        pointers: { l: 0, r: 4 },
+        vars: { l: 0, r: 4, arr: '[5,2,3,4,1]' },
+        codeLines: { cpp: [7, 8], java: [3, 4, 5, 6], python: [2, 3] },
+        codeWhat: 'Swap the outer pair 1 and 5 in place.',
+        codeHow: 'Both elements immediately move to their final reversed positions.',
+        wordTriggers: [
+          { match: 'swap', action: 'swap', targets: [0, 4], equation: 'swap(1, 5) → [5, 2, 3, 4, 1]', vars: { arr: '[5,2,3,4,1]' } },
+        ],
+        narration:
+          'Now swap 1 and 5 across the array! The array becomes 5, 2, 3, 4, 1.',
+      },
+      {
+        t: 9.8,
+        end: 15.2,
+        action: 'swap',
+        targets: [1, 3],
+        label: 'Step inward & swap a[1] (2) and a[3] (4)',
+        equation: 'l = 1, r = 3  ·  swap(2, 4)  →  [5, 4, 3, 2, 1]',
+        pointers: { l: 1, r: 3 },
+        vars: { l: 1, r: 3, arr: '[5,4,3,2,1]' },
+        codeLines: { cpp: [7, 8], java: [3, 4, 5, 6], python: [2, 3, 4, 5] },
+        codeWhat: 'Advance l to 1 and move r to 3, then swap 2 and 4.',
+        codeHow: 'Every pass fixes two more mirror elements without touching extra memory.',
+        wordTriggers: [
+          { match: 'inward', action: 'compare', targets: [1, 3], pointers: { l: 1, r: 3 }, vars: { l: 1, r: 3 } },
+          { match: 'swap', action: 'swap', targets: [1, 3], equation: 'swap(2, 4) → [5, 4, 3, 2, 1]', vars: { arr: '[5,4,3,2,1]' } },
+        ],
+        narration:
+          'Step both pointers inward to 2 and 4, and swap them right across!',
+      },
+      {
+        t: 15.2,
+        end: 19.6,
+        action: 'highlight',
+        target: 2,
+        color: 'blue',
+        label: 'Middle 3 stays put (l == r == 2)',
+        equation: 'l = 2, r = 2  →  loop ends',
+        pointers: { l: 2, r: 2 },
+        vars: { l: 2, r: 2, arr: '[5,4,3,2,1]' },
+        codeLines: { cpp: [7], java: [3], python: [2] },
+        codeWhat: 'Both pointers meet at index 2 (value 3), stopping the loop.',
+        codeHow: 'The middle element of an odd-length array is already in place.',
+        wordTriggers: [
+          { match: 'middle', action: 'pulse', target: 2, color: 'amber', pointers: { l: 2, r: 2 } },
+        ],
+        narration:
+          'Pointers meet at the middle value 3, which is already in the right spot.',
+      },
+      {
+        t: 19.6,
+        end: 24.0,
+        action: 'showFinal',
+        targets: [0, 1, 2, 3, 4],
+        color: 'green',
+        label: 'Reversed = [5, 4, 3, 2, 1]',
+        equation: '[5, 4, 3, 2, 1]  ·  O(n) time, O(1) space',
+        pointers: { l: 2, r: 2 },
+        vars: { arr: '[5,4,3,2,1] ✓' },
+        codeLines: { cpp: [12], java: [11], python: [9] },
+        codeWhat: 'Array is fully reversed in place.',
+        codeHow: 'n/2 swaps give O(n) time and O(1) extra space.',
+        reveal: 'Reversed in place with 2 swaps · O(n) time, O(1) space',
+        wordTriggers: [
+          { match: 'reversed', action: 'showFinal', targets: [0, 1, 2, 3, 4], color: 'green', vars: { arr: '[5,4,3,2,1] ✓' } },
+        ],
+        narration:
+          'All done! The reversed array is 5, 4, 3, 2, 1 in constant extra space.',
+      },
+    ],
+  },
+  'arr-4': {
+    id: 'second-largest',
+    title: 'Second Largest in [12, 35, 1, 10, 34, 35]',
+    duration: 38.0,
+    approach:
+      'Maintain two distinct trackers in a single pass: first (largest so far) and second (largest value strictly smaller than first). Initialize both to −∞ so negatives work safely.',
+    whyItWorks:
+      'Whenever x > first, the old first becomes second and first becomes x. Otherwise, updating second only when second < x < first ensures duplicates of the maximum (like the second 35) never overwrite second.',
+    edgeCases: [
+      'Duplicate maximum [12, 35, 1, 10, 34, 35] → second 35 is skipped because x < first is false; returns 34.',
+      'All equal [5, 5, 5] or single element [7] → no distinct second largest, returns -1.',
+      'Negative numbers [-10, -2, -30] → starting at Long.MIN_VALUE / LLONG_MIN / -inf returns -10 safely.',
+    ],
+    data: {
+      array: [12, 35, 1, 10, 34, 35],
+      pointers: { i: 0 },
+      vars: { first: '−∞', second: '−∞' },
+      bars: true,
+    },
+    cues: [
+      {
+        t: 0.0,
+        end: 5.0,
+        action: 'highlight',
+        target: 0,
+        color: 'blue',
+        label: 'Setup: first = −∞, second = −∞',
+        equation: 'first = −∞ · second = −∞',
+        pointers: { i: 0 },
+        vars: { first: '−∞', second: '−∞' },
+        codeLines: { cpp: [6], java: [2], python: [1] },
+        codeWhat: 'Initialize both first and second to the smallest possible sentinel (−∞).',
+        codeHow:
+          'Using Long.MIN_VALUE / LLONG_MIN / -inf guarantees even an array full of negative integers compares accurately without failing on 0.',
+        narration:
+          'We want the second largest distinct value, not a duplicate of the maximum. Start both first and second at negative infinity so negative numbers are handled cleanly.',
+      },
+      {
+        t: 5.0,
+        end: 9.5,
+        action: 'highlight',
+        target: 0,
+        color: 'amber',
+        label: 'i = 0 (x = 12): new first',
+        equation: '12 > −∞ → first = 12, second = −∞',
+        pointers: { i: 0 },
+        vars: { first: 12, second: '−∞' },
+        codeLines: { cpp: [8, 9, 10], java: [4, 5, 6], python: [3, 4] },
+        codeWhat: '12 beats first (−∞), so demote old first to second and set first = 12.',
+        codeHow:
+          'Assigning second = first BEFORE updating first = x is critical — reversing those two lines would lose the old maximum forever.',
+        narration:
+          'At index 0, 12 beats negative infinity. We demote the old first into second and update first to 12.',
+      },
+      {
+        t: 9.5,
+        end: 14.5,
+        action: 'compare',
+        targets: [0, 1],
+        dimNonActive: true,
+        label: 'i = 1 (x = 35): demote 12 → second',
+        equation: '35 > 12 → second = 12, first = 35',
+        pointers: { i: 1 },
+        vars: { first: 35, second: 12 },
+        codeLines: { cpp: [8, 9, 10], java: [4, 5, 6], python: [3, 4] },
+        codeWhat: '35 exceeds first (12), so second becomes 12 and first becomes 35.',
+        codeHow:
+          'Every time a new maximum arrives, the previous maximum automatically becomes the best runner-up we have seen so far.',
+        narration:
+          'At index 1, 35 beats 12! So 12 slides into second, and 35 takes over as first.',
+      },
+      {
+        t: 14.5,
+        end: 19.5,
+        action: 'compare',
+        targets: [2, 3],
+        dimNonActive: true,
+        label: 'i = 2 (1) & i = 3 (10): ignore',
+        equation: '1 < 12 and 10 < 12 → unchanged',
+        pointers: { i: 3 },
+        vars: { first: 35, second: 12 },
+        codeLines: { cpp: [7, 11], java: [3, 7], python: [2, 5] },
+        codeWhat: 'Both 1 and 10 are smaller than second (12), so neither tracker changes.',
+        codeHow:
+          'Checking x > second skips values that cannot beat our current runner-up.',
+        narration:
+          'Indices 2 and 3 hold 1 and 10. Neither beats our current second largest value of 12, so we keep both trackers unchanged.',
+      },
+      {
+        t: 19.5,
+        end: 25.0,
+        action: 'highlight',
+        target: 4,
+        color: 'amber',
+        label: 'i = 4 (x = 34): update second = 34!',
+        equation: '12 < 34 < 35 → second = 34',
+        pointers: { i: 4 },
+        vars: { first: 35, second: 34 },
+        codeLines: { cpp: [11, 12], java: [7, 8], python: [5, 6] },
+        codeWhat: '34 is strictly between second (12) and first (35), so second updates to 34.',
+        codeHow:
+          'Because 34 does not beat first (35), it enters the else-if branch and replaces 12 as the true second largest value.',
+        narration:
+          'At index 4, we find 34. It is smaller than 35, yet bigger than 12 — so second updates to 34!',
+        wordTriggers: [
+          { match: '34', action: 'highlight', target: 4, color: 'amber', pointers: { i: 4 }, vars: { second: 34 } },
+          { match: 'updates', action: 'pulse', target: 4, color: 'green', pointers: { i: 4 }, vars: { second: 34 } },
+        ],
+      },
+      {
+        t: 25.0,
+        end: 31.5,
+        action: 'compare',
+        targets: [1, 5],
+        dimNonActive: true,
+        label: 'i = 5 (x = 35): duplicate max skipped!',
+        equation: '35 == first (x < first is FALSE) → skip',
+        pointers: { i: 5 },
+        vars: { first: 35, second: 34 },
+        codeLines: { cpp: [11], java: [7], python: [5] },
+        codeWhat: 'The second 35 equals first, so x < first fails and second stays 34.',
+        codeHow:
+          'This x < first guard is the key trap! Without it, duplicate 35 would overwrite second and wrongly return 35 instead of 34.',
+        narration:
+          'Watch index 5 carefully: another 35 appears! Because we check x strictly less than first, this duplicate maximum is skipped and second stays 34.',
+        wordTriggers: [
+          { match: '5', action: 'highlight', target: 5, color: 'amber', pointers: { i: 5 } },
+          { match: 'duplicate', action: 'compare', targets: [1, 5], pointers: { i: 5 }, vars: { second: 34 } },
+          { match: '34', action: 'pulse', target: 4, color: 'green', pointers: { i: 4 }, vars: { second: 34 } },
+        ],
+      },
+      {
+        t: 31.5,
+        end: 38.0,
+        action: 'showFinal',
+        target: 4,
+        color: 'green',
+        label: 'Second Largest = 34 (index 4)',
+        equation: 'return second → 34 (index 4)',
+        pointers: { i: 4, ans: 4 },
+        vars: { first: 35, second: '34 ✓' },
+        codeLines: { cpp: [15], java: [11], python: [7] },
+        codeWhat: 'Return second = 34 (located at index 4), NOT the duplicate 35 at index 5.',
+        codeHow:
+          'One linear pass gives O(n) time and O(1) extra space, returning -1 only when no distinct second largest exists.',
+        reveal: 'Second largest is 34 at index 4 · duplicate 35 at index 5 ignored · O(n) time, O(1) space',
+        narration:
+          'Loop finished! Return second, which is 34 at index 4 — not the duplicate 35 at index 5.',
+      },
+    ],
+  },
+  'str-6': {
+    id: 'remove-duplicates-string',
+    title: 'Remove Duplicates: "programming" → "progamin"',
+    duration: 28.0,
+    approach:
+      'Maintain a HashSet of characters already emitted and a StringBuilder/output buffer. Append each character only when it is seen for the first time to preserve original order.',
+    whyItWorks:
+      'HashSet lookup/insertion runs in O(1) average time, so scanning once drops every repeated character (2nd r, 2nd m, 2nd g) cleanly in O(n) total time.',
+    edgeCases: [
+      'Empty string "" → returns "".',
+      'All unique "abc" → returns "abc" unchanged.',
+      'Case sensitivity: "Aa" keeps both \'A\' and \'a\' unless lowercased first.',
+    ],
+    data: {
+      array: ['p', 'r', 'o', 'g', 'r', 'a', 'm', 'm', 'i', 'n', 'g'],
+      pointers: { i: 0 },
+      vars: { seen: '{}', out: '""' },
+      bars: false,
+    },
+    cues: [
+      {
+        t: 0.0,
+        end: 5.0,
+        action: 'highlight',
+        target: 0,
+        color: 'blue',
+        label: 'Setup: empty seen set & output buffer',
+        equation: 's = "programming"  ·  seen = {}  ·  out = ""',
+        pointers: { i: 0 },
+        vars: { seen: '{}', out: '""' },
+        codeLines: { cpp: [6, 7], java: [4, 5], python: [1, 2] },
+        codeWhat: 'Create an empty seen set and an output buffer before looping.',
+        codeHow: 'Tracking emitted characters in a set guarantees O(1) duplicate checks while preserving order.',
+        wordTriggers: [
+          { match: 'programming', action: 'highlight', target: 0, color: 'amber', pointers: { i: 0 } },
+        ],
+        narration:
+          'We want to remove duplicates from programming while keeping the first occurrence of every letter in order.',
+      },
+      {
+        t: 5.0,
+        end: 10.5,
+        action: 'compare',
+        targets: [0, 1, 2, 3],
+        dimNonActive: true,
+        label: 'First 4 unique: p, r, o, g',
+        equation: 'keep p, r, o, g  →  out = "prog"',
+        pointers: { i: 3 },
+        vars: { seen: '{p,r,o,g}', out: '"prog"' },
+        codeLines: { cpp: [8, 9], java: [6, 7], python: [3, 4, 5, 6] },
+        codeWhat: 'Add p, r, o, and g since none of them are in seen yet.',
+        codeHow: 'Each first-time character is inserted into seen and appended to out.',
+        wordTriggers: [
+          { match: 'keep', action: 'compare', targets: [0, 1, 2, 3], color: 'green', vars: { out: '"prog"' } },
+        ],
+        narration:
+          'The first four letters p, r, o, and g are all new, so we keep them and add them to seen.',
+      },
+      {
+        t: 10.5,
+        end: 16.5,
+        action: 'compare',
+        targets: [1, 4],
+        dimNonActive: true,
+        label: 'Skip duplicate r at index 4!',
+        equation: 's[4]="r" already in seen  →  skip',
+        pointers: { i: 4 },
+        vars: { seen: '{p,r,o,g}', out: '"prog"' },
+        codeLines: { cpp: [9], java: [7], python: [4] },
+        codeWhat: 'At index 4, r is already inside seen so we skip it.',
+        codeHow: 'Skipping duplicates without shifting characters keeps runtime linear at O(n).',
+        wordTriggers: [
+          { match: 'skip', action: 'highlight', target: 4, color: 'amber', pointers: { i: 4 } },
+        ],
+        narration:
+          'At index 4, the second r is already in seen — so we skip it right away!',
+      },
+      {
+        t: 16.5,
+        end: 22.5,
+        action: 'compare',
+        targets: [6, 7, 10],
+        dimNonActive: true,
+        label: 'Keep a, m, i, n · skip 2nd m & 2nd g',
+        equation: 'skip s[7]="m" & s[10]="g"  →  "progamin"',
+        pointers: { i: 10 },
+        vars: { seen: '{p,r,o,g,a,m,i,n}', out: '"progamin"' },
+        codeLines: { cpp: [8, 9], java: [6, 7], python: [3, 4, 5, 6] },
+        codeWhat: 'Emit a, m, i, n and ignore the repeated m (index 7) and g (index 10).',
+        codeHow: 'Only unique first occurrences make it into out.',
+        wordTriggers: [
+          { match: 'duplicate', action: 'compare', targets: [7, 10], color: 'amber', vars: { out: '"progamin"' } },
+        ],
+        narration:
+          'Next keep a, m, i, and n, while skipping the duplicate m at index 7 and duplicate g at index 10.',
+      },
+      {
+        t: 22.5,
+        end: 28.0,
+        action: 'showFinal',
+        targets: [0, 1, 2, 3, 5, 6, 8, 9],
+        color: 'green',
+        label: 'Result = "progamin"',
+        equation: 'return "progamin"  ·  O(n) time, O(k) space',
+        pointers: { i: 9 },
+        vars: { seen: '8 unique', out: '"progamin" ✓' },
+        codeLines: { cpp: [11], java: [9], python: [7] },
+        codeWhat: 'Return the deduplicated string "progamin".',
+        codeHow: 'Each character is checked once in O(1) average time → O(n) time, O(k) extra space for k unique characters.',
+        reveal: 'Kept 8 unique characters: "progamin" · skipped duplicates at [4, 7, 10]',
+        wordTriggers: [
+          { match: 'progamin', action: 'showFinal', targets: [0, 1, 2, 3, 5, 6, 8, 9], color: 'green', vars: { out: '"progamin" ✓' } },
+        ],
+        narration:
+          'Done! Returning the unique letters in order gives progamin.',
+      },
+    ],
+  },
   'srch-5': {
     id: 'peak-element',
     title: 'Find Peak Element in [1, 2, 1, 3, 5, 6, 4]',

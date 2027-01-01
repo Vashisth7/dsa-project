@@ -8,6 +8,8 @@ import { SQL_QUESTIONS, SqlQuestion } from '../../../data/sql-data';
 import { SqlSsmsPlayerComponent } from '../sql-ssms-player/sql-ssms-player.component';
 import { CsVisualSimulatorComponent } from '../cs-visual-simulator/cs-visual-simulator.component';
 import { YoutubeVideoPlayerComponent } from '../../../shared/components/youtube-video-player/youtube-video-player.component';
+import { InteractiveLabComponent } from '../../../shared/components/interactive-lab/interactive-lab.component';
+import { INTERACTIVE_LABS } from '../../../data/interactive-labs';
 
 export interface SqlVideoCourse {
   videoId: string;
@@ -31,7 +33,7 @@ export interface FlashcardItem {
 @Component({
   selector: 'dsa-prep-hub',
   standalone: true,
-  imports: [SqlSsmsPlayerComponent, CsVisualSimulatorComponent, YoutubeVideoPlayerComponent],
+  imports: [SqlSsmsPlayerComponent, CsVisualSimulatorComponent, YoutubeVideoPlayerComponent, InteractiveLabComponent],
   templateUrl: './prep-hub.component.html',
   styleUrl: './prep-hub.component.css',
 })
@@ -259,6 +261,10 @@ export class PrepHubComponent implements OnDestroy {
   protected readonly activeCsSubjectInfo = computed(
     () => this.csSubjects.find((s) => s.id === this.activeCsSubject()) ?? this.csSubjects[0],
   );
+
+  protected labFor(conceptId: string) {
+    return INTERACTIVE_LABS[conceptId] ?? null;
+  }
 
   protected readonly csSubjectCounts = computed<Record<CsSubject, number>>(() => {
     const counts: Record<CsSubject, number> = { os: 0, dbms: 0, networks: 0, oop: 0 };

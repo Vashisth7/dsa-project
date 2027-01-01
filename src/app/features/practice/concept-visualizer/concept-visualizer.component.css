@@ -216,6 +216,56 @@
   transform: translateY(-22px);
 }
 
+.c3d-block.arc-up {
+  z-index: 8;
+  animation: c3dArcUp 0.62s cubic-bezier(0.34, 1.32, 0.44, 1) forwards;
+}
+
+.c3d-block.arc-down {
+  z-index: 7;
+  animation: c3dArcDown 0.62s cubic-bezier(0.34, 1.32, 0.44, 1) forwards;
+}
+
+@keyframes c3dArcUp {
+  0% { transform: translateY(0) scale(1); }
+  45% { transform: translateY(-38px) scale(1.08); }
+  100% { transform: translateY(0) scale(1); }
+}
+
+@keyframes c3dArcDown {
+  0% { transform: translateY(0) scale(1); }
+  45% { transform: translateY(24px) scale(0.95); }
+  100% { transform: translateY(0) scale(1); }
+}
+
+.c3d-arcs {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+  overflow: visible;
+}
+
+.c3d-arc-path {
+  fill: none;
+  stroke: var(--c3d-hot);
+  stroke-width: 2.2;
+  stroke-dasharray: 6 4;
+  opacity: 0.9;
+  animation: c3dArcFade 0.68s ease forwards;
+}
+
+.c3d-arc-path.lower {
+  stroke: var(--c3d-ok);
+}
+
+@keyframes c3dArcFade {
+  0% { opacity: 0; }
+  20% { opacity: 0.92; }
+  85% { opacity: 0.92; }
+  100% { opacity: 0; }
+}
+
 .c3d-block.dim {
   opacity: 0.3;
   z-index: 1;

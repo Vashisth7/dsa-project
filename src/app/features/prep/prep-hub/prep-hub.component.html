@@ -921,98 +921,96 @@
 
           @if (expandedId() === concept.id) {
             <div class="prep-card-body">
-              @if (concept.subject !== 'oop') {
-                <div class="prep-voice-bar" role="region" aria-label="Voice explanation controls">
-                  <div class="prep-voice-left">
-                    <button
-                      type="button"
-                      class="voice-explain-btn primary"
-                      [class.speaking]="isSpeakingKey('cs:' + concept.id)"
-                      (click)="toggleCsVoice(concept, $event)"
-                    >
-                      {{ isSpeakingKey('cs:' + concept.id) ? '⏹ Stop Explanation' : '▶ Listen to Full Explanation' }}
-                    </button>
-                    <span class="prep-voice-status">{{ narrator.statusText() }}</span>
-                  </div>
-                  <div class="prep-voice-speeds" role="group" aria-label="Voice speed">
-                    @for (s of voiceSpeeds; track s) {
-                      <button
-                        type="button"
-                        [class.active]="narrator.speed() === s"
-                        (click)="setVoiceSpeed(s)"
-                      >
-                        {{ s }}x
-                      </button>
-                    }
-                  </div>
-                </div>
-
+              <!-- 1. ANIMATION / LAB FIRST (keeps screen focused!) -->
+              @if (labFor(concept.id); as lab) {
+                <dsa-interactive-lab [config]="lab" />
+              } @else if (concept.subject !== 'oop') {
                 <dsa-cs-visual-simulator [concept]="concept" />
               }
 
-              <div class="logic-block">
-                <strong>Key Points:</strong>
-                <ul>
-                  @for (pt of concept.keyPoints; track pt) {
-                    <li>{{ pt }}</li>
-                  }
-                </ul>
-              </div>
+              <!-- 2. One Short Sentence Directly Under It -->
+              <p class="cs-focus-summary">{{ concept.summary }}</p>
+
+              <!-- 3. Collapsed Sections for Key Points, Table, Code & Interview Q&A -->
+              <details class="prep-collapse">
+                <summary>Key Points ({{ concept.keyPoints.length }})</summary>
+                <div class="prep-collapse-body">
+                  <ul class="prep-compact-list">
+                    @for (pt of concept.keyPoints; track pt) {
+                      <li>{{ pt }}</li>
+                    }
+                  </ul>
+                </div>
+              </details>
 
               @if (concept.table) {
-                <div class="sql-table-box">
-                  <h5>{{ concept.table.title }}</h5>
-                  <div class="table-scroll">
-                    <table>
-                      <thead>
-                        <tr>
-                          @for (h of concept.table.headers; track h) {
-                            <th>{{ h }}</th>
-                          }
-                        </tr>
-                      </thead>
-                      <tbody>
-                        @for (row of concept.table.rows; track row[0] + $index) {
+                <details class="prep-collapse">
+                  <summary>{{ concept.table.title }}</summary>
+                  <div class="prep-collapse-body">
+                    <div class="table-scroll">
+                      <table>
+                        <thead>
                           <tr>
-                            @for (cell of row; track cell + $index) {
-                              <td>{{ cell }}</td>
+                            @for (h of concept.table.headers; track h) {
+                              <th>{{ h }}</th>
                             }
                           </tr>
-                        }
-                      </tbody>
-                    </table>
+                        </thead>
+                        <tbody>
+                          @for (row of concept.table.rows; track row[0] + $index) {
+                            <tr>
+                              @for (cell of row; track cell + $index) {
+                                <td>{{ cell }}</td>
+                              }
+                            </tr>
+                          }
+                        </tbody>
+                      </table>
+                    </div>
                   </div>
-                </div>
+                </details>
               }
 
               @if (concept.codeSnippet) {
-                <div class="prep-code-window">
-                  <div class="prep-code-bar">
-                    <span class="sql-file-label">{{ concept.codeSnippet.label }}</span>
-                    <button type="button" class="copy-code-btn" (click)="copyRequested.emit(concept.codeSnippet.code)">Copy</button>
+                <details class="prep-collapse">
+                  <summary>Code Example — {{ concept.codeSnippet.label }}</summary>
+                  <div class="prep-collapse-body">
+                    <div class="prep-code-window">
+                      <div class="prep-code-bar">
+                        <span class="sql-file-label">{{ concept.codeSnippet.label }}</span>
+                        <button type="button" class="copy-code-btn" (click)="copyRequested.emit(concept.codeSnippet.code)">Copy</button>
+                      </div>
+                      <pre><code>{{ concept.codeSnippet.code }}</code></pre>
+                    </div>
                   </div>
-                  <pre><code>{{ concept.codeSnippet.code }}</code></pre>
-                </div>
+                </details>
               }
 
-              @for (qa of concept.interviewQA; track qa.q; let qi = $index) {
-                <div class="qa-box">
-                  <div class="qa-box-head">
-                    <strong>Q: {{ qa.q }}</strong>
-                    @if (concept.subject !== 'oop') {
-                      <button
-                        type="button"
-                        class="qa-voice-btn"
-                        [class.speaking]="isSpeakingKey('cs-qa:' + concept.id + ':' + qi)"
-                        (click)="toggleCsQaVoice(concept.id, qi, qa.q, qa.a, $event)"
-                        [attr.aria-label]="isSpeakingKey('cs-qa:' + concept.id + ':' + qi) ? 'Stop answer voice' : 'Listen to answer'"
-                      >
-                        {{ isSpeakingKey('cs-qa:' + concept.id + ':' + qi) ? '⏹ Stop' : '🔊 Listen' }}
-                      </button>
+              @if (concept.interviewQA.length) {
+                <details class="prep-collapse">
+                  <summary>Interview Questions ({{ concept.interviewQA.length }})</summary>
+                  <div class="prep-collapse-body qa-stack">
+                    @for (qa of concept.interviewQA; track qa.q; let qi = $index) {
+                      <div class="qa-box">
+                        <div class="qa-box-head">
+                          <strong>Q: {{ qa.q }}</strong>
+                          @if (concept.subject !== 'oop') {
+                            <button
+                              type="button"
+                              class="qa-voice-btn"
+                              [class.speaking]="isSpeakingKey('cs-qa:' + concept.id + ':' + qi)"
+                              (click)="toggleCsQaVoice(concept.id, qi, qa.q, qa.a, $event)"
+                              [attr.aria-label]="isSpeakingKey('cs-qa:' + concept.id + ':' + qi) ? 'Stop answer voice' : 'Listen to answer'"
+                            >
+                              {{ isSpeakingKey('cs-qa:' + concept.id + ':' + qi) ? '⏹ Stop' : '🔊 Listen' }}
+                            </button>
+                          }
+                        </div>
+                        <p>A: {{ qa.a }}</p>
+                      </div>
                     }
                   </div>
-                  <p>A: {{ qa.a }}</p>
-                </div>
+                </details>
               }
             </div>
           }

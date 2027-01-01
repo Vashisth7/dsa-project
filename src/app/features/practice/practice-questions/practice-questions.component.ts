@@ -198,6 +198,8 @@ export class PracticeQuestionsComponent {
   }
 
   protected conceptPresetFor(topicId: string): ConceptPreset | null {
+    // Use real SVG data-structure visuals instead of flat 1D cubes for upgraded topics.
+    if (topicId === 'trees' || topicId === 'stack-queue') return null;
     return getConceptPreset(topicId);
   }
 
