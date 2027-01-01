@@ -8,6 +8,10 @@
 [![SQL Server](https://img.shields.io/badge/SQL%20Server-EF%20Core%208-cc2927?style=for-the-badge&logo=microsoftsqlserver&logoColor=white)](https://www.microsoft.com/sql-server)
 [![SignalR](https://img.shields.io/badge/Real--Time-SignalR%20WS-0284c7?style=for-the-badge)](https://learn.microsoft.com/aspnet/core/signalr/)
 
+<p align="center">
+  <img src="./docs/demo.gif" alt="PlacementPrep — Voice-Synced DSA Visualizer Demo" width="900" />
+</p>
+
 ---
 
 ## Why PlacementPrep?
@@ -22,9 +26,9 @@ Most students preparing for campus placements bounce between YouTube playlists, 
 
 ### 🧠 19-Topic 3D Cue-Driven DSA Studio & Hardened English Voice Narrator
 - **Reusable `CueEngine` + `<dsa-concept-visualizer />`** — Framework-agnostic timeline engine (`src/app/core/services/cue-engine.ts`) driving declarative 3D presets (`src/app/data/concept-cues.ts`) with zero hard-coded DOM IDs.
-- **3D Isometric Extruded Cube Stage** — All 19 DSA topics (Arrays, Strings, Recursion, Searching, Sorting, Hashing, Two Pointers, Sliding Window, Prefix Sum, Bit Manipulation, Math Basics, Matrix, Linked List, Stack & Queue, Trees, Graphs, Dynamic Programming, Greedy, Heap/PQ) rendered with lifted 3D blocks, active amber highlights, green results, dimmed inactive cells, and smooth transitions respecting `prefers-reduced-motion`.
-- **245 Interactive Question Walkthroughs** — Includes an 8-step deep dive for **Peak Element**, live 3D mini cube strip inside the code panel, sticky `◀ Step X` badges, **Approach / Why It Works / Edge Cases**, and **Main Line Explained (`What happens` + `How & why`)** cards.
-- **Continuous Female English Voice (`VoiceNarratorService`)** — Strictly English female voices (never male), hardened against Chromium/Edge speech hangs with strong utterance references, `60ms` conditional cancel→speak delay, single-settle callbacks, stall watchdog auto-recovery, and gentle `pause()/resume()` keepalive on long sentences. Speed selector: `0.75× / 1× / 1.25×`.
+- **Real Data-Structure Visualizers (Upgrading One Topic at a Time)** — Dedicated reusable SVG **Binary Tree Visualizer** (single & dual trees with node/edge highlights, annotations, and traversal order strips for all 10 Tree questions) and **Stack & Queue Visualizer** (vertical LIFO stack with `top`, linked-list stack, horizontal FIFO queue with `front`/`rear`, two-stack queue, and circular queue ring buffer with `% 3` wrap-around for all 10 Stack & Queue questions), alongside the 3D isometric cube stage for arrays/strings/sorting/etc.
+- **245 Interactive Question Walkthroughs** — Every question renders its own unique title and parsed input data (no generic fallback leaks), word-triggered arc-crossing swap animations (e.g., `str-1` Reverse String, `arr-3` Reverse Array, `str-6` Remove Duplicates, `arr-4` Second Largest, `srch-5` Peak Element), synced live mini cube strip inside the code panel, sticky `◀ Step X` badges, **Approach / Why It Works / Edge Cases**, and **Main Line Explained (`What happens` + `How & why`)** cards.
+- **Hardened English Voice Narrator (`VoiceNarratorService`)** — Prefers natural female English voices (falling back gracefully to any available English voice so speech never goes silent on devices without one), hardened against Chromium/Edge speech hangs with strong utterance references, `60ms` conditional cancel→speak delay, single-settle callbacks, stall watchdog auto-recovery, and gentle `pause()/resume()` keepalive on long sentences. Speed selector: `0.75× / 1× / 1.25×`.
 
 ### ⛁ SQL Mastery — Dark SSMS Simulator + 3 Full Embedded Courses
 - **Free SQL Video Courses (Stay-On-Site):** Three full MySQL/SQL courses embedded right above the SQL sheet via the sandboxed `<youtube-video-player />`:
