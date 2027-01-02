@@ -370,8 +370,9 @@ export class InteractiveLabComponent implements OnDestroy {
 
   protected jumpTo(idx: number): void {
     this.stopAll();
-    this.stepIndex.set(Math.max(0, Math.min(this.config().steps.length - 1, idx)));
-    this.speakCurrent();
+    const token = ++this.runToken;
+    this.isPlaying.set(true);
+    this.runStep(token, Math.max(0, Math.min(this.config().steps.length - 1, idx)));
   }
 
   private runStep(token: number, idx: number): void {

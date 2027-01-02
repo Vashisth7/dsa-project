@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, effect, input, signal, untracked } from '@angular/core';
 import { SqItem, SqVisualPreset, SqVisualStep } from '../../../data/stack-queue-visuals';
 
 @Component({
@@ -164,12 +164,12 @@ import { SqItem, SqVisualPreset, SqVisualStep } from '../../../data/stack-queue-
 
           @case ('circular-queue') {
             <div class="sq-ring-wrap">
-              <svg viewBox="0 0 180 128" class="sq-ring-svg" role="img" [attr.aria-label]="preset().title">
+              <svg viewBox="0 -6 180 134" class="sq-ring-svg" role="img" [attr.aria-label]="preset().title">
                 <!-- Ring track -->
                 <circle cx="90" cy="66" r="42" fill="none" stroke="var(--border)" stroke-width="2" stroke-dasharray="4 3" />
-                @if (step().wrapArrow) {
+                @if (activeWrapArrow()) {
                   <path
-                    d="M 122 86 A 42 42 0 0 1 90 24"
+                    d="M 131 71 A 42 42 0 0 0 107 24"
                     fill="none"
                     stroke="#10b981"
                     stroke-width="2.6"
@@ -183,7 +183,7 @@ import { SqItem, SqVisualPreset, SqVisualStep } from '../../../data/stack-queue-
                   </marker>
                 </defs>
                 <!-- 3 ring slots: 0 (top), 1 (bottom-left), 2 (bottom-right) -->
-                @for (slot of step().ring ?? []; track $index; let ri = $index) {
+                @for (slot of activeRing(); track $index; let ri = $index) {
                   <g>
                     <circle
                       [attr.cx]="ringPos(ri).x"
@@ -227,6 +227,34 @@ import { SqItem, SqVisualPreset, SqVisualStep } from '../../../data/stack-queue-
         <div class="sq-out" [class.final]="step().isFinal">
           <span>{{ step().outputLabel || 'Output' }}</span>
           <code>{{ step().outputText }}</code>
+        </div>
+      }
+
+      <!-- Interactive Circular Queue Playground (sq-9) -->
+      @if (preset().layout === 'circular-queue') {
+        <div class="sq-play-box">
+          <div class="sq-play-head">
+            <span class="sq-play-kicker">TRY IT YOURSELF · CAP = 3</span>
+            <button type="button" class="sq-pbtn ghost" (click)="pgReset()">Reset</button>
+          </div>
+          <div class="sq-play-controls">
+            <input
+              type="text"
+              class="sq-pinput"
+              maxlength="4"
+              [value]="pgInput()"
+              (input)="onPgInput($event)"
+              placeholder="val"
+              aria-label="Value to enqueue"
+            />
+            <button type="button" class="sq-pbtn primary" (click)="pgEnqueue()">enQueue</button>
+            <button type="button" class="sq-pbtn" (click)="pgDequeue()">deQueue</button>
+            <button type="button" class="sq-pbtn" (click)="pgFront()">Front</button>
+            <button type="button" class="sq-pbtn" (click)="pgRear()">Rear</button>
+          </div>
+          @if (pgActive()) {
+            <div class="sq-play-status" [class.err]="pgIsErr()">{{ pgMsg() }}</div>
+          }
         </div>
       }
     </div>
@@ -493,11 +521,78 @@ import { SqItem, SqVisualPreset, SqVisualStep } from '../../../data/stack-queue-
     .sq-out code { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 11.5px; color: var(--text-primary); }
     .sq-out.final { border-color: #10b981; }
     .sq-out.final code { color: #10b981; font-weight: 700; }
+
+    /* Interactive Circular Queue Playground */
+    .sq-play-box {
+      display: flex; flex-direction: column; gap: 8px; padding: 10px 12px;
+      border-radius: 10px; border: 1px solid color-mix(in srgb, var(--accent, #6366f1) 40%, var(--border));
+      background: var(--surface);
+    }
+    .sq-play-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .sq-play-kicker { font-size: 10px; font-weight: 800; letter-spacing: 0.08em; color: var(--accent, #6366f1); }
+    .sq-play-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .sq-pinput {
+      width: 58px; padding: 5px 8px; border-radius: 7px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--text-primary); font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px;
+    }
+    .sq-pbtn {
+      padding: 5px 10px; border-radius: 7px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--text-primary); font-size: 11.5px; font-weight: 700; cursor: pointer;
+    }
+    .sq-pbtn:hover { border-color: var(--accent, #6366f1); }
+    .sq-pbtn.primary { background: var(--accent, #6366f1); border-color: var(--accent, #6366f1); color: #ffffff; }
+    .sq-pbtn.ghost { font-size: 10.5px; padding: 3px 8px; }
+    .sq-play-status {
+      font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 11.5px; font-weight: 700; color: #10b981;
+    }
+    .sq-play-status.err { color: #f43f5e; }
   `,
 })
 export class StackQueueVisualizerComponent {
   readonly preset = input.required<SqVisualPreset>();
   readonly step = input.required<SqVisualStep>();
+
+  // Interactive Circular Queue Playground state (cap = 3)
+  private readonly pgBuf = signal<Array<string | null>>([null, null, null]);
+  private readonly pgHead = signal<number>(0);
+  private readonly pgSize = signal<number>(0);
+  private readonly pgWrap = signal<boolean>(false);
+  protected readonly pgInput = signal<string>('1');
+  protected readonly pgActive = signal<boolean>(false);
+  protected readonly pgMsg = signal<string>('');
+  protected readonly pgIsErr = signal<boolean>(false);
+
+  constructor() {
+    effect(() => {
+      this.preset();
+      untracked(() => this.pgReset());
+    });
+  }
+
+  protected readonly activeRing = computed(() => {
+    if (this.pgActive() && this.preset().layout === 'circular-queue') {
+      const buf = this.pgBuf();
+      const head = this.pgHead();
+      const size = this.pgSize();
+      const rear = size > 0 ? (head + size - 1) % 3 : -1;
+      return buf.map((v, idx) => ({
+        value: v,
+        state:
+          v === null
+            ? ('idle' as const)
+            : idx === rear
+              ? ('found' as const)
+              : idx === head
+                ? ('active' as const)
+                : ('idle' as const),
+      }));
+    }
+    return this.step().ring ?? [];
+  });
+
+  protected readonly activeWrapArrow = computed(() =>
+    this.pgActive() ? this.pgWrap() : Boolean(this.step().wrapArrow),
+  );
 
   protected readonly kickerText = computed(() => {
     const l = this.preset().layout;
@@ -523,11 +618,104 @@ export class StackQueueVisualizerComponent {
   }
 
   protected ringTag(idx: number): string {
-    const f = this.step().frontIdx === idx;
-    const r = this.step().rearIdx === idx;
+    const fIdx = this.pgActive() && this.preset().layout === 'circular-queue'
+      ? (this.pgSize() > 0 ? this.pgHead() : null)
+      : this.step().frontIdx;
+    const rIdx = this.pgActive() && this.preset().layout === 'circular-queue'
+      ? (this.pgSize() > 0 ? (this.pgHead() + this.pgSize() - 1) % 3 : null)
+      : this.step().rearIdx;
+    const f = fIdx === idx;
+    const r = rIdx === idx;
     if (f && r) return 'F/R';
     if (f) return 'F';
     if (r) return 'R';
     return '';
+  }
+
+  protected onPgInput(ev: Event): void {
+    this.pgInput.set((ev.target as HTMLInputElement).value);
+  }
+
+  protected pgReset(): void {
+    this.pgBuf.set([null, null, null]);
+    this.pgHead.set(0);
+    this.pgSize.set(0);
+    this.pgWrap.set(false);
+    this.pgInput.set('1');
+    this.pgActive.set(false);
+    this.pgMsg.set('');
+    this.pgIsErr.set(false);
+  }
+
+  protected pgEnqueue(): void {
+    this.pgActive.set(true);
+    const val = this.pgInput().trim() || '?';
+    const sz = this.pgSize();
+    if (sz >= 3) {
+      this.pgIsErr.set(true);
+      this.pgWrap.set(false);
+      this.pgMsg.set(`enQueue(${val}) → false (FULL! 3/3)`);
+      return;
+    }
+    const head = this.pgHead();
+    const idx = (head + sz) % 3;
+    const wrapped = head + sz >= 3;
+    const next = [...this.pgBuf()];
+    next[idx] = val;
+    this.pgBuf.set(next);
+    this.pgSize.set(sz + 1);
+    this.pgWrap.set(wrapped);
+    this.pgIsErr.set(false);
+    this.pgMsg.set(
+      wrapped
+        ? `enQueue(${val}) → true! WRAPPED to slot [${idx}] via (${head}+${sz})%3`
+        : `enQueue(${val}) → true at slot [${idx}] (${sz + 1}/3)`,
+    );
+    const n = Number(val);
+    if (!Number.isNaN(n)) this.pgInput.set(String(n + 1));
+  }
+
+  protected pgDequeue(): void {
+    this.pgActive.set(true);
+    const sz = this.pgSize();
+    if (sz === 0) {
+      this.pgIsErr.set(true);
+      this.pgWrap.set(false);
+      this.pgMsg.set('deQueue() → false (EMPTY!)');
+      return;
+    }
+    const head = this.pgHead();
+    const next = [...this.pgBuf()];
+    const removed = next[head];
+    next[head] = null;
+    this.pgBuf.set(next);
+    this.pgHead.set((head + 1) % 3);
+    this.pgSize.set(sz - 1);
+    this.pgWrap.set(false);
+    this.pgIsErr.set(false);
+    this.pgMsg.set(`deQueue() → true (removed ${removed} from [${head}], freed slot!)`);
+  }
+
+  protected pgFront(): void {
+    this.pgActive.set(true);
+    if (this.pgSize() === 0) {
+      this.pgIsErr.set(true);
+      this.pgMsg.set('Front() → -1 (empty)');
+      return;
+    }
+    this.pgIsErr.set(false);
+    this.pgMsg.set(`Front() → ${this.pgBuf()[this.pgHead()]} (slot [${this.pgHead()}])`);
+  }
+
+  protected pgRear(): void {
+    this.pgActive.set(true);
+    if (this.pgSize() === 0) {
+      this.pgIsErr.set(true);
+      this.pgMsg.set('Rear() → -1 (empty)');
+      return;
+    }
+    const idx = (this.pgHead() + this.pgSize() - 1) % 3;
+    this.pgIsErr.set(false);
+    this.pgMsg.set(`Rear() → ${this.pgBuf()[idx]} (slot [${idx}])`);
   }
 }

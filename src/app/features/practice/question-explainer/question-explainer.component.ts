@@ -4,6 +4,10 @@ import { getTopicConcept } from '../../../data/topic-concepts';
 import { getQuestionCuePreset } from '../../../data/concept-cues';
 import { getTreeVisualPreset, TreeVisualPreset, TreeVisualStep } from '../../../data/tree-visuals';
 import { getSqVisualPreset, SqVisualPreset, SqVisualStep } from '../../../data/stack-queue-visuals';
+import { getLlVisualPreset, LlVisualPreset, LlVisualStep } from '../../../data/linked-list-visuals';
+import { getGraphVisualPreset, GraphVisualPreset, GraphVisualStep } from '../../../data/graph-visuals';
+import { getHeapVisualPreset, HeapVisualPreset, HeapVisualStep } from '../../../data/heap-visuals';
+import { getDpVisualPreset, DpVisualPreset, DpVisualStep } from '../../../data/dp-visuals';
 import { ConceptCue, ConceptPreset } from '../../../core/services/cue-engine';
 import { VoiceNarratorService } from '../../../core/services/voice-narrator.service';
 import {
@@ -12,6 +16,10 @@ import {
 } from '../concept-visualizer/concept-visualizer.component';
 import { TreeVisualizerComponent } from '../tree-visualizer/tree-visualizer.component';
 import { StackQueueVisualizerComponent } from '../stack-queue-visualizer/stack-queue-visualizer.component';
+import { LinkedListVisualizerComponent } from '../linked-list-visualizer/linked-list-visualizer.component';
+import { GraphVisualizerComponent } from '../graph-visualizer/graph-visualizer.component';
+import { HeapVisualizerComponent } from '../heap-visualizer/heap-visualizer.component';
+import { DpVisualizerComponent } from '../dp-visualizer/dp-visualizer.component';
 
 interface QuestionStep {
   label: string;
@@ -37,7 +45,15 @@ interface ParsedSample {
 @Component({
   selector: 'dsa-question-explainer',
   standalone: true,
-  imports: [ConceptVisualizerComponent, TreeVisualizerComponent, StackQueueVisualizerComponent],
+  imports: [
+    ConceptVisualizerComponent,
+    TreeVisualizerComponent,
+    StackQueueVisualizerComponent,
+    LinkedListVisualizerComponent,
+    GraphVisualizerComponent,
+    HeapVisualizerComponent,
+    DpVisualizerComponent,
+  ],
   styleUrl: './question-explainer.component.css',
   template: `
     <div class="qe-wrap">
@@ -132,6 +148,30 @@ interface ParsedSample {
                   [preset]="sqp"
                   [step]="activeSqStep()!"
                 />
+              } @else if (llPreset(); as llp) {
+                <dsa-linked-list-visualizer
+                  style="width: 100%;"
+                  [preset]="llp"
+                  [step]="activeLlStep()!"
+                />
+              } @else if (graphPreset(); as grp) {
+                <dsa-graph-visualizer
+                  style="width: 100%;"
+                  [preset]="grp"
+                  [step]="activeGraphStep()!"
+                />
+              } @else if (heapPreset(); as hpp) {
+                <dsa-heap-visualizer
+                  style="width: 100%;"
+                  [preset]="hpp"
+                  [step]="activeHeapStep()!"
+                />
+              } @else if (dpPreset(); as dpp) {
+                <dsa-dp-visualizer
+                  style="width: 100%;"
+                  [preset]="dpp"
+                  [step]="activeDpStep()!"
+                />
               } @else if (cuePreset(); as preset) {
                 <dsa-concept-visualizer
                   style="width: 100%;"
@@ -192,6 +232,28 @@ interface ParsedSample {
             </div>
 
             <div class="qe-formula" [class.motion-pop]="liveStatusPulse()">{{ liveFormula() }}</div>
+
+            @if (supportsCustomInput()) {
+              <div class="qe-custom-bar">
+                <span class="qe-custom-lbl">Try your input</span>
+                <input
+                  type="text"
+                  class="qe-custom-input"
+                  [value]="customDraft()"
+                  (input)="onCustomDraftInput($event)"
+                  (keydown.enter)="applyCustomInput()"
+                  [placeholder]="customPlaceholder()"
+                  aria-label="Custom sample input"
+                />
+                <button type="button" class="qe-custom-btn run" (click)="applyCustomInput()">Run</button>
+                @if (customOverride()) {
+                  <button type="button" class="qe-custom-btn" (click)="clearCustomInput()">Reset</button>
+                }
+              </div>
+              @if (customError(); as cerr) {
+                <div class="qe-custom-err">{{ cerr }}</div>
+              }
+            }
 
             <div class="qe-io-grid">
               <div class="qe-io-card">
@@ -364,7 +426,7 @@ export class QuestionExplainerComponent implements OnDestroy {
 
   protected readonly concept = computed(() => getTopicConcept(this.topic().id));
   protected readonly treePreset = computed<TreeVisualPreset | null>(() =>
-    getTreeVisualPreset(this.question().id),
+    this.customOverride() ? null : getTreeVisualPreset(this.question().id),
   );
   protected readonly activeTreeStep = computed<TreeVisualStep | null>(() => {
     const tp = this.treePreset();
@@ -372,17 +434,77 @@ export class QuestionExplainerComponent implements OnDestroy {
     return tp.steps[this.stepIndex()] ?? tp.steps[0];
   });
   protected readonly sqPreset = computed<SqVisualPreset | null>(() =>
-    getSqVisualPreset(this.question().id),
+    this.customOverride() ? null : getSqVisualPreset(this.question().id),
   );
   protected readonly activeSqStep = computed<SqVisualStep | null>(() => {
     const sqp = this.sqPreset();
     if (!sqp) return null;
     return sqp.steps[this.stepIndex()] ?? sqp.steps[0];
   });
-  protected readonly cuePreset = computed<ConceptPreset | null>(() =>
-    this.treePreset() || this.sqPreset() ? null : getQuestionCuePreset(this.question().id),
+  protected readonly llPreset = computed<LlVisualPreset | null>(() =>
+    this.customOverride() ? null : getLlVisualPreset(this.question().id),
   );
-  protected readonly parsed = computed<ParsedSample>(() => this.parseSampleInput(this.question().sampleInput));
+  protected readonly activeLlStep = computed<LlVisualStep | null>(() => {
+    const llp = this.llPreset();
+    if (!llp) return null;
+    return llp.steps[this.stepIndex()] ?? llp.steps[0];
+  });
+  protected readonly graphPreset = computed<GraphVisualPreset | null>(() =>
+    this.customOverride() ? null : getGraphVisualPreset(this.question().id),
+  );
+  protected readonly activeGraphStep = computed<GraphVisualStep | null>(() => {
+    const grp = this.graphPreset();
+    if (!grp) return null;
+    return grp.steps[this.stepIndex()] ?? grp.steps[0];
+  });
+  protected readonly heapPreset = computed<HeapVisualPreset | null>(() =>
+    this.customOverride() ? null : getHeapVisualPreset(this.question().id),
+  );
+  protected readonly activeHeapStep = computed<HeapVisualStep | null>(() => {
+    const hpp = this.heapPreset();
+    if (!hpp) return null;
+    return hpp.steps[this.stepIndex()] ?? hpp.steps[0];
+  });
+  protected readonly dpPreset = computed<DpVisualPreset | null>(() =>
+    this.customOverride() ? null : getDpVisualPreset(this.question().id),
+  );
+  protected readonly activeDpStep = computed<DpVisualStep | null>(() => {
+    const dpp = this.dpPreset();
+    if (!dpp) return null;
+    return dpp.steps[this.stepIndex()] ?? dpp.steps[0];
+  });
+  protected readonly cuePreset = computed<ConceptPreset | null>(() =>
+    this.customOverride() ||
+    this.treePreset() ||
+    this.sqPreset() ||
+    this.llPreset() ||
+    this.graphPreset() ||
+    this.heapPreset() ||
+    this.dpPreset()
+      ? null
+      : getQuestionCuePreset(this.question().id),
+  );
+
+  // Custom Input Playground signals ("Play With It Yourself")
+  protected readonly customDraft = signal<string>('');
+  protected readonly customOverride = signal<{ raw: string; output: string } | null>(null);
+  protected readonly customError = signal<string | null>(null);
+
+  protected readonly supportsCustomInput = computed<boolean>(() => {
+    if (this.treePreset() || this.sqPreset() || this.llPreset() || this.graphPreset() || this.heapPreset() || this.dpPreset()) {
+      return false;
+    }
+    const base = this.parseSampleInput(this.question().sampleInput);
+    return base.mode === 'array' || base.mode === 'string';
+  });
+
+  protected readonly customPlaceholder = computed<string>(() => {
+    const base = this.parseSampleInput(this.question().sampleInput);
+    return base.mode === 'string' ? 'e.g. "level" or racecar' : 'e.g. [10, 50, 20, 50]';
+  });
+  protected readonly parsed = computed<ParsedSample>(() =>
+    this.parseSampleInput(this.customOverride()?.raw ?? this.question().sampleInput),
+  );
   protected readonly steps = computed<QuestionStep[]>(() => this.buildSteps());
   protected readonly currentStep = computed(() => this.steps()[this.stepIndex()] ?? this.steps()[0]);
   protected readonly codeLines = computed(() => this.question().solutions[this.activeLang()].split('\n'));
@@ -404,10 +526,51 @@ export class QuestionExplainerComponent implements OnDestroy {
   protected readonly visualTitle = computed<string>(() => {
     const q = this.question();
     const shortTitle = q.title.replace(/\.$/, '');
-    return `${shortTitle} · ${q.sampleInput.split('\n')[0]}`;
+    const custom = this.customOverride();
+    return custom ? `${shortTitle} · ${custom.raw} (Custom)` : `${shortTitle} · ${q.sampleInput.split('\n')[0]}`;
   });
 
   protected readonly codeMiniBlocks = computed(() => {
+    const dpp = this.dpPreset();
+    const dps = this.activeDpStep();
+    if (dpp && dps) {
+      const lastRow = dps.grid[dps.grid.length - 1] ?? [];
+      return lastRow.slice(0, 8).map((val, ci) => ({
+        val,
+        state: dps.foundCells?.some((p) => p.r === dps.grid.length - 1 && p.c === ci)
+          ? 'found'
+          : dps.targetCells?.some((p) => p.r === dps.grid.length - 1 && p.c === ci)
+            ? 'active'
+            : 'idle',
+      }));
+    }
+    const hpp = this.heapPreset();
+    const hps = this.activeHeapStep();
+    if (hpp && hps) {
+      const h0 = hps.heaps[0];
+      return (h0?.array ?? []).slice(0, 6).map((val, idx) => ({
+        val,
+        state: h0.foundIdxs?.includes(idx) ? 'found' : h0.activeIdxs?.includes(idx) ? 'active' : 'idle',
+      }));
+    }
+    const grp = this.graphPreset();
+    const grs = this.activeGraphStep();
+    if (grp && grs) {
+      const nodes = grs.nodes ?? grp.nodes;
+      return nodes.slice(0, 6).map((n) => ({
+        val: n.label,
+        state: grs.foundNodes?.includes(n.id) ? 'found' : grs.activeNodes?.includes(n.id) ? 'active' : 'idle',
+      }));
+    }
+    const llp = this.llPreset();
+    const lls = this.activeLlStep();
+    if (llp && lls) {
+      const nodes = lls.rows[0]?.nodes ?? [];
+      return nodes.slice(0, 6).map((n) => ({
+        val: n.val,
+        state: n.state === 'found' ? 'found' : n.state === 'active' ? 'active' : 'idle',
+      }));
+    }
     const sqp = this.sqPreset();
     const sqs = this.activeSqStep();
     if (sqp && sqs) {
@@ -495,6 +658,14 @@ export class QuestionExplainerComponent implements OnDestroy {
   );
 
   protected readonly activeApproach = computed(() => {
+    const dpp = this.dpPreset();
+    if (dpp) return { approach: dpp.approach, whyItWorks: dpp.whyItWorks, edgeCases: dpp.edgeCases };
+    const hpp = this.heapPreset();
+    if (hpp) return { approach: hpp.approach, whyItWorks: hpp.whyItWorks, edgeCases: hpp.edgeCases };
+    const grp = this.graphPreset();
+    if (grp) return { approach: grp.approach, whyItWorks: grp.whyItWorks, edgeCases: grp.edgeCases };
+    const llp = this.llPreset();
+    if (llp) return { approach: llp.approach, whyItWorks: llp.whyItWorks, edgeCases: llp.edgeCases };
     const sqp = this.sqPreset();
     if (sqp) {
       return {
@@ -548,6 +719,14 @@ export class QuestionExplainerComponent implements OnDestroy {
   });
 
   private activeLineIndices = computed<number[]>(() => {
+    const dps = this.activeDpStep();
+    if (dps?.codeLines[this.activeLang()]?.length) return dps.codeLines[this.activeLang()];
+    const hps = this.activeHeapStep();
+    if (hps?.codeLines[this.activeLang()]?.length) return hps.codeLines[this.activeLang()];
+    const grs = this.activeGraphStep();
+    if (grs?.codeLines[this.activeLang()]?.length) return grs.codeLines[this.activeLang()];
+    const lls = this.activeLlStep();
+    if (lls?.codeLines[this.activeLang()]?.length) return lls.codeLines[this.activeLang()];
     const sqs = this.activeSqStep();
     if (sqs) {
       const langLines = sqs.codeLines[this.activeLang()];
@@ -592,6 +771,9 @@ export class QuestionExplainerComponent implements OnDestroy {
         this.stopAll();
         this.vizBlocks.set(null);
         this.resetLiveMotion();
+        this.customOverride.set(null);
+        this.customDraft.set('');
+        this.customError.set(null);
         this.stepIndex.set(0);
         this.activeCue.set(initialCue);
       });
@@ -672,18 +854,15 @@ export class QuestionExplainerComponent implements OnDestroy {
   protected jumpTo(idx: number): void {
     const viz = this.conceptViz();
     if (this.cuePreset() && viz) {
-      // Seek cleanly and restart English narration immediately
-      viz.jumpToCue(idx, this.isPlaying());
+      // Jump to clicked step and continue playing automatically through the last step
+      viz.jumpToCue(idx, true);
       return;
     }
-    const wasPlaying = this.isPlaying();
     this.stopAll();
     this.resetLiveMotion();
-    this.stepIndex.set(idx);
-    if (wasPlaying) {
-      this.isPlaying.set(true);
-      this.runCurrentStep();
-    }
+    this.stepIndex.set(Math.max(0, Math.min(this.steps().length - 1, idx)));
+    this.isPlaying.set(true);
+    this.runCurrentStep();
   }
 
   protected pointerLabel(index: number, slot: 'primary' | 'secondary'): string {
@@ -995,7 +1174,124 @@ export class QuestionExplainerComponent implements OnDestroy {
     return { mode: 'none', items: [], target, kindLabel: this.topic().title.toUpperCase() };
   }
 
+  protected onCustomDraftInput(ev: Event): void {
+    this.customDraft.set((ev.target as HTMLInputElement).value);
+    this.customError.set(null);
+  }
+
+  protected applyCustomInput(): void {
+    const raw = this.customDraft().trim();
+    if (!raw) {
+      this.customError.set('Enter a string (e.g. level) or numbers (e.g. 10, 50, 20, 50).');
+      return;
+    }
+    const base = this.parseSampleInput(this.question().sampleInput);
+    let formatted = raw;
+    let computedOut = 'custom input traced';
+    const title = this.question().title.toLowerCase();
+
+    if (base.mode === 'string') {
+      const clean = raw.replace(/^["']|["']$/g, '').trim();
+      if (clean.length < 2 || clean.length > 16) {
+        this.customError.set('String must be 2 to 16 characters.');
+        return;
+      }
+      formatted = `"${clean}"`;
+      if (title.includes('reverse')) {
+        computedOut = `"${clean.split('').reverse().join('')}"`;
+      } else if (title.includes('palindrome')) {
+        const rev = clean.toLowerCase().replace(/[^a-z0-9]/g, '');
+        computedOut = String(rev === rev.split('').reverse().join(''));
+      } else if (title.includes('duplicate')) {
+        computedOut = `"${Array.from(new Set(clean.split(''))).join('')}"`;
+      } else if (title.includes('vowel')) {
+        const v = (clean.match(/[aeiou]/gi) ?? []).length;
+        const c = (clean.match(/[a-z]/gi) ?? []).length - v;
+        computedOut = `Vowels: ${v}, Consonants: ${c}`;
+      } else {
+        computedOut = `length=${clean.length}`;
+      }
+    } else {
+      const stripped = raw.replace(/^\s*\[|\]\s*$/g, '');
+      const parts = stripped.split(/[,\s]+/).filter(Boolean);
+      const nums = parts.map(Number);
+      if (nums.length < 2 || nums.length > 12 || nums.some((n) => Number.isNaN(n))) {
+        this.customError.set('Enter 2 to 12 valid numbers (e.g. 10, 50, 20, 50).');
+        return;
+      }
+      formatted = `[${nums.join(', ')}]`;
+      if (title.includes('second largest')) {
+        const uniq = Array.from(new Set(nums)).sort((a, b) => b - a);
+        computedOut = uniq.length >= 2 ? String(uniq[1]) : '-1';
+      } else if (title.includes('largest') && title.includes('smallest')) {
+        computedOut = `Min: ${Math.min(...nums)}, Max: ${Math.max(...nums)}`;
+      } else if (title.includes('reverse')) {
+        computedOut = `[${[...nums].reverse().join(', ')}]`;
+      } else if (title.includes('sorted') && title.includes('check')) {
+        const sorted = nums.every((v, i) => i === 0 || v >= nums[i - 1]);
+        computedOut = String(sorted);
+      } else if (title.includes('sort')) {
+        computedOut = `[${[...nums].sort((a, b) => a - b).join(', ')}]`;
+      } else if (title.includes('sum')) {
+        computedOut = String(nums.reduce((a, b) => a + b, 0));
+      } else if (title.includes('max')) {
+        computedOut = String(Math.max(...nums));
+      } else if (title.includes('min')) {
+        computedOut = String(Math.min(...nums));
+      } else {
+        computedOut = `n=${nums.length}`;
+      }
+    }
+
+    this.stopAll();
+    this.resetLiveMotion();
+    this.customError.set(null);
+    this.customOverride.set({ raw: formatted, output: computedOut });
+    this.stepIndex.set(0);
+  }
+
+  protected clearCustomInput(): void {
+    this.stopAll();
+    this.resetLiveMotion();
+    this.customOverride.set(null);
+    this.customDraft.set('');
+    this.customError.set(null);
+    this.stepIndex.set(0);
+  }
+
   private buildSteps(): QuestionStep[] {
+    const dpp = this.dpPreset();
+    if (dpp) {
+      return dpp.steps.map((s) => ({
+        label: s.label, formula: s.formula, voiceEn: s.narration, voiceHinglish: s.narration,
+        codeWhat: s.codeWhat, codeHow: s.codeHow, activeIndex: null, secondaryIndex: null,
+        dimmedIndices: [], isFound: Boolean(s.isFinal), codeHint: s.isFinal ? 'done' : 'check',
+      }));
+    }
+    const hpp = this.heapPreset();
+    if (hpp) {
+      return hpp.steps.map((s) => ({
+        label: s.label, formula: s.formula, voiceEn: s.narration, voiceHinglish: s.narration,
+        codeWhat: s.codeWhat, codeHow: s.codeHow, activeIndex: null, secondaryIndex: null,
+        dimmedIndices: [], isFound: Boolean(s.isFinal), codeHint: s.isFinal ? 'done' : 'check',
+      }));
+    }
+    const grp = this.graphPreset();
+    if (grp) {
+      return grp.steps.map((s) => ({
+        label: s.label, formula: s.formula, voiceEn: s.narration, voiceHinglish: s.narration,
+        codeWhat: s.codeWhat, codeHow: s.codeHow, activeIndex: null, secondaryIndex: null,
+        dimmedIndices: [], isFound: Boolean(s.isFinal), codeHint: s.isFinal ? 'done' : 'check',
+      }));
+    }
+    const llp = this.llPreset();
+    if (llp) {
+      return llp.steps.map((s) => ({
+        label: s.label, formula: s.formula, voiceEn: s.narration, voiceHinglish: s.narration,
+        codeWhat: s.codeWhat, codeHow: s.codeHow, activeIndex: null, secondaryIndex: null,
+        dimmedIndices: [], isFound: Boolean(s.isFinal), codeHint: s.isFinal ? 'done' : 'check',
+      }));
+    }
     const sqp = this.sqPreset();
     if (sqp) {
       return sqp.steps.map((s) => ({
@@ -1145,7 +1441,9 @@ export class QuestionExplainerComponent implements OnDestroy {
     const firstIdx = n > 0 ? 0 : null;
     const secondIdx = n > 1 ? 1 : firstIdx;
     const lastIdx = n > 1 ? n - 1 : firstIdx;
-    const resultIdx = this.resolveExactResultIndex(p, q.title, q.sampleOutput);
+    const activeOutput = this.customOverride()?.output ?? q.sampleOutput;
+    const activeInput = this.customOverride()?.raw ?? q.sampleInput;
+    const resultIdx = this.resolveExactResultIndex(p, q.title, activeOutput);
     const c = this.concept();
     const lines = this.codeLines();
     const mainSetupLine = lines.find((l) => /int |vector<|map|set|deque|queue|stack|low|left|ans|res|max|min|sum|dp/i.test(l))?.trim() ?? 'Initialize variables';
@@ -1159,16 +1457,16 @@ export class QuestionExplainerComponent implements OnDestroy {
         label: '1. Real Example & Target Output',
         formula:
           p.mode === 'array' && p.items.length > 0
-            ? `arr = [${p.items.join(', ')}] → ${q.sampleOutput}`
+            ? `arr = [${p.items.join(', ')}] → ${activeOutput}`
             : p.mode === 'string' && p.items.length > 0
-              ? `s = "${p.items.join('')}" → ${q.sampleOutput}`
-              : `${q.sampleInput} → ${q.sampleOutput}`,
-        voiceEn: `Start with our real example: ${q.sampleInput}. The answer we want is ${q.sampleOutput}. ${q.explanation}`,
+              ? `s = "${p.items.join('')}" → ${activeOutput}`
+              : `${activeInput} → ${activeOutput}`,
+        voiceEn: `Start with our example: ${activeInput}. The answer we want is ${activeOutput}. ${q.explanation}`,
         voiceHinglish: '',
         codeWhat:
           p.mode === 'array' && p.items.length > 0
-            ? `Input: arr = [${p.items.join(', ')}]. Target output: ${q.sampleOutput}.`
-            : `Input: ${q.sampleInput}. Target output: ${q.sampleOutput}.`,
+            ? `Input: arr = [${p.items.join(', ')}]. Target output: ${activeOutput}.`
+            : `Input: ${activeInput}. Target output: ${activeOutput}.`,
         codeHow: `Tracing concrete values like ${p.items.length ? p.items[0] : q.sampleInput} keeps every index and edge case clear before writing code.`,
         activeIndex: firstIdx,
         secondaryIndex: isDualPtr ? lastIdx : null,
@@ -1179,7 +1477,7 @@ export class QuestionExplainerComponent implements OnDestroy {
       {
         label: `2. Why ${t.title} Works Here`,
         formula: `${c.headline} → target ${q.timeComplexity}`,
-        voiceEn: `Why use ${t.title} for this problem? ${c.takeawayEn} Instead of doing redundant nested work, this pattern organizes our traversal cleanly so we reach ${q.sampleOutput} in ${q.timeComplexity} time.`,
+        voiceEn: `Why use ${t.title} for this problem? ${c.takeawayEn} Instead of doing redundant nested work, this pattern organizes our traversal cleanly so we reach ${activeOutput} in ${q.timeComplexity} time.`,
         voiceHinglish: '',
         codeWhat: `Choose the ${t.title} strategy (${q.timeComplexity} time, ${q.spaceComplexity} space).`,
         codeHow: c.bulletsEn[0]?.text ?? `${c.takeawayEn}`,
@@ -1240,10 +1538,10 @@ export class QuestionExplainerComponent implements OnDestroy {
       },
       {
         label: `6. Final Output & Complexity`,
-        formula: `Done ✓ Output: ${q.sampleOutput} · Time ${q.timeComplexity} · Space ${q.spaceComplexity}`,
-        voiceEn: `Finally, return the answer: ${q.sampleOutput}. Why is this solution interview-ready? It runs in ${q.timeComplexity} time and uses ${q.spaceComplexity} extra space, cleanly handling boundary cases like empty inputs, single items, and extreme values.`,
+        formula: `Done ✓ Output: ${activeOutput} · Time ${q.timeComplexity} · Space ${q.spaceComplexity}`,
+        voiceEn: `Finally, return the answer: ${activeOutput}. Why is this solution interview-ready? It runs in ${q.timeComplexity} time and uses ${q.spaceComplexity} extra space, cleanly handling boundary cases like empty inputs, single items, and extreme values.`,
         voiceHinglish: '',
-        codeWhat: `Emit the final result with: ${mainReturnLine} → ${q.sampleOutput}`,
+        codeWhat: `Emit the final result with: ${mainReturnLine} → ${activeOutput}`,
         codeHow: `Time complexity is ${q.timeComplexity} from the traversal pattern, and extra space is ${q.spaceComplexity} for the helper variables or structures used.`,
         activeIndex: resultIdx,
         secondaryIndex: null,

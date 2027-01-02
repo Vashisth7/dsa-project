@@ -1,4 +1,10 @@
-<section class="prep-hub" id="placement-hub" aria-labelledby="prep-hub-title">
+<section
+  class="prep-hub"
+  [class.sql-wide]="activeTab() === 'sql' && isSqlIdeVisible() && sqlIdeLayout() === 'side-by-side'"
+  [class.sql-full]="activeTab() === 'sql' && isSqlIdeVisible() && (sqlIdeLayout() === 'full-split' || sqlIdeLayout() === 'stacked')"
+  id="placement-hub"
+  aria-labelledby="prep-hub-title"
+>
   <div class="prep-hub-header">
     <div>
       <p class="section-kicker">PLACEMENT PREP HUB</p>
@@ -656,47 +662,94 @@
 
   <!-- ================= SQL MASTERY TAB ================= -->
   @if (activeTab() === 'sql') {
-    <!-- Free SQL Video Courses (matches Free DSA Video Courses) -->
+    <!-- Free SQL Video Courses + SQL Query Runner (Option A Wide Split + Full Split + Stack + Share) -->
     <div class="sql-video-studio" aria-labelledby="sql-video-title">
       <div class="sql-video-head">
         <div>
-          <p class="sql-video-kicker">WATCH &amp; LEARN · 3 FULL COURSES</p>
-          <h3 id="sql-video-title">Free SQL Video Courses</h3>
+          <p class="sql-video-kicker">SQL STUDIO · WATCH &amp; RUN QUERIES LIVE</p>
+          <h3 id="sql-video-title">Free SQL Video Courses &amp; SQL Query Runner</h3>
         </div>
-        <span class="sql-video-stay-pill">Play all courses right here</span>
-      </div>
-
-      <div class="sql-video-grid">
-        <div class="sql-video-stage">
-          <youtube-video-player
-            [videoId]="activeSqlVideo().videoId"
-            [title]="activeSqlVideo().title"
-            [hasNext]="sqlVideoIndex() < sqlVideos.length - 1"
-            [nextLabel]="'Next course →'"
-            (nextRequested)="nextSqlVideo()"
-          />
-        </div>
-
-        <div class="sql-video-list" role="tablist" aria-label="Select SQL video course">
-          @for (vid of sqlVideos; track vid.videoId; let vi = $index) {
-            <div class="sql-video-option" [class.active]="sqlVideoIndex() === vi">
-              <button
-                type="button"
-                role="tab"
-                class="sql-video-select"
-                [attr.aria-selected]="sqlVideoIndex() === vi"
-                (click)="selectSqlVideo(vi)"
-              >
-                <span class="sql-video-badge" aria-hidden="true">{{ vid.badge }}</span>
-                <span class="sql-video-copy">
-                  <strong>{{ vid.title }}</strong>
-                  <span class="sql-video-meta">{{ vid.provider }} · <em>{{ vid.language }}</em></span>
-                  <small>{{ vid.detail }}</small>
-                </span>
-              </button>
-            </div>
+        <div class="sql-head-actions">
+          <button
+            type="button"
+            class="sql-share-btn"
+            (click)="shareSqlStudio()"
+            title="Share SQL Studio link"
+          >
+            {{ sqlShareCopied() ? '✓ Link copied' : '↗ Share' }}
+          </button>
+          @if (!isSqlIdeVisible()) {
+            <button
+              type="button"
+              class="sql-compiler-toggle"
+              (click)="toggleSqlIdeVisibility()"
+              aria-expanded="false"
+            >
+              Open SQL Query Runner
+            </button>
           }
         </div>
+      </div>
+
+      <div
+        class="sql-workspace"
+        [class.split]="isSqlIdeVisible() && sqlIdeLayout() === 'side-by-side'"
+        [class.full-split]="isSqlIdeVisible() && sqlIdeLayout() === 'full-split'"
+        [class.stacked]="isSqlIdeVisible() && sqlIdeLayout() === 'stacked'"
+      >
+        <div class="sql-video-pane" [class.top-row]="isSqlIdeVisible() && sqlIdeLayout() === 'stacked'">
+          <div class="sql-video-stage">
+            <youtube-video-player
+              [videoId]="activeSqlVideo().videoId"
+              [title]="activeSqlVideo().title"
+              [hasNext]="sqlVideoIndex() < sqlVideos.length - 1"
+              [nextLabel]="'Next course →'"
+              (nextRequested)="nextSqlVideo()"
+            />
+          </div>
+
+          <div
+            class="sql-video-list"
+            [class.compact-row]="isSqlIdeVisible() && (sqlIdeLayout() === 'side-by-side' || sqlIdeLayout() === 'full-split')"
+            [class.stacked-side]="isSqlIdeVisible() && sqlIdeLayout() === 'stacked'"
+            role="tablist"
+            aria-label="Select SQL video course"
+          >
+            @for (vid of sqlVideos; track vid.videoId; let vi = $index) {
+              <div class="sql-video-option" [class.active]="sqlVideoIndex() === vi">
+                <button
+                  type="button"
+                  role="tab"
+                  class="sql-video-select"
+                  [attr.aria-selected]="sqlVideoIndex() === vi"
+                  (click)="selectSqlVideo(vi)"
+                >
+                  <span class="sql-video-badge" aria-hidden="true">{{ vid.badge }}</span>
+                  <span class="sql-video-copy">
+                    <strong>{{ vid.title }}</strong>
+                    <span class="sql-video-meta">{{ vid.provider }} · <em>{{ vid.language }}</em></span>
+                    <small>{{ vid.detail }}</small>
+                  </span>
+                </button>
+              </div>
+            }
+          </div>
+        </div>
+
+        @if (isSqlIdeVisible()) {
+          <div class="sql-ide-pane">
+            <dsa-online-compiler
+              mode="sql"
+              defaultLanguage="mysql"
+              [theme]="theme"
+              [layout]="sqlIdeLayout()"
+              [showFullSplit]="true"
+              (layoutSelected)="setSqlIdeLayout($event)"
+              (layoutToggled)="toggleSqlIdeLayout()"
+              (closeRequested)="toggleSqlIdeVisibility()"
+            />
+          </div>
+        }
       </div>
     </div>
 

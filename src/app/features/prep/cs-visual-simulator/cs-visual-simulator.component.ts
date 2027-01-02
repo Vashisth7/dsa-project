@@ -1145,15 +1145,14 @@ export class CsVisualSimulatorComponent implements OnDestroy {
   protected jumpToNode(nodeIdx: number): void {
     const match = this.steps().findIndex((s) => s.activeNode === nodeIdx);
     const target = match >= 0 ? match : Math.min(nodeIdx, this.steps().length - 1);
-    this.stopAll();
-    this.stepIndex.set(target);
-    this.speakCurrentStep(this.runToken);
+    this.jumpToStep(target);
   }
 
   protected jumpToStep(idx: number): void {
     this.stopAll();
-    this.stepIndex.set(Math.max(0, Math.min(this.steps().length - 1, idx)));
-    this.speakCurrentStep(this.runToken);
+    const token = ++this.runToken;
+    this.isPlaying.set(true);
+    this.runStep(token, Math.max(0, Math.min(this.steps().length - 1, idx)));
   }
 
   private runStep(token: number, idx: number): void {

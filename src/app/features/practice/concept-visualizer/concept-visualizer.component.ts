@@ -364,7 +364,7 @@ export class ConceptVisualizerComponent implements OnDestroy {
     this.engine.mute();
   }
 
-  jumpToCue(index: number, keepPlaying = false): void {
+  jumpToCue(index: number, keepPlaying = true): void {
     const cue = this.preset().cues[index];
     if (!cue) return;
     this.engine.pause();

@@ -10,6 +10,7 @@ import { CsVisualSimulatorComponent } from '../cs-visual-simulator/cs-visual-sim
 import { YoutubeVideoPlayerComponent } from '../../../shared/components/youtube-video-player/youtube-video-player.component';
 import { InteractiveLabComponent } from '../../../shared/components/interactive-lab/interactive-lab.component';
 import { INTERACTIVE_LABS } from '../../../data/interactive-labs';
+import { IdeLayoutMode, OnlineCompilerComponent } from '../../practice/online-compiler/online-compiler.component';
 
 export interface SqlVideoCourse {
   videoId: string;
@@ -33,7 +34,7 @@ export interface FlashcardItem {
 @Component({
   selector: 'dsa-prep-hub',
   standalone: true,
-  imports: [SqlSsmsPlayerComponent, CsVisualSimulatorComponent, YoutubeVideoPlayerComponent, InteractiveLabComponent],
+  imports: [SqlSsmsPlayerComponent, CsVisualSimulatorComponent, YoutubeVideoPlayerComponent, InteractiveLabComponent, OnlineCompilerComponent],
   templateUrl: './prep-hub.component.html',
   styleUrl: './prep-hub.component.css',
 })
@@ -49,6 +50,7 @@ export class PrepHubComponent implements OnDestroy {
   }
   @Input() completedIds: Set<string> = new Set();
   @Input() bookmarkedIds: Set<string> = new Set();
+  @Input() theme: 'light' | 'dark' = 'dark';
 
   @Output() toggleCompleteRequested = new EventEmitter<string>();
   @Output() toggleBookmarkRequested = new EventEmitter<string>();
@@ -127,9 +129,45 @@ export class PrepHubComponent implements OnDestroy {
     },
   ];
   protected readonly sqlVideoIndex = signal<number>(0);
+  protected readonly isSqlIdeVisible = signal<boolean>(true);
+  protected readonly sqlIdeLayout = signal<IdeLayoutMode>('side-by-side');
+  protected readonly sqlShareCopied = signal<boolean>(false);
+  private sqlShareTimer: ReturnType<typeof setTimeout> | null = null;
   protected readonly activeSqlVideo = computed<SqlVideoCourse>(
     () => this.sqlVideos[this.sqlVideoIndex()] ?? this.sqlVideos[0],
   );
+
+  protected toggleSqlIdeVisibility(): void {
+    this.isSqlIdeVisible.update((v) => !v);
+  }
+
+  protected setSqlIdeLayout(mode: IdeLayoutMode): void {
+    this.sqlIdeLayout.set(mode);
+  }
+
+  protected toggleSqlIdeLayout(): void {
+    this.sqlIdeLayout.update((mode) => (mode === 'side-by-side' ? 'stacked' : 'side-by-side'));
+  }
+
+  protected shareSqlStudio(): void {
+    const vid = this.activeSqlVideo();
+    const shareUrl = `${window.location.origin}${window.location.pathname}#sql`;
+    const shareText = `Practice SQL live (${vid.title} + SQL Query Runner for MySQL/SQL Server/PostgreSQL/SQLite): ${shareUrl}`;
+    if (typeof navigator !== 'undefined' && navigator.share) {
+      navigator.share({ title: 'DSA with Vashisth — SQL Studio', text: shareText, url: shareUrl }).catch(() => {
+        this.copySqlShareFallback(shareUrl);
+      });
+      return;
+    }
+    this.copySqlShareFallback(shareUrl);
+  }
+
+  private copySqlShareFallback(url: string): void {
+    this.copyRequested.emit(url);
+    this.sqlShareCopied.set(true);
+    if (this.sqlShareTimer) clearTimeout(this.sqlShareTimer);
+    this.sqlShareTimer = setTimeout(() => this.sqlShareCopied.set(false), 2200);
+  }
 
   protected selectSqlVideo(index: number): void {
     this.stopVoice();
@@ -339,6 +377,10 @@ export class PrepHubComponent implements OnDestroy {
 
   ngOnDestroy(): void {
     this.stopVoice();
+    if (this.sqlShareTimer) {
+      clearTimeout(this.sqlShareTimer);
+      this.sqlShareTimer = null;
+    }
   }
 
   protected isSpeakingKey(key: string): boolean {

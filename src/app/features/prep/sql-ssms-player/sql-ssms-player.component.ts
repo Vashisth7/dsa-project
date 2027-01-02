@@ -775,10 +775,11 @@ export class SqlSsmsPlayerComponent implements OnDestroy {
 
   protected jumpToStep(idx: number): void {
     this.stopAll();
+    const token = ++this.runToken;
     this.typedChars.set(this.fullSql().length);
     this.hasStartedStepping.set(true);
-    this.stepIndex.set(idx);
-    this.speakCurrentStep(this.runToken);
+    this.isPlaying.set(true);
+    this.runLogicalStepChain(token, Math.max(0, Math.min(this.steps().length - 1, idx)));
   }
 
   private startRecordedExecution(): void {

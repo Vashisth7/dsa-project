@@ -11,26 +11,51 @@ import {
 } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 
-export type CompilerLanguage = 'cpp' | 'java' | 'python';
-export type IdeLayoutMode = 'side-by-side' | 'stacked';
+export type CompilerLanguage =
+  | 'cpp'
+  | 'java'
+  | 'python'
+  | 'mysql'
+  | 'sqlserver'
+  | 'postgresql'
+  | 'sqlite';
+export type CompilerMode = 'dsa' | 'sql';
+export type IdeLayoutMode = 'side-by-side' | 'full-split' | 'stacked';
 
 const COMPILER_LANG_META: Record<CompilerLanguage, { label: string; slug: string }> = {
   cpp: { label: 'C++', slug: 'cpp' },
   java: { label: 'Java', slug: 'java' },
   python: { label: 'Python', slug: 'python' },
+  mysql: { label: 'MySQL', slug: 'mysql' },
+  sqlserver: { label: 'SQL Server', slug: 'sqlserver' },
+  postgresql: { label: 'PostgreSQL', slug: 'postgresql' },
+  sqlite: { label: 'SQLite', slug: 'sqlite' },
 };
+
+const DSA_LANGUAGES: ReadonlyArray<{ id: CompilerLanguage; label: string }> = [
+  { id: 'cpp', label: 'C++' },
+  { id: 'java', label: 'Java' },
+  { id: 'python', label: 'Python' },
+];
+
+const SQL_LANGUAGES: ReadonlyArray<{ id: CompilerLanguage; label: string }> = [
+  { id: 'mysql', label: 'MySQL' },
+  { id: 'sqlserver', label: 'SQL Server' },
+  { id: 'postgresql', label: 'Postgres' },
+  { id: 'sqlite', label: 'SQLite' },
+];
 
 @Component({
   selector: 'dsa-online-compiler',
   standalone: true,
   template: `
-    <section class="ide-panel" aria-label="Embedded online compiler">
-      <header class="ide-toolbar">
+    <section class="ide-panel" [attr.aria-label]="mode() === 'sql' ? 'Embedded SQL Query Runner' : 'Embedded online compiler'">
+      <header class="ide-toolbar" [class.compact-row]="mode() === 'sql'">
         <div class="ide-title-group">
           <span class="ide-dot" aria-hidden="true"></span>
-          <strong>Compiler</strong>
-          <div class="ide-lang-tabs" role="tablist" aria-label="Compiler language">
-            @for (lang of languages; track lang.id) {
+          <strong>{{ mode() === 'sql' ? 'SQL Query Runner' : 'Compiler' }}</strong>
+          <div class="ide-lang-tabs" role="tablist" [attr.aria-label]="mode() === 'sql' ? 'SQL dialect' : 'Compiler language'">
+            @for (lang of languages(); track lang.id) {
               <button
                 type="button"
                 role="tab"
@@ -46,30 +71,63 @@ const COMPILER_LANG_META: Record<CompilerLanguage, { label: string; slug: string
         </div>
 
         <div class="ide-actions">
-          <button
-            type="button"
-            class="ide-icon-btn"
-            (click)="layoutToggled.emit()"
-            [title]="layout() === 'side-by-side' ? 'Switch to stacked view' : 'Switch to side-by-side view'"
-          >
-            {{ layout() === 'side-by-side' ? '⬓ Stack' : '◫ Split' }}
-          </button>
+          @if (showFullSplit()) {
+            <div class="ide-layout-group" role="group" aria-label="Compiler layout mode">
+              <button
+                type="button"
+                class="ide-lay-btn"
+                [class.active]="layout() === 'side-by-side'"
+                (click)="layoutSelected.emit('side-by-side')"
+                title="Wide side-by-side split"
+              >
+                ◫ Split
+              </button>
+              <button
+                type="button"
+                class="ide-lay-btn"
+                [class.active]="layout() === 'full-split'"
+                (click)="layoutSelected.emit('full-split')"
+                title="Full-screen edge-to-edge split"
+              >
+                ⛶ Full Split
+              </button>
+              <button
+                type="button"
+                class="ide-lay-btn"
+                [class.active]="layout() === 'stacked'"
+                (click)="layoutSelected.emit('stacked')"
+                title="Video on top, full-width compiler below"
+              >
+                ⬓ Stack
+              </button>
+            </div>
+          } @else {
+            <button
+              type="button"
+              class="ide-icon-btn"
+              (click)="layoutToggled.emit()"
+              [title]="layout() === 'side-by-side' ? 'Switch to stacked view' : 'Switch to side-by-side view'"
+            >
+              {{ layout() === 'side-by-side' ? '⬓ Stack' : '◫ Split' }}
+            </button>
+          }
           <button
             type="button"
             class="ide-icon-btn"
             (click)="reloadEditor()"
-            title="Reset compiler"
+            [title]="mode() === 'sql' ? 'Reset SQL Query Runner' : 'Reset compiler'"
+            [attr.aria-label]="mode() === 'sql' ? 'Reset SQL Query Runner' : 'Reset compiler'"
           >
-            ↻ Reset
+            {{ mode() === 'sql' ? '↻' : '↻ Reset' }}
           </button>
           <button
             type="button"
             class="ide-icon-btn ide-close-btn"
             (click)="closeRequested.emit()"
-            title="Close compiler"
-            aria-label="Close compiler"
+            [title]="mode() === 'sql' ? 'Close SQL Query Runner' : 'Close compiler'"
+            [attr.aria-label]="mode() === 'sql' ? 'Close SQL Query Runner' : 'Close compiler'"
           >
-            Close compiler
+            {{ mode() === 'sql' ? '✕' : 'Close compiler' }}
           </button>
         </div>
       </header>
@@ -78,7 +136,7 @@ const COMPILER_LANG_META: Record<CompilerLanguage, { label: string; slug: string
         @if (isLoading()) {
           <div class="ide-loading" role="status" aria-live="polite">
             <span class="ide-spinner" aria-hidden="true"></span>
-            <span>Loading {{ activeLanguageLabel() }} compiler...</span>
+            <span>Loading {{ activeLanguageLabel() }} {{ mode() === 'sql' ? 'query runner' : 'compiler' }}...</span>
           </div>
         }
 
@@ -86,7 +144,7 @@ const COMPILER_LANG_META: Record<CompilerLanguage, { label: string; slug: string
           <iframe
             class="ide-iframe"
             [src]="embedUrl()"
-            [title]="activeLanguageLabel() + ' online compiler'"
+            [title]="activeLanguageLabel() + (mode() === 'sql' ? ' SQL Query Runner' : ' online compiler')"
             loading="lazy"
             sandbox="allow-scripts allow-same-origin allow-forms allow-modals"
             (load)="onIframeLoad()"
@@ -128,6 +186,56 @@ const COMPILER_LANG_META: Record<CompilerLanguage, { label: string; slug: string
         color-mix(in srgb, var(--surface) 92%, #2563eb 8%),
         color-mix(in srgb, var(--surface) 94%, #6366f1 6%)
       );
+    }
+
+    .ide-toolbar.compact-row {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding: 8px 12px;
+      gap: 8px;
+    }
+
+    .ide-toolbar.compact-row::-webkit-scrollbar {
+      display: none;
+    }
+
+    .ide-toolbar.compact-row .ide-title-group,
+    .ide-toolbar.compact-row .ide-actions {
+      flex-wrap: nowrap;
+      flex-shrink: 0;
+      gap: 6px;
+    }
+
+    .ide-layout-group {
+      display: inline-flex;
+      gap: 2px;
+      padding: 2px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: var(--surface);
+    }
+
+    .ide-lay-btn {
+      padding: 4px 8px;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--text-muted);
+      font: inherit;
+      font-size: 11.5px;
+      font-weight: 650;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .ide-lay-btn:hover {
+      color: var(--text-primary);
+    }
+
+    .ide-lay-btn.active {
+      background: color-mix(in srgb, #2563eb 18%, var(--surface));
+      color: #60a5fa;
     }
 
     .ide-title-group {
@@ -273,19 +381,20 @@ const COMPILER_LANG_META: Record<CompilerLanguage, { label: string; slug: string
   `,
 })
 export class OnlineCompilerComponent implements OnChanges, OnDestroy {
+  readonly mode = input<CompilerMode>('dsa');
   readonly defaultLanguage = input<CompilerLanguage>('cpp');
   readonly theme = input<'light' | 'dark'>('dark');
   readonly layout = input<IdeLayoutMode>('side-by-side');
+  readonly showFullSplit = input<boolean>(false);
   readonly layoutToggled = output<void>();
+  readonly layoutSelected = output<IdeLayoutMode>();
   readonly closeRequested = output<void>();
 
   private readonly sanitizer = inject(DomSanitizer);
 
-  protected readonly languages = [
-    { id: 'cpp' as const, label: 'C++' },
-    { id: 'java' as const, label: 'Java' },
-    { id: 'python' as const, label: 'Python' },
-  ];
+  protected readonly languages = computed(() =>
+    this.mode() === 'sql' ? SQL_LANGUAGES : DSA_LANGUAGES,
+  );
 
   protected readonly activeLanguage = signal<CompilerLanguage>('cpp');
   protected readonly isLoading = signal(true);
@@ -299,7 +408,11 @@ export class OnlineCompilerComponent implements OnChanges, OnDestroy {
   private readonly rawUrl = computed(() => {
     const slug = COMPILER_LANG_META[this.activeLanguage()].slug;
     const theme = this.theme();
-    return `https://onecompiler.com/embed/${slug}?theme=${theme}&hideTitle=true&hideNew=true&hideStdin=false`;
+    const extra =
+      this.mode() === 'sql'
+        ? 'hideLanguageSelection=true&hideStdin=true&fontSize=13'
+        : 'hideStdin=false';
+    return `https://onecompiler.com/embed/${slug}?theme=${theme}&hideTitle=true&hideNew=true&${extra}`;
   });
 
   protected readonly embedUrl = computed<SafeResourceUrl>(() =>
@@ -307,9 +420,14 @@ export class OnlineCompilerComponent implements OnChanges, OnDestroy {
   );
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['defaultLanguage']) {
-      this.activeLanguage.set(this.defaultLanguage());
-      if (!changes['defaultLanguage'].firstChange) {
+    if (changes['defaultLanguage'] || changes['mode']) {
+      const nextDefault = this.defaultLanguage();
+      const allowed = this.languages().some((l) => l.id === nextDefault);
+      this.activeLanguage.set(allowed ? nextDefault : (this.mode() === 'sql' ? 'mysql' : 'cpp'));
+      if (
+        (changes['defaultLanguage'] && !changes['defaultLanguage'].firstChange) ||
+        (changes['mode'] && !changes['mode'].firstChange)
+      ) {
         this.reloadEditor();
       } else {
         this.startLoadingSafetyTimer();
